@@ -6,7 +6,7 @@
 
 | 层 | 技术 |
 |---|---|
-| 业务后端 | Java 21、Spring Boot 3、Spring Security、JdbcTemplate、Flyway |
+| 业务后端 | Java 21、Spring Boot 3、Spring Security、MyBatis、Flyway |
 | AI/Agent/RAG | Python 3.12、FastAPI、Pydantic 2、psycopg、pgvector |
 | QQ | Node.js 22、QQ Bot SDK |
 | 前端 | React 18、TypeScript、Vite、React Router |
@@ -17,8 +17,11 @@ SQLite 只作为旧数据迁移源，不再支持作为运行时数据库。
 ## 模块边界
 
 ```text
-src/main/java/.../api          公网业务路由和内部 QQ 入站路由
-src/main/java/.../service      业务规则、任务和调度
+src/main/java/.../controller   公网业务路由和内部 QQ 入站路由
+src/main/java/.../service      业务规则、事务、任务和调度
+src/main/java/.../mapper       MyBatis DAO 和 SQL
+src/main/java/.../entity       持久化记录和类型化投影
+src/main/java/.../dto          HTTP 请求模型
 src/main/java/.../security     Cookie 会话与 Spring Security
 src/main/java/.../integration  AI 和 QQ Gateway HTTP 客户端
 src/main/resources/db          Flyway 迁移
@@ -183,4 +186,4 @@ CSV 导出由 ExportService 显式选列，CsvExport 统一 BOM、RFC4180 和公
 
 ## 读写分离测试
 
-Java 单元测试覆盖事务保持主库、复制落后/故障降级、有效从库查询和诊断接口权限。`mvn verify` 构建 WAR 后执行 `python scripts/test_readwrite.py --output <项目外的报告路径>`，在随机独立 Compose 项目验证真实流复制与 Java 业务路由。CI 自动执行同一脚本；不会读取本地 `.env` 或改动正常项目卷。
+Java 单元测试覆盖事务保持主库、复制落后/故障降级、有效从库查询和诊断接口权限。`mvn verify` 构建 WAR 后执行 `python scripts/qa/test_readwrite.py --output <项目外的报告路径>`，在随机独立 Compose 项目验证真实流复制与 Java 业务路由。CI 自动执行同一脚本；不会读取本地 `.env` 或改动正常项目卷。

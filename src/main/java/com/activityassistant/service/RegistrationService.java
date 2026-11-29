@@ -1,6 +1,7 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.RegistrationMapper;
+import com.activityassistant.entity.NewRegistration;
+import com.activityassistant.mapper.RegistrationMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -71,7 +72,7 @@ public class RegistrationService {
                 .anyMatch(r->identity.equals(ActivityGate.identity(String.valueOf(r.get("name")),String.valueOf(r.get("contact")))));
         if(historicalDuplicate || registrations.findActiveIdentity(formId,identity).isPresent())throw new ApiException(HttpStatus.CONFLICT,"该姓名和联系方式已报名，请勿重复提交");
         if(f.get("capacity")!=null && count(formId)>=((Number)f.get("capacity")).longValue())throw new ApiException(HttpStatus.CONFLICT,"报名名额已满");
-        long id = registrations.insert(new RegistrationMapper.NewRegistration(formId, name, contact,
+        long id = registrations.insert(new NewRegistration(formId, name, contact,
                 gate.json(answers), LocalDateTime.now().toString(), identity, requestId, tokenHash));
         gate.audit(activityId,null,"registration.create","registration",String.valueOf(id),Map.of("form_id",formId));
         return Map.of("registration_id",id,"form_id",formId,"status","active","cancellation_token",cancelToken);

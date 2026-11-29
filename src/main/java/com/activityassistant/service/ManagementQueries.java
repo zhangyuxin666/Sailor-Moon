@@ -1,7 +1,7 @@
 package com.activityassistant.service;
 
 import com.activityassistant.persistence.ReplicaReads;
-import com.activityassistant.persistence.mapper.ManagementMapper;
+import com.activityassistant.mapper.ManagementMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

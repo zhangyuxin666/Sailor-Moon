@@ -1,7 +1,7 @@
 package com.activityassistant.persistence;
 
-import com.activityassistant.persistence.mapper.ActivityMapper;
-import com.activityassistant.persistence.mapper.ReplicationMapper;
+import com.activityassistant.mapper.ActivityMapper;
+import com.activityassistant.mapper.ReplicationMapper;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;

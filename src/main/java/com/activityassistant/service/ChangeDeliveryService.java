@@ -1,7 +1,7 @@
 package com.activityassistant.service;
 
-import com.activityassistant.orchestration.ActivityOrchestrator;
-import com.activityassistant.persistence.mapper.ChangeDeliveryMapper;
+import com.activityassistant.service.orchestration.ActivityOrchestrator;
+import com.activityassistant.mapper.ChangeDeliveryMapper;
 import com.activityassistant.support.PublicErrors;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;

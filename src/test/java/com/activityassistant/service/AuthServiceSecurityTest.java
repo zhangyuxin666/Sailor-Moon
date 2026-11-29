@@ -1,7 +1,7 @@
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
-import com.activityassistant.persistence.mapper.AuthMapper;
+import com.activityassistant.mapper.AuthMapper;
 import java.util.Optional;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.security.PasswordHasher;

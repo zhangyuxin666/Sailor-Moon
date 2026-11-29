@@ -1,6 +1,6 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.BackgroundJobMapper;
+import com.activityassistant.mapper.BackgroundJobMapper;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.Ids;
 import com.activityassistant.support.PublicErrors;

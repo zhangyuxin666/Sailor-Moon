@@ -1,8 +1,8 @@
 package com.activityassistant.service;
 
-import com.activityassistant.api.ApiModels;
+import com.activityassistant.dto.ApiModels;
 import com.activityassistant.config.AppProperties;
-import com.activityassistant.persistence.mapper.AuthMapper;
+import com.activityassistant.mapper.AuthMapper;
 import com.activityassistant.security.PasswordHasher;
 import com.activityassistant.support.ApiException;
 import jakarta.validation.Validation;

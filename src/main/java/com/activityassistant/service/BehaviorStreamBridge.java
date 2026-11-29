@@ -1,6 +1,7 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.BehaviorStreamMapper;
+import com.activityassistant.entity.InterestWindow;
+import com.activityassistant.mapper.BehaviorStreamMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -50,7 +51,7 @@ public class BehaviorStreamBridge {
     @KafkaListener(topics = "activity-interest-windows", groupId = "sailor-moon-interest-writeback")
     public void writeWindow(String payload) throws Exception {
         JsonNode row = json.readTree(payload);
-        mapper.saveWindow(new BehaviorStreamMapper.Window(
+        mapper.saveWindow(new InterestWindow(
                 row.required("account_id").asText(), row.required("category").asText(),
                 LocalDateTime.parse(row.required("window_start").asText().replace(' ', 'T')),
                 row.required("view_count").asLong(), row.required("dwell_ms").asLong(),

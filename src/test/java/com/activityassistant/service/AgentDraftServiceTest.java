@@ -1,7 +1,7 @@
 package com.activityassistant.service;
 
 import com.activityassistant.integration.AiClient;
-import com.activityassistant.persistence.mapper.AgentDraftMapper;
+import com.activityassistant.mapper.AgentDraftMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -125,6 +125,39 @@ class AgentDraftServiceTest {
     }
 
     @Test
+    void manualActivityPublishesReviewedFormWithoutCallingAi() throws Exception {
+        Harness h = harness("{}");
+        var saved = h.service.createManualActivity(account, "c1", mapper.readTree("""
+                {"intent_type":"activity","title":"Book club","description":"Discuss a book",
+                 "event_time":"2026-12-12T06:00:00Z","workflow":{"create_form":true,"publish_message":false},
+                 "form_fields":[{"name":"book","label":"Book title","type":"text"}]}
+                """));
+
+        assertThat(h.service.publish(account, String.valueOf(saved.get("id"))))
+                .containsEntry("result_id", "a1").containsEntry("run_status", "pending");
+        assertThat(h.db.publishedPlan.path("title").asText()).isEqualTo("Book club");
+        assertThat(h.db.publishedPlan.path("form_fields").get(2).path("name").asText()).isEqualTo("book");
+        verifyNoInteractions(h.ai);
+    }
+
+    @Test
+    void generatedActivityStartsWithAnEditableRegistrationForm() throws Exception {
+        Harness h = harness("{}");
+        String request = "Organize a book club and collect book titles";
+        when(h.ai.plan(eq(request), eq(List.of(Map.of("account_id", "u1", "display_name", "Manager"))), eq("org1")))
+                .thenReturn(mapper.readTree("""
+                        {"title":"Book club","form_fields":[{"name":"book","label":"Book title","type":"text"}]}
+                        """));
+
+        var saved = h.service.generateActivity(account, "c1", request);
+        JsonNode draft = (JsonNode) saved.get("draft");
+        assertThat(draft.path("intent_type").asText()).isEqualTo("activity");
+        assertThat(draft.path("workflow").path("create_form").asBoolean()).isTrue();
+        assertThat(draft.path("form_fields").get(2).path("name").asText()).isEqualTo("book");
+        assertThat(draft.path("event_time").asText()).isEmpty();
+    }
+
+    @Test
     void disablingDivisionOmitsPreviouslyGeneratedTasksFromPublishedPlan() throws Exception {
         Harness h = harness("""
                 {"intent_type":"activity","title":"Class meeting","event_time":"2026-10-25T19:00:00",
@@ -208,6 +241,10 @@ class AgentDraftServiceTest {
         }
 
         @Override public List<Map<String, Object>> listVisibleDrafts(String accountId) {
+            return List.of();
+        }
+
+        @Override public List<Map<String, Object>> listActivityDrafts(String accountId) {
             return List.of();
         }
 

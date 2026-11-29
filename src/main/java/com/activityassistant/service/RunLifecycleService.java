@@ -1,8 +1,8 @@
 package com.activityassistant.service;
 
-import com.activityassistant.orchestration.AgentResult;
-import com.activityassistant.orchestration.RunStatus;
-import com.activityassistant.persistence.mapper.RunLifecycleMapper;
+import com.activityassistant.service.orchestration.AgentResult;
+import com.activityassistant.service.orchestration.RunStatus;
+import com.activityassistant.mapper.RunLifecycleMapper;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;

@@ -1,6 +1,6 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.BehaviorMapper;
+import com.activityassistant.mapper.BehaviorMapper;
 import com.activityassistant.support.ApiException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;

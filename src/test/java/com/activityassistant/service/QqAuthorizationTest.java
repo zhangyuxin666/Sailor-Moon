@@ -3,7 +3,7 @@ package com.activityassistant.service;
 import com.activityassistant.config.AppProperties;
 import com.activityassistant.integration.AiClient;
 import com.activityassistant.integration.QqGatewayClient;
-import com.activityassistant.persistence.mapper.QqMapper;
+import com.activityassistant.mapper.QqMapper;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

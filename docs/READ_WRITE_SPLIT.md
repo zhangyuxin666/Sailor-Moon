@@ -61,7 +61,7 @@ docker compose -f compose.cluster.yml -f compose.replication.yml exec -T postgre
 先执行 Java 21/Maven 的 `mvn verify` 生成 WAR，再运行：
 
 ```powershell
-python scripts/test_readwrite.py --output ..\项目改进记录\辅助资料\readwrite-acceptance.json
+python scripts/qa/test_readwrite.py --output ..\项目改进记录\辅助资料\readwrite-acceptance.json
 ```
 
 脚本只创建随机命名的独立 Compose 项目、动态端口和测试数据；先在普通单库中创建账号和业务数据，再为同一数据卷启用复制。验证两个 Tomcat 共享登录并实际分流、只读账号及后续新表权限、复制暂停后的最新数据回读、从库断开降级、恢复后的分流及登录权限即时生效，最后清理自己的测试容器和卷。需要 Docker、Python 3.12 和已构建 WAR；CI 也执行此验收。报告必须放项目外。
@@ -80,7 +80,7 @@ python scripts/test_readwrite.py --output ..\项目改进记录\辅助资料\rea
 
 ## 6. 已验证的范围
 
-2026-10-29，本地 Java 21 构建与 231 项 Java 测试通过，单机/集群/生产配置叠加复制配置的校验通过。独立 Docker/PostgreSQL 16/双 Tomcat 环境中，`scripts/test_readwrite.py` 的 8 组验收全部通过：
+2026-10-29，本地 Java 21 构建与 231 项 Java 测试通过，单机/集群/生产配置叠加复制配置的校验通过。独立 Docker/PostgreSQL 16/双 Tomcat 环境中，`scripts/qa/test_readwrite.py` 的 8 组验收全部通过：
 
 1. 已有账号和业务数据的普通单库升级为主从流复制，原数据保留。
 2. 两个 Tomcat 共享登录并实际通过只读从库查询业务数据。

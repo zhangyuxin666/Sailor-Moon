@@ -1,7 +1,7 @@
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
-import com.activityassistant.persistence.mapper.FileAssetMapper;
+import com.activityassistant.mapper.FileAssetMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.ChunkChecksumException;

@@ -1,7 +1,7 @@
 package com.activityassistant.service;
 
 import com.activityassistant.config.LoginMethodProperties;
-import com.activityassistant.persistence.mapper.LoginMethodMapper;
+import com.activityassistant.mapper.LoginMethodMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.security.PasswordHasher;
 import com.activityassistant.support.ApiException;

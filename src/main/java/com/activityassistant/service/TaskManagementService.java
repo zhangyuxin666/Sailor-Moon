@@ -1,6 +1,6 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.TaskManagementMapper;
+import com.activityassistant.mapper.TaskManagementMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.*;
 import com.fasterxml.jackson.databind.JsonNode;

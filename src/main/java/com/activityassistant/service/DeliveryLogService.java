@@ -1,5 +1,5 @@
 package com.activityassistant.service;
-import com.activityassistant.persistence.mapper.DeliveryLogMapper;
+import com.activityassistant.mapper.DeliveryLogMapper;
 import com.activityassistant.support.Ids;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;

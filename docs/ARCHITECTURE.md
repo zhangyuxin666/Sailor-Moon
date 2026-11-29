@@ -43,8 +43,9 @@
 
 - `web/`：React 18 + TypeScript + Vite，产物 `web/dist` 由 Maven 复制到 WAR 的静态资源。
 - `pom.xml`：Java 21 编译目标、Spring Boot 3、WAR 打包；`Dockerfile` 使用外部 Tomcat 10.1 + JDK 21 运行 `ROOT.war`。
-- `src/main/java/.../api`：浏览器业务接口与内部 QQ 入口；`security`：会话与安全过滤；`service`：业务与调度；`integration`：AI/QQ 客户端。
-- `orchestration/`：统一协议、状态、固定编排和执行日志。
+- `src/main/java/.../controller`：浏览器业务接口与内部 QQ 入口；`security`：会话与安全过滤；`service`：业务与调度；`integration`：AI/QQ 客户端。
+- `src/main/java/.../mapper`：MyBatis DAO；`entity`：持久化记录；`dto`：接口请求模型。见 [项目结构图](diagrams/spring-boot-project-structure.png)。
+- `service/orchestration/`：统一协议、状态、固定编排和执行日志。
 - `ai_service/`、`qq-gateway/`：分别为 AI 服务与消息网关。
 - `docs/DESIGN.md` 说明模块、权限、关键时序、事务和恢复设计，并保留视觉规范；数据库关系与 V1–V8 见 `docs/DATABASE.md`。
 

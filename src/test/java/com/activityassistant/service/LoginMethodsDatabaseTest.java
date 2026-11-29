@@ -2,8 +2,8 @@ package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
 import com.activityassistant.config.LoginMethodProperties;
-import com.activityassistant.persistence.mapper.AuthMapper;
-import com.activityassistant.persistence.mapper.LoginMethodMapper;
+import com.activityassistant.mapper.AuthMapper;
+import com.activityassistant.mapper.LoginMethodMapper;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import com.activityassistant.security.PasswordHasher;

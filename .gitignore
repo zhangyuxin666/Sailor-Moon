@@ -15,6 +15,7 @@ backups/
 .run/
 .idea/
 *.iml
+*.vsdx.bak
 # TypeScript incremental build cache
 *.tsbuildinfo
 experiment2_submission/

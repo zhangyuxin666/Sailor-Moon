@@ -1,6 +1,7 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.AuditMapper;
+import com.activityassistant.entity.AuditEntry;
+import com.activityassistant.mapper.AuditMapper;
 import com.activityassistant.support.Ids;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,7 +28,7 @@ public class AuditService {
         } catch (JsonProcessingException exception) {
             json = "{}";
         }
-        mapper.insert(new AuditMapper.Entry(Ids.shortId(), organizationId, accountId, action,
+        mapper.insert(new AuditEntry(Ids.shortId(), organizationId, accountId, action,
                 resourceType, resourceId, json, LocalDateTime.now().toString()));
     }
 }

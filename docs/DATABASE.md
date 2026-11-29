@@ -1,6 +1,6 @@
 # 数据库与迁移脚本说明
 
-当前唯一运行时数据库为 PostgreSQL 16 + pgvector，连接和 Flyway 配置见 [application.yml](../src/main/resources/application.yml)。SQLite 仅作为历史迁移来源。服务端使用 JdbcTemplate，模型不能直接写业务数据。
+当前唯一运行时数据库为 PostgreSQL 16 + pgvector，连接和 Flyway 配置见 [application.yml](../src/main/resources/application.yml)。SQLite 仅作为历史迁移来源。服务端通过 MyBatis Mapper 访问数据库，模型不能直接写业务数据。
 
 ## 1. 结构初始化与版本管理
 

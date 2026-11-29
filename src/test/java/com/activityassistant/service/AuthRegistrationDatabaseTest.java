@@ -1,10 +1,10 @@
 package com.activityassistant.service;
 
-import com.activityassistant.api.ApiModels;
+import com.activityassistant.dto.ApiModels;
 import com.activityassistant.config.AppProperties;
-import com.activityassistant.persistence.mapper.AuthMapper;
-import com.activityassistant.persistence.mapper.AuditMapper;
-import com.activityassistant.persistence.mapper.AnalyticsMapper;
+import com.activityassistant.mapper.AuthMapper;
+import com.activityassistant.mapper.AuditMapper;
+import com.activityassistant.mapper.AnalyticsMapper;
 import com.activityassistant.security.PasswordHasher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;

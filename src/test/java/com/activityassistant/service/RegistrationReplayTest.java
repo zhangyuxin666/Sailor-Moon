@@ -1,6 +1,6 @@
 package com.activityassistant.service;
-import com.activityassistant.persistence.mapper.ActivityGateMapper;
-import com.activityassistant.persistence.mapper.RegistrationMapper;
+import com.activityassistant.mapper.ActivityGateMapper;
+import com.activityassistant.mapper.RegistrationMapper;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;

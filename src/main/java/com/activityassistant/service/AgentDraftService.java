@@ -1,8 +1,8 @@
 package com.activityassistant.service;
 
-import com.activityassistant.api.ApiModels;
+import com.activityassistant.dto.ApiModels;
 import com.activityassistant.integration.AiClient;
-import com.activityassistant.persistence.mapper.AgentDraftMapper;
+import com.activityassistant.mapper.AgentDraftMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.Ids;
@@ -69,9 +69,56 @@ public class AgentDraftService {
         }
         if ("activity".equals(draft.path("intent_type").asText())
                 || "survey".equals(draft.path("intent_type").asText())) {
-            draft.set("form_fields", ConfirmedPlans.fields(draft.path("form_fields"), mapper));
-            draft.set("execution_plan", ConfirmedPlans.fromDraft(draft, mapper));
+            normalizeActivityDraft(draft);
         }
+        return saveDraft(account, classId, organizationId, rawInput, draft);
+    }
+
+    @Transactional
+    public Map<String, Object> generateActivity(AccountPrincipal account, String classId, String rawInput) {
+        String organizationId = activityOrganization(account, classId);
+        if (rawInput == null || rawInput.trim().length() < 2) throw ApiException.badRequest("请描述要组织的活动");
+        JsonNode plan = ai.plan(rawInput, drafts.listClassMembers(classId), organizationId);
+        ObjectNode draft = mapper.createObjectNode()
+                .put("intent_type", "activity").put("complexity", "standard")
+                .put("title", plan.path("title").asText())
+                .put("description", plan.path("description").asText())
+                .put("event_time", plan.path("event_time").asText());
+        draft.putObject("workflow").put("create_form", true)
+                .put("assign_tasks", !plan.path("tasks").isEmpty()).put("publish_message", false);
+        draft.set("form_fields", plan.path("form_fields"));
+        draft.set("execution_plan", plan);
+        normalizeActivityDraft(draft);
+        return saveDraft(account, classId, organizationId, rawInput, draft);
+    }
+
+    @Transactional
+    public Map<String, Object> createManualActivity(AccountPrincipal account, String classId, JsonNode input) {
+        String organizationId = activityOrganization(account, classId);
+        ConfirmedPlans.validateDraft(input);
+        if (!"activity".equals(input.path("intent_type").asText())) throw ApiException.badRequest("请选择活动类型");
+        ObjectNode draft = mapper.createObjectNode().put("intent_type", "activity").put("complexity", "simple")
+                .put("title", input.path("title").asText()).put("description", input.path("description").asText())
+                .put("event_time", input.path("event_time").asText());
+        draft.set("workflow", input.path("workflow"));
+        draft.set("form_fields", input.path("form_fields"));
+        normalizeActivityDraft(draft);
+        return saveDraft(account, classId, organizationId, draft.path("title").asText(), draft);
+    }
+
+    private String activityOrganization(AccountPrincipal account, String classId) {
+        if (!account.isManager()) throw ApiException.forbidden("只有管理者可以新建活动");
+        return String.valueOf(classroom.requireClassManager(classId, account).get("organization_id"));
+    }
+
+    private void normalizeActivityDraft(ObjectNode draft) {
+        ConfirmedPlans.validateDraft(draft);
+        draft.set("form_fields", ConfirmedPlans.fields(draft.path("form_fields"), mapper));
+        draft.set("execution_plan", ConfirmedPlans.fromDraft(draft, mapper));
+    }
+
+    private Map<String, Object> saveDraft(AccountPrincipal account, String classId, String organizationId,
+                                          String rawInput, ObjectNode draft) {
         String id = Ids.shortId();
         String now = LocalDateTime.now().toString();
         drafts.insertDraft(id, organizationId, classId, account.id(), rawInput,
@@ -90,7 +137,15 @@ public class AgentDraftService {
     }
 
     public List<Map<String, Object>> list(AccountPrincipal account) {
-        List<Map<String, Object>> rows = drafts.listVisibleDrafts(account.id());
+        return draftSummaries(drafts.listVisibleDrafts(account.id()));
+    }
+
+    public List<Map<String, Object>> listActivityDrafts(AccountPrincipal account) {
+        if (!account.isManager()) throw ApiException.forbidden("只有管理者可以查看活动草案");
+        return draftSummaries(drafts.listActivityDrafts(account.id()));
+    }
+
+    private List<Map<String, Object>> draftSummaries(List<Map<String, Object>> rows) {
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             Map<String, Object> item = new LinkedHashMap<>(row);

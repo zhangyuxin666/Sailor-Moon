@@ -1,12 +1,12 @@
 package com.activityassistant.service;
 
-import com.activityassistant.integration.AiClient;
-import com.activityassistant.orchestration.ActivityOrchestrator;
-import com.activityassistant.orchestration.ExecutionJournal;
-import com.activityassistant.persistence.mapper.ActivityMapper;
+import com.activityassistant.service.orchestration.ActivityOrchestrator;
+import com.activityassistant.service.orchestration.ExecutionJournal;
+import com.activityassistant.entity.Activity;
+import com.activityassistant.mapper.ActivityMapper;
 import com.activityassistant.persistence.ReplicaReads;
-import com.activityassistant.persistence.mapper.ActivityGateMapper;
-import com.activityassistant.persistence.mapper.TaskManagementMapper;
+import com.activityassistant.mapper.ActivityGateMapper;
+import com.activityassistant.mapper.TaskManagementMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,7 +23,7 @@ class ActivityBusinessFlowTest {
     private final ActivityGateMapper gateMapper = mock(ActivityGateMapper.class);
     private final AgentRunService runs = mock(AgentRunService.class);
     private final ActivityGate gate=new ActivityGate(gateMapper,new ObjectMapper(),mock(com.activityassistant.config.AppProperties.class),mock(AuditService.class),mock(BackgroundJobService.class));
-    private final com.activityassistant.persistence.mapper.RegistrationMapper registrationMapper = mock(com.activityassistant.persistence.mapper.RegistrationMapper.class);
+    private final com.activityassistant.mapper.RegistrationMapper registrationMapper = mock(com.activityassistant.mapper.RegistrationMapper.class);
     private final RegistrationService registrationService = new RegistrationService(gate, registrationMapper);
     private final TaskManagementMapper taskMapper = mock(TaskManagementMapper.class);
     private final TaskManagementService taskService = new TaskManagementService(taskMapper, gate);
@@ -31,7 +31,7 @@ class ActivityBusinessFlowTest {
     private final ReplicaReads replicaReads = mock(ReplicaReads.class);
     private final ActivityMapper activityMapper = mock(ActivityMapper.class);
     private final ActivityService service = new ActivityService(replicaReads, activityMapper, mock(BackgroundJobService.class), runs,
-            mock(AiClient.class), mock(QqService.class), new ObjectMapper(), mock(ActivityOrchestrator.class),
+            mock(ClassroomService.class), mock(QqService.class), new ObjectMapper(), mock(ActivityOrchestrator.class),
             mock(ExecutionJournal.class), mock(RunLifecycleService.class),registrationService,taskService,gate);
     private final AccountPrincipal student = new AccountPrincipal("student-id", "student", "同名", "", "participant", "active", "now", 0);
 
@@ -81,11 +81,15 @@ class ActivityBusinessFlowTest {
             return query.apply(activityMapper);
         });
         when(activityMapper.findOwner("activity")).thenReturn(Optional.of(Map.of("user_id", "owner")));
-        when(activityMapper.findActivity("activity")).thenReturn(Map.of("id", "activity", "status", "failed"));
+        when(activityMapper.findActivity("activity")).thenReturn(new Activity("activity", "owner", "活动", "输入", null,
+                "failed", "2026-10-25T10:00:00", 1, null, null));
         when(runs.byRef("activity", "activity")).thenReturn(Map.of("id", "run"));
         when(activityMapper.listSteps("activity")).thenReturn(List.of(Map.of("step", "plan", "status", "failed", "attempts", 3, "detail", "Authorization: Bearer fake-secret", "error", "postgresql://user:fake-password@localhost/db", "result_json", "fake-secret")));
         Map<String, Object> result = service.detail("activity", "owner");
         assertThat(result).containsEntry("run_id", "run");
+        Map<String, Object> details = (Map<String, Object>) result.get("activity");
+        assertThat(details).containsEntry("user_id", "owner").containsEntry("raw_input", "输入")
+                .containsEntry("version", 1).containsEntry("cancelled_at", null).containsEntry("plan_json", null);
         Map<String, Object> step = ((List<Map<String, Object>>)result.get("steps")).get(0);
         assertThat(step).containsEntry("status", "failed").containsEntry("attempts", 3).doesNotContainKey("result_json");
         assertThat(step.toString()).doesNotContain("fake-secret", "fake-password", "postgresql", "Authorization");

@@ -1,7 +1,7 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.ActivityGateMapper;
-import com.activityassistant.persistence.mapper.ParticipationMapper;
+import com.activityassistant.mapper.ActivityGateMapper;
+import com.activityassistant.mapper.ParticipationMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;

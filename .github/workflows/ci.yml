@@ -47,7 +47,7 @@ jobs:
       - name: Unit, type, package, Compose and isolated PostgreSQL E2E checks
         run: ./scripts/check.ps1 -WithE2E -ResultsDirectory $env:CHECK_RESULTS_DIR
       - name: PostgreSQL physical replication and Java read routing
-        run: python scripts/test_readwrite.py --output "$env:CHECK_RESULTS_DIR/readwrite.json"
+        run: python scripts/qa/test_readwrite.py --output "$env:CHECK_RESULTS_DIR/readwrite.json"
       - name: Retain offline acceptance reports
         if: always()
         uses: actions/upload-artifact@v7.0.2

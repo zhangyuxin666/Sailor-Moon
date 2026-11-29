@@ -1,7 +1,7 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.BackgroundJobMapper;
-import com.activityassistant.persistence.mapper.AgentRunMapper;
+import com.activityassistant.mapper.BackgroundJobMapper;
+import com.activityassistant.mapper.AgentRunMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import java.util.Map;
@@ -36,8 +36,8 @@ class RunPublicViewTest {
         verify(runMapper).complete(org.mockito.ArgumentMatchers.anyString(),
                 resolution.capture(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.eq("activity"));
         Map<String, Object> view = runs.protocolOf(Map.of("resolution_json", resolution.getValue()));
-        com.activityassistant.orchestration.AgentResult result = (com.activityassistant.orchestration.AgentResult)view.get("result");
-        assertThat(result.status()).isEqualTo(com.activityassistant.orchestration.RunStatus.SUCCEEDED);
+        com.activityassistant.service.orchestration.AgentResult result = (com.activityassistant.service.orchestration.AgentResult)view.get("result");
+        assertThat(result.status()).isEqualTo(com.activityassistant.service.orchestration.RunStatus.SUCCEEDED);
         assertThat(result.data()).containsEntry("form_id", "form");
         assertThat(result.error()).isNull();
     }

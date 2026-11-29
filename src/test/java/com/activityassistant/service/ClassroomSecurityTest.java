@@ -1,8 +1,9 @@
 package com.activityassistant.service;
 
-import com.activityassistant.api.ApiModels;
+import com.activityassistant.dto.ApiModels;
 import com.activityassistant.config.AppProperties;
-import com.activityassistant.persistence.mapper.ClassroomMapper;
+import com.activityassistant.mapper.ClassroomMapper;
+import com.activityassistant.mapper.ClassroomSubmissionMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +28,7 @@ class ClassroomSecurityTest {
     private final AuditService audits = mock(AuditService.class);
     private final QqService qq = mock(QqService.class);
     private final ClassroomService service = new ClassroomService(
-            db, auth, audits, mock(StorageService.class), qq, mock(AppProperties.class));
+            db, mock(ClassroomSubmissionMapper.class), auth, audits, mock(StorageService.class), qq, mock(AppProperties.class));
     private final AccountPrincipal manager = new AccountPrincipal(
             "manager-id", "manager", "Manager", "", "manager", "active", "2026-10-25", 0);
     private Map<String, Object> classroom;
@@ -47,10 +48,34 @@ class ClassroomSecurityTest {
     void newClassDoesNotInheritAnyQqGroup() {
         when(auth.organizationOf(manager.id())).thenReturn("org-id");
 
-        Map<String, Object> result = service.createClass(manager, "New class");
+        Map<String, Object> result = service.createClass(manager, "New class", null);
 
         assertThat(result).containsEntry("qq_group_bound", false);
         verifyNoInteractions(qq);
+    }
+
+    @Test
+    void newClassesSaveTheirOwnAuthorizedQqGroup() {
+        when(auth.organizationOf(manager.id())).thenReturn("org-id");
+        when(qq.isGroupAuthorized("org-id", "group-a")).thenReturn(true);
+        when(qq.isGroupAuthorized("org-id", "group-b")).thenReturn(true);
+
+        var first = service.createClass(manager, "Class A", "group-a");
+        var second = service.createClass(manager, "Class B", "group-b");
+
+        assertThat(first).containsEntry("qq_group_bound", true);
+        assertThat(second).containsEntry("qq_group_bound", true);
+        verify(db).insertClass(eq(first.get("id").toString()), eq("Class A"), eq(manager.id()), eq("group-a"), anyString());
+        verify(db).insertClass(eq(second.get("id").toString()), eq("Class B"), eq(manager.id()), eq("group-b"), anyString());
+    }
+
+    @Test
+    void rejectsUnauthorizedQqGroupBeforeCreatingTheClass() {
+        when(auth.organizationOf(manager.id())).thenReturn("org-id");
+
+        assertThatThrownBy(() -> service.createClass(manager, "Class A", "foreign-group"))
+                .isInstanceOf(ApiException.class).hasMessageContaining("本组织");
+        verifyNoInteractions(db);
     }
 
     @Test

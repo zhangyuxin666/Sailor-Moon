@@ -2,30 +2,35 @@
  * 工作台布局组件
  * 对应旧 frontend 中各页面共用的侧边栏壳（ws-shell / ws-sidebar / ws-nav）。
  */
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { passwordChangeRequired } from '../lib/auth-policy';
 import ValleyIcon from './ValleyIcon';
 import WorkspacePet from './WorkspacePet';
+import { CharacterSprite, storedAppearance } from './ValleyCharacterEditor';
 
 const navItems = [
-  { to: '/analytics', label: '数据大屏', icon: '◈', managerOnly: true },
-  { to: '/portal', label: '总览', icon: '◈', managerOnly: false },
-  { to: '/agent', label: 'AI助手', icon: '✦', managerOnly: true },
-  { to: '/assignments', label: '作业与待办', icon: '☰', managerOnly: false },
-  { to: '/activity', label: '活动管理', icon: '▣', managerOnly: true },
-  { to: '/members', label: '成员管理', icon: '◉', managerOnly: true },
-  { to: '/knowledge', label: '知识库', icon: '▤', managerOnly: true },
-  { to: '/participation', label: '签到与反馈', icon: '✓', managerOnly: false },
-  { to: '/templates', label: '业务模板', icon: '▦', managerOnly: true },
-  { to: '/settings', label: '设置', icon: '⚙', managerOnly: false },
+  { to: '/analytics', participantTo: '/portal', label: '总览', icon: '◈' },
+  { to: '/activity', participantTo: '/assignments', label: '任务管理', icon: '▣' },
+  { to: '/members', label: '班级管理', icon: '◉' },
+  { to: '/settings', participantTo: '/settings', label: '设置', icon: '⚙' },
 ];
 
 export default function Layout() {
   const { account, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const isManager = account?.role === 'manager';
   const mustChangePassword = passwordChangeRequired(account);
+  const [appearance, setAppearance] = useState(() => storedAppearance(account?.username));
+
+  useEffect(() => {
+    const update = () => setAppearance(storedAppearance(account?.username));
+    update();
+    window.addEventListener('activity:avatar-updated', update);
+    return () => window.removeEventListener('activity:avatar-updated', update);
+  }, [account?.username]);
 
   const handleLogout = async () => {
     await logout();
@@ -36,7 +41,7 @@ export default function Layout() {
     <div className="ws-shell">
       {/* 侧边栏 */}
       <aside className="ws-sidebar">
-        <NavLink to="/portal" className="ws-logo">
+        <NavLink to={isManager ? '/analytics' : '/portal'} className="ws-logo">
           <i><img className="valley-brand-chicken" src="/assets/stardew/chicken.png" alt="" /></i>
           <span>
             <strong>活动管家</strong>
@@ -44,15 +49,15 @@ export default function Layout() {
           </span>
         </NavLink>
 
-        <nav className="ws-nav">
+        <nav className="ws-nav" aria-label="工作台导航">
           {navItems
-            .filter((item) => mustChangePassword ? item.to === '/settings' : !item.managerOnly || isManager)
+            .filter((item) => mustChangePassword ? item.to === '/settings' : isManager || item.participantTo)
             .map((item) => (
               <NavLink
                 key={item.to}
-                to={item.to}
+                to={isManager ? item.to : item.participantTo!}
                 aria-label={item.label}
-                className={({ isActive }) => (isActive ? 'active' : '')}
+                className={({ isActive }) => isActive || (item.to === '/activity' && pathname === '/participation') ? 'active' : ''}
               >
                 <span><ValleyIcon glyph={item.icon} /></span>
                 {item.label}
@@ -63,7 +68,9 @@ export default function Layout() {
         <div className="valley-sidebar-farm" aria-hidden="true" />
         {/* 底部用户信息 */}
         <div className="ws-user">
-          <div className="ws-avatar">{account?.display_name?.slice(0, 1) || '?'}</div>
+          <NavLink className="ws-avatar" aria-label="头像设置" to={mustChangePassword ? '/settings' : '/settings?section=avatar'}>
+            <CharacterSprite value={appearance} />
+          </NavLink>
           <span>
             <strong>{account?.display_name || '未登录'}</strong>
             <small>{isManager ? '管理者' : '参与者'}</small>

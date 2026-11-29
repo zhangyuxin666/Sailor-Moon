@@ -6,7 +6,7 @@
 
 | 要求 | 实现与讲解重点 |
 | --- | --- |
-| 大文件切片、合并、损坏重传 | `web/src/pages/Files.tsx` 中 `selectFile/runUpload`；`file-hash.ts` 每次仅读取2MiB增量计算SHA-256；`FileController.putChunk` 限制单次读取8MiB；`FileService.putChunk/complete`；`StorageService.mergeChunks` 合并前重验磁盘分片，顺序合并并返回整文件哈希 |
+| 大文件切片、合并、损坏重传 | 原界面每次读取 2 MiB 并增量计算 SHA-256。现有接口由 `FileController.putChunk` 接收最多 8 MiB 分片，`FileService.putChunk/complete` 管理上传状态，`StorageService.mergeChunks` 在合并前重验磁盘分片并计算整文件哈希。 |
 | 小文件批量上传 | 前端 `uploadBatch` 将多个文件追加为同名 `files` 字段；后端 `/files/batch` 逐个处理，返回每个文件的 `ok/error`，不会把HTTP失败当成功 |
 | 上传与下载断点续传 | 上传：IndexedDB保存会话及整文件指纹，刷新后重选原文件、核对SHA-256、查询服务端 `uploaded`，只发送剩余片；下载：把真实Blob块写入IndexedDB，刷新后读取已落盘的块，只请求缺块。通过 `Range/If-Range/ETag` 避免新旧文件混拼 |
 | 进度条 | XHR上传进度按 `loaded/total` 计算；大文件为“已确认字节+在途字节”；下载为“已缓存字节+正在接收字节”。发送到100%仍要等待合并/校验；只有业务确认完成后显示成功。重试不会重复累计 |
@@ -35,7 +35,7 @@ npm ci --prefix web
 npm test --prefix web
 npm run build --prefix web
 mvn -B -ntp verify
-python scripts/verify_file_transfers.py --java "C:/Program Files/Java/jdk-21/bin/java.exe" --war "<构建目录>/target/activity-assistant-2.0.0.war" --output "D:/tmp/sailor-files-proof"
+python scripts/qa/verify_file_transfers.py --java "C:/Program Files/Java/jdk-21/bin/java.exe" --war "<构建目录>/target/activity-assistant-2.0.0.war" --output "D:/tmp/sailor-files-proof"
 ```
 
 API 验收使用 Python `httpx` 和 Docker 中的 `pgvector/pgvector:pg16`。脚本仅创建带随机名称的测试容器，使用18543/18403端口和输出目录内的测试文件；端口占用时直接停止，不连接现有业务数据库。退出时只结束自己启动的进程树和测试容器。

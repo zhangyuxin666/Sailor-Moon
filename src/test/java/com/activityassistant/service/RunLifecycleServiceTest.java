@@ -1,6 +1,6 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.RunLifecycleMapper;
+import com.activityassistant.mapper.RunLifecycleMapper;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

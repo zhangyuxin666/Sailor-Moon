@@ -1,6 +1,6 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.BackgroundJobMapper;
+import com.activityassistant.mapper.BackgroundJobMapper;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.util.Map;
 

@@ -126,7 +126,7 @@ try {
         }
     }
     if ($WithE2E) {
-        foreach ($file in @("compose.test.yml", "scripts/e2e_offline.py", "scripts/fixtures/Dockerfile.api-runtime")) {
+        foreach ($file in @("compose.test.yml", "scripts/qa/e2e_offline.py", "scripts/fixtures/Dockerfile.api-runtime")) {
             if (-not (Test-Path -LiteralPath (Join-Path $projectRoot $file))) { throw "Missing E2E dependency: $file" }
         }
         Assert-NewTestProject
@@ -140,9 +140,9 @@ try {
         foreach ($mode in @("single", "cluster")) {
             Invoke-Compose @("--profile", $mode, "up", "-d", "--no-build")
             if ($mode -eq "cluster") {
-                Invoke-Checked $testPython @("scripts/e2e_offline.py", "--base-url", "http://127.0.0.1:18401", "--project", $testProject, "--compose-file", "compose.test.yml", "--mode", $mode, "--verify-state", (Join-Path $ResultsDirectory "e2e-single.json"), "--output", (Join-Path $ResultsDirectory "e2e-transition.json"))
+                Invoke-Checked $testPython @("scripts/qa/e2e_offline.py", "--base-url", "http://127.0.0.1:18401", "--project", $testProject, "--compose-file", "compose.test.yml", "--mode", $mode, "--verify-state", (Join-Path $ResultsDirectory "e2e-single.json"), "--output", (Join-Path $ResultsDirectory "e2e-transition.json"))
             }
-            Invoke-Checked $testPython @("scripts/e2e_offline.py", "--base-url", "http://127.0.0.1:18401", "--project", $testProject, "--compose-file", "compose.test.yml", "--mode", $mode, "--output", (Join-Path $ResultsDirectory "e2e-$mode.json"))
+            Invoke-Checked $testPython @("scripts/qa/e2e_offline.py", "--base-url", "http://127.0.0.1:18401", "--project", $testProject, "--compose-file", "compose.test.yml", "--mode", $mode, "--output", (Join-Path $ResultsDirectory "e2e-$mode.json"))
             $apiService = if ($mode -eq "single") { "api" } else { "app1" }
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "--profile", $mode, "exec", "-T", $apiService, "java", "-version") 'version "21[\."]' "Container Java 21"
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "--profile", $mode, "exec", "-T", $apiService, "java", "-cp", "/usr/local/tomcat/lib/catalina.jar", "org.apache.catalina.util.ServerInfo") 'Apache Tomcat/10\.1\.' "Container Tomcat 10.1"

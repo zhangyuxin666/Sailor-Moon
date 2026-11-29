@@ -1,9 +1,9 @@
 package com.activityassistant.service;
 
-import com.activityassistant.orchestration.AgentContext;
-import com.activityassistant.orchestration.AgentResult;
-import com.activityassistant.orchestration.RunStatus;
-import com.activityassistant.persistence.mapper.AgentRunMapper;
+import com.activityassistant.service.orchestration.AgentContext;
+import com.activityassistant.service.orchestration.AgentResult;
+import com.activityassistant.service.orchestration.RunStatus;
+import com.activityassistant.mapper.AgentRunMapper;
 import com.activityassistant.support.PublicErrors;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;

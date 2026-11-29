@@ -14,8 +14,8 @@ The home page uses locally stored official-site artwork: a full-screen sky, moun
 
 ## Files
 
-- `web/src/components/StardewLoginScene.tsx`: splash, title menu, journal page and manual.
-- `web/src/pages/Login.tsx`: character editor, login, registration and guest tour.
+- `web/src/features/account/StardewLoginScene.tsx` handles the splash, title menu, journal page and manual.
+- `web/src/features/account/Login.tsx` handles character selection, login, registration and the guest tour.
 - `web/src/styles/stardew-home.css`: home scene and responsive motion styles.
 - `web/src/styles/stardew.css`: shared theme and login form styles.
 - `web/src/components/ValleyIcon.tsx`: custom pixel navigation icons.

@@ -8,8 +8,8 @@
 
 ## 项目入口
 
-- `web/src/`：React 页面与组件，数据大屏从 `pages/Analytics.tsx` 看起。
-- `src/main/java/com/activityassistant/`：Spring Boot 业务后端，接口从 `api/` 看起，业务逻辑在 `service/`，已迁移的 MyBatis 查询在 `persistence/mapper/`。
+- `web/src/`：React 前端。业务页面和专用组件按领域放在 `features/`，数据大屏入口是 `features/dashboard/Analytics.tsx`。
+- `src/main/java/com/activityassistant/`：Spring Boot 业务后端，接口从 `controller/` 看起，业务逻辑在 `service/`，MyBatis DAO 在 `mapper/`，持久化模型在 `entity/`。见 [带注释的项目结构图](docs/diagrams/spring-boot-project-structure.png)。
 - `ai_service/`：FastAPI 服务，文档切分和知识检索分别在 `chunker.py` 和 `rag.py`。
 - `src/main/resources/db/migration/`：Flyway 数据库迁移脚本。`qq-gateway/`：QQ 消息网关。
 
@@ -210,20 +210,24 @@ Caddy 只反向代理 Spring Boot。FastAPI、QQ Gateway 和 PostgreSQL 均不�
 ## 目录结构
 
 ```text
-src/main/java/                 Spring Boot 业务后端
-src/main/resources/db/         Flyway PostgreSQL/pgvector 迁移
-src/test/java/                 Java 单元测试
-ai_service/                    FastAPI AI、Agent、RAG
-tests_ai/                      AI 服务测试
-qq-gateway/                    Node.js QQ Gateway
-web/                          React + TypeScript + Vite 前端（构建产物 dist 由 Spring Boot 托管）
-docs/DESIGN.md                 详细设计、视觉令牌与组件规范
-scripts/                       启动、备份和 SQLite 迁移工具
-compose.cluster.yml            Nginx + 双外部 Tomcat + PostgreSQL + AI
-compose.yml                    单实例开发编排
-compose.prod.yml               Caddy + 生产编排
-nginx/nginx.conf               集群 upstream、超时和故障转移
-docs/TOMCAT_CLUSTER.md         集群搭建与课堂演示说明
+src/main/java/com/activityassistant/  Spring Boot 后端
+  controller/、dto/                  接口、请求模型与 HTTP 错误处理
+  service/                            业务规则、事务与任务编排
+  mapper/、entity/                    SQL 与持久化模型
+  integration/、persistence/         服务间客户端与数据库读取路由
+src/main/resources/db/migration/     Flyway PostgreSQL/pgvector 迁移
+src/test/java/                        Java 测试
+web/src/features/                     账号、活动、班级、总览、知识库
+web/src/components/                  共用布局、反馈组件与星露谷桌宠
+web/src/lib/、types/、styles/          API 客户端、数据类型与公共样式
+ai_service/                           FastAPI AI、Agent、RAG
+tests_ai/                             AI 服务测试
+qq-gateway/                           Node.js QQ 网关
+scripts/                              启动、检查、备份和 SQLite 迁移入口
+  qa/                                 联调验收和冒烟测试
+  docs/                               文档、图表和录屏制作工具
+docs/                                 部署、接口和设计文档
+compose*.yml                         开发、集群、生产和测试编排
 ```
 
 业务 API 见 [docs/API.md](docs/API.md)，开发约定见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。

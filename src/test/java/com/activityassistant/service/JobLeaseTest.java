@@ -1,5 +1,5 @@
 package com.activityassistant.service;
-import com.activityassistant.persistence.mapper.BackgroundJobMapper;
+import com.activityassistant.mapper.BackgroundJobMapper;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;

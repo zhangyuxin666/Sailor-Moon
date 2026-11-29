@@ -10,21 +10,28 @@
  */
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
+import { useAuth } from './lib/auth';
 import { RequireAuth, RequireManager } from './components/ProtectedRoute';
-import Login from './pages/Login';
-import Portal from './pages/Portal';
-import Agent from './pages/Agent';
-import Assignments from './pages/Assignments';
-import Members from './pages/Members';
-import Settings from './pages/Settings';
-import ActivityList from './pages/ActivityList';
-import ActivityDetail from './pages/ActivityDetail';
-import PublicForm from './pages/PublicForm';
-import Privacy from './pages/Privacy';
-import Knowledge from './pages/Knowledge';
-import Participation from './pages/Participation';
-import Templates from './pages/Templates';
-import Analytics from './pages/Analytics';
+import Login from './features/account/Login';
+import Portal from './features/dashboard/Portal';
+import Agent from './features/activity/Agent';
+import Assignments from './features/classroom/Assignments';
+import Members from './features/classroom/Members';
+import Settings from './features/account/Settings';
+import ActivityList from './features/activity/ActivityList';
+import ActivityDetail from './features/activity/ActivityDetail';
+import ActivityEditor from './features/activity/ActivityEditor';
+import PublicForm from './features/activity/PublicForm';
+import Privacy from './features/account/Privacy';
+import Knowledge from './features/knowledge/Knowledge';
+import Participation from './features/activity/Participation';
+import Templates from './features/knowledge/Templates';
+import Analytics from './features/dashboard/Analytics';
+
+function Overview() {
+  const { account } = useAuth();
+  return account?.role === 'manager' ? <Navigate to="/analytics" replace /> : <Portal />;
+}
 
 export default function App() {
   return (
@@ -36,7 +43,7 @@ export default function App() {
 
       {/* 需登录的工作台页面（共用 Layout 侧边栏） */}
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
-        <Route path="/portal" element={<Portal />} />
+        <Route path="/portal" element={<Overview />} />
         <Route path="/assignments" element={<Assignments />} />
         <Route path="/participation" element={<Participation />} />
         <Route path="/settings" element={<Settings />} />
@@ -49,6 +56,7 @@ export default function App() {
         <Route path="/templates" element={<Templates />} />
         <Route path="/members" element={<Members />} />
         <Route path="/activity" element={<ActivityList />} />
+        <Route path="/activity/new" element={<ActivityEditor />} />
         <Route path="/activity/:id" element={<ActivityDetail />} />
         <Route path="/analytics" element={<Analytics />} />
       </Route>

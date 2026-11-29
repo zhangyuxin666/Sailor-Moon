@@ -1,7 +1,7 @@
 package com.activityassistant.service;
 
 import com.activityassistant.integration.AiClient;
-import com.activityassistant.persistence.mapper.KnowledgeMapper;
+import com.activityassistant.mapper.KnowledgeMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

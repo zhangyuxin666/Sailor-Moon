@@ -11,15 +11,20 @@ export default function WorkspacePet({ username, displayName }: Props) {
     catch { return { x: 24, y: 24 }; }
   });
   const [walking, setWalking] = useState(true);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 720px)').matches);
   const drag = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = username ? localStorage.getItem(`valley-character:${username}`) : null;
-      const draft = localStorage.getItem('valley-character:draft');
-      setAppearance(readAppearance(JSON.parse(saved || draft || 'null')));
-    } catch { setAppearance(DEFAULT_APPEARANCE); }
+    const update = () => {
+      try {
+        const saved = username ? localStorage.getItem(`valley-character:${username}`) : null;
+        const draft = localStorage.getItem('valley-character:draft');
+        setAppearance(readAppearance(JSON.parse(saved || draft || 'null')));
+      } catch { setAppearance(DEFAULT_APPEARANCE); }
+    };
+    update();
+    window.addEventListener('activity:avatar-updated', update);
+    return () => window.removeEventListener('activity:avatar-updated', update);
   }, [username]);
 
   const beginDrag = (event: React.PointerEvent<HTMLDivElement>) => {

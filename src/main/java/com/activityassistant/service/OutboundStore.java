@@ -1,6 +1,6 @@
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.OutboundMapper;
+import com.activityassistant.mapper.OutboundMapper;
 import com.activityassistant.support.ApiException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;

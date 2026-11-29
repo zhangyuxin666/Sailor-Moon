@@ -1,10 +1,10 @@
 package com.activityassistant.service;
 
 import com.activityassistant.persistence.ReplicaReads;
-import com.activityassistant.persistence.mapper.ActivityManagementMapper;
+import com.activityassistant.mapper.ActivityManagementMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.*;
-import com.activityassistant.orchestration.*;
+import com.activityassistant.service.orchestration.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Service;
@@ -18,10 +18,14 @@ public class ActivityManagementService {
     private final ReplicaReads replicaReads;
     private final ActivityGate gate;
     private final ActivityManagementMapper repository;
-    public ActivityManagementService(ReplicaReads replicaReads, ActivityGate gate, ActivityManagementMapper repository) {
+    private final ManagementQueries queries;
+
+    public ActivityManagementService(ReplicaReads replicaReads, ActivityGate gate, ActivityManagementMapper repository,
+                                     ManagementQueries queries) {
         this.replicaReads = replicaReads;
         this.gate = gate;
         this.repository = repository;
+        this.queries = queries;
     }
     public static String calendar(String id,String title,String eventTime,String description,int version,boolean cancelled,String timezone) {
         return String.join("\r\n","BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Sailor-Moon//Activity Assistant//CN","METHOD:PUBLISH","BEGIN:VEVENT",
@@ -34,6 +38,21 @@ public class ActivityManagementService {
         for(String line:old.split("\\r?\\n"))if(line.startsWith("UID:"))return value.replace("UID:"+id+"@sailor-moon",line);
         return value;
     }
+    @Transactional
+    public Map<String, Object> cancelRun(String runId, AccountPrincipal actor, JsonNode input) {
+        var run = queries.findRun(runId).orElseThrow(() -> ApiException.notFound("运行不存在"));
+        if (!"activity".equals(run.get("kind"))) throw ApiException.forbidden("只能取消活动运行");
+        String activityId = String.valueOf(run.get("ref_id"));
+        var owner = queries.findActivityOwner(activityId).orElseThrow(() -> ApiException.notFound("活动不存在"));
+        if (!actor.isManager() || !actor.username().equals(owner.get("user_id"))) {
+            throw ApiException.forbidden("只能取消自己的运行");
+        }
+        if ("succeeded".equals(run.get("status"))) {
+            throw ApiException.badRequest("成功运行已结束，请使用活动取消入口");
+        }
+        return cancel(activityId, actor, input);
+    }
+
     @Transactional
     public Map<String,Object> cancel(String id,AccountPrincipal actor,JsonNode input) {
         Map<String,Object> activity=gate.owner(id,actor);String request=input.path("request_id").asText();
