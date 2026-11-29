@@ -15,6 +15,30 @@
 
 本地单实例使用 `compose.yml`。双 Tomcat 演示使用 `compose.cluster.yml`，生产部署使用 `compose.prod.yml`，测试使用 `compose.test.yml`。`compose.replication.yml` 是启用 PostgreSQL 只读从库时叠加的配置。操作步骤见 [部署说明](docs/DEPLOYMENT.md)。
 
+### Kafka + Flink 兴趣特征演示
+
+在项目根目录用 PowerShell 运行 `powershell -ExecutionPolicy Bypass -File scripts/flink/demo.ps1`。
+脚本使用独立 Compose 项目 `sm-flink-demo`，向 Kafka 写入模拟行为事件并启动 Flink SQL 作业。
+Flink 按账号和活动类别计算一分钟事件时间滚动窗口，允许 5 秒的乱序。
+脚本最后发送一条用于推进水位线的事件，并检查 TaskManager 输出的指标为 1 次浏览、35000 毫秒停留、1 次分享和 11 分。
+
+Flink UI 位于 <http://127.0.0.1:18081/>。用
+`docker compose -p sm-flink-demo -f compose.flink.yml logs taskmanager` 查看结果，用
+`docker compose -p sm-flink-demo -f compose.flink.yml down` 停止演示。
+如果在同一个正在运行的演示栈重复执行脚本，请间隔至少一分钟。
+上面是使用模拟事件的独立演示。以下命令启用真实业务链路：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/flink/app.ps1
+docker compose -f compose.yml -f compose.flink-app.yml up -d --build api
+```
+
+Spring Boot 将数据库中尚未发布的行为事件发到 Kafka，收到确认后标记已发布。Flink 按事件 ID 去重并结算一分钟窗口，将结果发到另一个 Kafka 主题。Spring Boot 消费结果并按「账号、类别、窗口开始时间」写入 PostgreSQL。同一个窗口重新投递会覆盖原值。
+
+启用业务链路后，工作台和定时推荐使用最近 7 天已结算的 Flink 窗口。窗口按事件时间结束，并等待 10 秒乱序余量。已有事件会在首次启用时发布。默认本地 Compose 继续使用应用内画像，两个来源分别存储。
+
+业务流的主题和消费者组供单个数据库使用。不同环境需要隔离 Kafka 实例，避免多个应用环境共享同一结果流。切回默认模式，用 `docker compose up -d api` 重建 API，再按需停止演示栈。
+
 ## 课程交付资料索引
 
 以下是项目共享资料，不是个人任务清单：

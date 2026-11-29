@@ -15,6 +15,8 @@ import java.util.UUID;
 public class ActivityBehaviorService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private final BehaviorMapper mapper;
+    @org.springframework.beans.factory.annotation.Value("${app.behavior.stream-enabled:false}")
+    private boolean streamEnabled;
 
     public ActivityBehaviorService(BehaviorMapper mapper) {
         this.mapper = mapper;
@@ -46,8 +48,9 @@ public class ActivityBehaviorService {
     public Map<String, Object> overview(String accountId) {
         var recommendations = mapper.recommendations(accountId, LocalDate.now(ZONE));
         boolean preview = recommendations.isEmpty();
-        return Map.of("features", mapper.features(accountId),
-                "recommendations", preview ? mapper.previewRecommendations(accountId) : recommendations,
+        return Map.of("features", mapper.features(accountId, streamEnabled),
+                "recommendations", preview ? mapper.previewRecommendations(accountId, streamEnabled) : recommendations,
+                "feature_source", streamEnabled ? "flink_7d" : "application",
                 "recommendation_preview", preview);
     }
 
@@ -57,7 +60,7 @@ public class ActivityBehaviorService {
         if (mapper.tryRecommendationLock()) {
             LocalDate date = LocalDate.now(ZONE);
             mapper.clearRecommendations(date);
-            mapper.generate(date);
+            mapper.generate(date, streamEnabled);
         }
     }
 }

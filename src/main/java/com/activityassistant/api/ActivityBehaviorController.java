@@ -1,6 +1,7 @@
 package com.activityassistant.api;
 
 import com.activityassistant.service.ActivityBehaviorService;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -17,7 +18,10 @@ public class ActivityBehaviorController {
         this.behavior = behavior;
     }
 
-    record Event(UUID eventId, String activityId, String eventType, Integer durationMs) {}
+    record Event(@JsonAlias("eventId") UUID eventId,
+                 @JsonAlias("activityId") String activityId,
+                 @JsonAlias("eventType") String eventType,
+                 @JsonAlias("durationMs") Integer durationMs) {}
 
     @PostMapping("/events")
     @ResponseStatus(HttpStatus.NO_CONTENT)

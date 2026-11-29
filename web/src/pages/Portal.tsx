@@ -19,6 +19,7 @@ export default function Portal() {
     features: { category: string; score: number }[];
     recommendations: { id: string; title: string; score: number }[];
     recommendation_preview: boolean;
+    feature_source?: 'flink_7d' | 'application';
   }>(() => api('/behavior/overview'), [account?.id]);
   const { data: dashboard, loading, error, reload } = useApi<DashboardData>(
     () => api<DashboardData>('/portal/dashboard'), []);
@@ -118,6 +119,7 @@ export default function Portal() {
               <button className="ws-button light" type="button" disabled={interestsLoading} onClick={reloadInterests}>刷新</button>
             </div>
             <DataState loading={interestsLoading} error={interestsError} onRetry={reloadInterests} />
+            {interests?.feature_source === 'flink_7d' && <p>兴趣分统计近 7 天已结算窗口。</p>}
             <p>{interests?.features.map(({ category, score }) =>
               `${({ technology: '技术', sports: '运动', culture: '文艺', general: '综合' } as Record<string, string>)[category] ?? category} ${score} 分`
             ).join(' · ') || '浏览、点赞或收藏活动后，这里会显示兴趣分。'}</p>

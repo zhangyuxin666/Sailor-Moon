@@ -1,0 +1,20 @@
+# Overlay for the local app. Start the isolated Flink stack first.
+services:
+  api:
+    environment:
+      APP_BEHAVIOR_STREAM_ENABLED: "true"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_CONSUMER_AUTO_OFFSET_RESET: earliest
+      SPRING_KAFKA_PRODUCER_KEY_SERIALIZER: org.apache.kafka.common.serialization.StringSerializer
+      SPRING_KAFKA_PRODUCER_VALUE_SERIALIZER: org.apache.kafka.common.serialization.StringSerializer
+      SPRING_KAFKA_CONSUMER_KEY_DESERIALIZER: org.apache.kafka.common.serialization.StringDeserializer
+      SPRING_KAFKA_CONSUMER_VALUE_DESERIALIZER: org.apache.kafka.common.serialization.StringDeserializer
+      SPRING_KAFKA_PRODUCER_PROPERTIES_MAX_BLOCK_MS: 5000
+    networks:
+      default:
+      flink:
+
+networks:
+  flink:
+    external: true
+    name: sm-flink-demo_default

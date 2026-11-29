@@ -6,7 +6,9 @@ export function trackActivity(activityId: string, eventType: 'view' | 'dwell' | 
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     keepalive: true,
-    body: JSON.stringify({ eventId: crypto.randomUUID(), activityId, eventType, durationMs }),
+    body: JSON.stringify({
+      event_id: crypto.randomUUID(), activity_id: activityId, event_type: eventType, duration_ms: durationMs,
+    }),
   }).catch(() => {});
 }
 

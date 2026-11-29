@@ -1,5 +1,8 @@
--- Flink SQL demo. Start a Kafka broker and create the activity-behavior-demo topic.
--- Run this file with a Kafka SQL connector compatible with the installed Flink version.
+-- Run in the isolated stack from compose.flink.yml.
+SET 'table.local-time-zone' = 'UTC';
+SET 'table.dml-sync' = 'false';
+SET 'execution.checkpointing.interval' = '10 s';
+
 CREATE TABLE activity_behavior_demo (
     account_id STRING,
     category STRING,
@@ -11,7 +14,7 @@ CREATE TABLE activity_behavior_demo (
 ) WITH (
     'connector' = 'kafka',
     'topic' = 'activity-behavior-demo',
-    'properties.bootstrap.servers' = 'localhost:9092',
+    'properties.bootstrap.servers' = 'kafka:9092',
     'properties.group.id' = 'activity-interest-demo',
     'scan.startup.mode' = 'earliest-offset',
     'format' = 'json'
@@ -22,7 +25,7 @@ CREATE TABLE interest_window_output (
     category STRING,
     window_start TIMESTAMP(3),
     window_end TIMESTAMP(3),
-    views BIGINT,
+    view_count BIGINT,
     dwell_ms BIGINT,
     share_clicks BIGINT,
     score BIGINT
@@ -35,7 +38,10 @@ SELECT account_id, category, window_start, window_end,
        SUM(CAST(CASE WHEN event_type = 'share_clicked' THEN 1 ELSE 0 END AS BIGINT)),
        SUM(CAST(CASE WHEN event_type = 'view' THEN 1
                      WHEN event_type = 'dwell' AND duration_ms >= 30000 THEN 2
-                     WHEN event_type = 'share_clicked' THEN 3 ELSE 0 END AS BIGINT))
+                     WHEN event_type IN ('share_clicked', 'like') THEN 3
+                     WHEN event_type = 'favorite' THEN 5
+                     WHEN event_type = 'like_removed' THEN -3
+                     WHEN event_type = 'favorite_removed' THEN -5 ELSE 0 END AS BIGINT))
 FROM TABLE(TUMBLE(TABLE activity_behavior_demo, DESCRIPTOR(event_time), INTERVAL '1' MINUTE))
-WHERE event_type IN ('view', 'dwell', 'share_clicked')
+WHERE event_type IN ('view', 'dwell', 'share_clicked', 'like', 'favorite', 'like_removed', 'favorite_removed')
 GROUP BY account_id, category, window_start, window_end;

@@ -2,14 +2,11 @@
  * 工作台布局组件
  * 对应旧 frontend 中各页面共用的侧边栏壳（ws-shell / ws-sidebar / ws-nav）。
  */
-import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { passwordChangeRequired } from '../lib/auth-policy';
 import ValleyIcon from './ValleyIcon';
 import WorkspacePet from './WorkspacePet';
-import GameClock from './GameClock';
-import EnergyBar from './EnergyBar';
 
 const navItems = [
   { to: '/analytics', label: '数据大屏', icon: '◈', managerOnly: true },
@@ -29,12 +26,6 @@ export default function Layout() {
   const navigate = useNavigate();
   const isManager = account?.role === 'manager';
   const mustChangePassword = passwordChangeRequired(account);
-  const [clock, setClock] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setClock(new Date()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -91,15 +82,10 @@ export default function Layout() {
       <main className="ws-main">
         <div className="valley-workspace-bar">
           <span><img src="/assets/stardew/chicken.png" alt="" />今天也有新的收获</span>
-          <time dateTime={clock.toISOString()}>{new Intl.DateTimeFormat('zh-CN', {
-            timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric', weekday: 'short',
-          }).format(clock)}</time>
         </div>
         <Outlet />
       </main>
       <WorkspacePet username={account?.username} displayName={account?.display_name} />
-      <GameClock />
-      <EnergyBar />
     </div>
   );
 }
