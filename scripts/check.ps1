@@ -9,7 +9,7 @@ param(
     [switch]$WithE2E
 )
 # Full entry point: pwsh -File scripts/check.ps1 -WithE2E
-# Requires Node 22, Python 3.12, Java 21, Maven 3.9 and Docker Compose v2.24+.
+# Requires Node 22, Python 3.12, Java 21, Maven 3.9+ and Docker Compose v2.24+.
 # -SkipInstall uses packages already installed for -Python; default installs into a temporary venv.
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $false
@@ -84,7 +84,7 @@ try {
     Assert-Version "node" @("--version") '^v22\.' "Node.js 22"
     Assert-Version $Python @("--version") '^Python 3\.12\.' "Python 3.12"
     Assert-Version "java" @("-version") 'version "21[\."]' "Java 21 (set JAVA_HOME)"
-    Assert-Version $Maven @("--version") 'Apache Maven 3\.9\.' "Maven 3.9"
+    Assert-Version $Maven @("--version") 'Apache Maven 3\.(9|1\d)\.' "Maven 3.9+"
     if (-not $SkipInstall) {
         Invoke-Checked "npm" @("ci", "--prefix", "web")
         Invoke-Checked "npm" @("ci", "--prefix", "qq-gateway")
