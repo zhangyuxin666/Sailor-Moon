@@ -6,7 +6,9 @@ import httpx
 import psycopg
 from psycopg.rows import dict_row
 
+from .chunker import split_document
 from .config import settings
+from .models import ReferenceDocument
 
 
 class Embeddings:
@@ -92,37 +94,83 @@ class RagStore:
     def _vector(values: list[float]) -> str:
         return "[" + ",".join(f"{value:.9f}" for value in values) + "]"
 
-    def search(self, organization_id: str | None, query: str, top_k: int = 5) -> list[dict]:
-        embedding = self._vector(self.embeddings.create(query))
+    def search(self, organization_id: str | None, query: str, top_k: int = 5,
+               *, query_vector: list[float] | None = None) -> list[dict]:
+        embedding = self._vector(self.embeddings.create(query) if query_vector is None else query_vector)
         with self._connect() as connection, connection.cursor() as cursor:
             if organization_id:
                 cursor.execute(
-                    "SELECT id::text, source, version, content, metadata_json AS metadata, "
-                    "1 - (embedding <=> %s::vector) AS score "
-                    "FROM rag_documents "
-                    "WHERE (organization_id = %s OR organization_id IS NULL) AND embedding_profile=%s "
-                    "ORDER BY embedding <=> %s::vector LIMIT %s",
-                    (embedding, organization_id, self.embeddings.profile(), embedding, top_k),
+                    "WITH candidates AS ("
+                    " SELECT d.id::text AS id,d.source,d.version,c.content,c.chunk_index,"
+                    " d.metadata_json AS metadata,c.embedding AS candidate_embedding"
+                    " FROM rag_document_chunks c JOIN rag_documents d ON d.id=c.document_id"
+                    " WHERE (d.organization_id=%s OR d.organization_id IS NULL)"
+                    " AND c.embedding_profile=%s AND c.document_version=d.version"
+                    " UNION ALL"
+                    " SELECT d.id::text,d.source,d.version,d.content,-1,d.metadata_json,d.embedding"
+                    " FROM rag_documents d"
+                    " WHERE (d.organization_id=%s OR d.organization_id IS NULL) AND d.embedding_profile=%s"
+                    " AND NOT EXISTS (SELECT 1 FROM rag_document_chunks c WHERE c.document_id=d.id AND c.document_version=d.version)"
+                    ") SELECT id,source,version,content,chunk_index,metadata,"
+                    " 1-(candidate_embedding <=> %s::vector) AS score FROM candidates"
+                    " ORDER BY candidate_embedding <=> %s::vector LIMIT %s",
+                    (organization_id, self.embeddings.profile(), organization_id,
+                     self.embeddings.profile(), embedding, embedding, top_k),
                 )
             else:
                 cursor.execute(
-                    "SELECT id::text, source, version, content, metadata_json AS metadata, "
-                    "1 - (embedding <=> %s::vector) AS score "
-                    "FROM rag_documents WHERE organization_id IS NULL AND embedding_profile=%s "
-                    "ORDER BY embedding <=> %s::vector LIMIT %s",
-                    (embedding, self.embeddings.profile(), embedding, top_k),
+                    "WITH candidates AS ("
+                    " SELECT d.id::text AS id,d.source,d.version,c.content,c.chunk_index,"
+                    " d.metadata_json AS metadata,c.embedding AS candidate_embedding"
+                    " FROM rag_document_chunks c JOIN rag_documents d ON d.id=c.document_id"
+                    " WHERE d.organization_id IS NULL AND c.embedding_profile=%s AND c.document_version=d.version"
+                    " UNION ALL"
+                    " SELECT d.id::text,d.source,d.version,d.content,-1,d.metadata_json,d.embedding"
+                    " FROM rag_documents d WHERE d.organization_id IS NULL AND d.embedding_profile=%s"
+                    " AND NOT EXISTS (SELECT 1 FROM rag_document_chunks c WHERE c.document_id=d.id AND c.document_version=d.version)"
+                    ") SELECT id,source,version,content,chunk_index,metadata,"
+                    " 1-(candidate_embedding <=> %s::vector) AS score FROM candidates"
+                    " ORDER BY candidate_embedding <=> %s::vector LIMIT %s",
+                    (self.embeddings.profile(), self.embeddings.profile(), embedding, embedding, top_k),
                 )
             return list(cursor.fetchall())
 
-    def retrieve(self, organization_id: str, query: str) -> tuple[str,dict]:
+    def retrieve(self, organization_id: str, query: str, *, query_vector: list[float] | None = None) -> tuple[str,dict]:
         profile=self.embeddings.profile()
         try:
-            results=[item for item in self.search(organization_id or None,query,4) if float(item.get("score") or 0)>0.05]
+            matches = (self.search(organization_id or None, query, 4) if query_vector is None
+                       else self.search(organization_id or None, query, 4, query_vector=query_vector))
+            results = [item for item in matches if float(item.get("score") or 0) > 0.05]
         except Exception:
             return "",{"retrieval_status":"unavailable","sources":[],"embedding_profile":profile}
-        sources=[{"id":item["id"],"source":item["source"],"version":item["version"],"excerpt":item["content"][:240],"score":float(item.get("score") or 0)} for item in results]
+        sources=[{"id":item["id"],"source":item["source"],"version":item["version"],"chunk_index":item.get("chunk_index",-1),"excerpt":item["content"][:240],"score":float(item.get("score") or 0)} for item in results]
         context="\n\n".join(f"[资料 {item['id']} v{item['version']}：{item['source']}]\n{item['content'][:1800]}" for item in results)
         return context,{"retrieval_status":"used" if sources else "empty","sources":sources,"embedding_profile":profile}
+
+    def retrieve_reference(self, document: ReferenceDocument, query: str) -> tuple[str, list[dict], list[float] | None]:
+        """Rank passages from this upload in memory, without indexing them in pgvector."""
+        chunks = split_document(document.content, chunk_size=650, overlap=90)
+        if not chunks:
+            return "", [], None
+
+        query_vector, *vectors = self.embeddings.create_many([query, *chunks])
+        query_norm = math.hypot(*query_vector)
+
+        def similarity(vector: list[float]) -> float:
+            norm = query_norm * math.hypot(*vector)
+            if not norm:
+                return 0.0
+            return sum(left * right for left, right in zip(query_vector, vector, strict=True)) / norm
+
+        # The chosen document is relevant by intent. Keep source order for tied scores.
+        ranked = sorted(enumerate(vectors), key=lambda pair: max(0, similarity(pair[1])), reverse=True)[:4]
+        sources = [
+            {"id": f"attachment:{index}", "kind": "attachment", "source": document.filename,
+             "chunk_index": index, "excerpt": chunks[index]}
+            for index, _ in sorted(ranked)
+        ]
+        context = "\n\n".join(f"[附件片段 {source['chunk_index'] + 1}]\n{source['excerpt']}" for source in sources)
+        return context, sources, query_vector
 
     def context(self,organization_id: str,query: str) -> str:
         return self.retrieve(organization_id,query)[0]

@@ -41,8 +41,19 @@ def ready():
 
 @app.post("/internal/ai/plan", dependencies=[Depends(require_internal_token)])
 def plan(body: PlanRequest):
-    context,evidence = rag.retrieve(body.organization_id, body.raw_input)
-    result=engine.plan(body.raw_input,body.available_assignees,context).model_dump()
+    if body.reference_document is None:
+        context, evidence = rag.retrieve(body.organization_id, body.raw_input)
+        result = engine.plan(body.raw_input, body.available_assignees, context).model_dump()
+    else:
+        try:
+            reference_context, sources, query_vector = rag.retrieve_reference(body.reference_document, body.raw_input)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="参考文档检索暂时不可用") from exc
+        context, evidence = rag.retrieve(body.organization_id, body.raw_input, query_vector=query_vector)
+        result = engine.plan(body.raw_input, body.available_assignees, context, reference_context).model_dump()
+        if sources:
+            evidence["sources"] = sources + evidence["sources"]
+            evidence["retrieval_status"] = "used"
     result["generation"].update(evidence)
     return result
 

@@ -1,6 +1,5 @@
 /**
- * 应用入口
- * 挂载 React 根组件，包裹 AuthProvider 和 ToastProvider。
+ * 应用入口：挂载 React 根组件，包裹 AuthProvider 与 ToastProvider。
  */
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -12,8 +11,8 @@ import './styles/global.css';
 import './styles/stardew.css';
 import './styles/stardew-home.css';
 import './styles/valley-character.css';
-import './styles/game-hud.css';
 import './styles/one-screen.css';
+import './styles/workspace.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

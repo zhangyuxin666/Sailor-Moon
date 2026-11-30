@@ -1,2 +1,2 @@
-scripts/postgres/*.sh text eol=lf
-scripts/postgres/*.conf text eol=lf
+deploy/postgres/*.sh text eol=lf
+deploy/postgres/*.conf text eol=lf

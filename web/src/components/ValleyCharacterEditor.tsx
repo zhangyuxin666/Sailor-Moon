@@ -19,6 +19,14 @@ export function readAppearance(saved: unknown): CharacterAppearance {
   return result;
 }
 
+export function storedAppearance(username?: string): CharacterAppearance {
+  try {
+    return readAppearance(JSON.parse(localStorage.getItem('valley-character:' + username) || 'null'));
+  } catch {
+    return DEFAULT_APPEARANCE;
+  }
+}
+
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
 function loadImage(path: string) {
   let promise = imageCache.get(path);
@@ -41,7 +49,7 @@ function lookPath(index: number) {
 const CANVAS_SIZE = 256;
 
 /** 整套造型立绘：素材本身是画好的人物，直接整张绘制即可保证对齐。 */
-export function CharacterSprite({ value }: { value: CharacterAppearance; direction?: number; walking?: boolean }) {
+export function CharacterSprite({ value }: { value: CharacterAppearance }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -64,8 +72,8 @@ export function CharacterSprite({ value }: { value: CharacterAppearance; directi
     className="valley-farmer-sprite" role="img" aria-label="Q版人物预览" />;
 }
 
-interface Props { value: CharacterAppearance; onChange: (value: CharacterAppearance) => void; name: string; role: string }
-export default function ValleyCharacterEditor({ value, onChange, name, role }: Props) {
+interface Props { value: CharacterAppearance; onChange: (value: CharacterAppearance) => void; name: string; role: string; showStorageNote?: boolean }
+export default function ValleyCharacterEditor({ value, onChange, name, role, showStorageNote = true }: Props) {
   const current = Math.min(LOOK_COUNT - 1, Math.max(0, value.hair));
   const select = (index: number) => onChange({ hair: index, shirt: index, pants: index, shoes: index });
   return <aside className="valley-detailed-editor chibi-wardrobe-editor" aria-label="Q版人物装扮编辑">
@@ -85,6 +93,6 @@ export default function ValleyCharacterEditor({ value, onChange, name, role }: P
     <div className="selected-outfit-summary"><span>{LOOK_NAMES[current]}</span></div>
     <div className="valley-editor-actions"><button type="button" onClick={() => select(Math.floor(Math.random() * LOOK_COUNT))}>随机穿搭 ⚄</button>
       <button type="button" onClick={() => onChange({ ...DEFAULT_APPEARANCE })}>恢复默认</button></div>
-    <small className="valley-editor-storage">装扮自动保存在当前浏览器，登录后会成为工作台桌宠</small>
+    {showStorageNote && <small className="valley-editor-storage">装扮自动保存在当前浏览器，登录后会成为工作台桌宠</small>}
   </aside>;
 }

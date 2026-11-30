@@ -6,9 +6,23 @@
 
 系统边界、部署模式与已知限制见 [架构说明](docs/ARCHITECTURE.md)，团队职责见 [协作分工](docs/TEAM.md)。
 
-## 课程交付资料索引
+## 项目结构
 
-以下是项目共享资料，不是个人任务清单：
+| 路径 | 用途 |
+| --- | --- |
+| [`src/main/`](src/main/) | Spring Boot 后端，Java 包按接口、服务和持久化分层，资源目录包含 Flyway 迁移 |
+| [`web/`](web/) | React 前端，业务页面按领域放在 `src/features/` |
+| [`ai_service/`](ai_service/) | FastAPI 服务，负责 AI 推理、知识切分和 RAG 检索 |
+| [`qq-gateway/`](qq-gateway/) | Node.js QQ 消息网关 |
+| [`deploy/`](deploy/) | 容器镜像定义、反向代理配置和 PostgreSQL 复制配置 |
+| [`scripts/`](scripts/) | 启动、检查、备份、恢复和迁移入口，`qa/` 管理验收与测试夹具，`flink/` 管理流处理演示，`docs/` 管理文档生成工具 |
+| [`docs/`](docs/) | 接口、架构、部署与交付资料 |
+
+Java、前端、AI 和网关测试分别位于 `src/test/`、`web/tests/`、`tests_ai/` 和 `qq-gateway/`。后端分层见 [项目结构图](docs/diagrams/spring-boot-project-structure.png)。
+
+根目录的 `compose.yml` 用于本地单机，`compose.cluster.yml` 用于双 Tomcat，`compose.prod.yml` 用于生产，`compose.test.yml` 用于隔离测试。读写分离通过 `compose.replication.yml` 叠加。Kafka 与 Flink 的演示和业务接入步骤见 [部署说明](docs/DEPLOYMENT.md#9-kafka--flink-兴趣特征演示)。
+
+## 课程交付资料索引
 
 1. [功能分析与需求](docs/REQUIREMENTS.md)：角色、用例、业务规则和验收目标。
 2. [接口说明](docs/API.md)：现有浏览器与内部 API、状态、权限和并发契约。
@@ -16,7 +30,7 @@
 4. [安装部署与镜像交付](docs/DEPLOYMENT.md)：三种部署、环境、WAR/镜像及持久化边界。
 5. [操作手册](docs/USER_GUIDE.md)：管理者、参与者和公开报名者的操作流程。
 6. [源码说明](docs/SOURCE_GUIDE.md)：代码入口、模块与测试位置。
-7. [数据库脚本说明](docs/DATABASE.md)：数据关系、约束、V1–V8 和历史导入。
+7. [数据库脚本说明](docs/DATABASE.md)：数据关系、约束、迁移脚本和历史导入。
 
 团队分工见 [TEAM](docs/TEAM.md)，开发约定见 [DEVELOPMENT](docs/DEVELOPMENT.md)。资料描述当前实现与交付方式，具体环境的验收结果另附证据。
 
@@ -121,7 +135,7 @@ npm run qq-gateway
 Spring Boot 本机运行时仍需要 PostgreSQL 和 AI 服务。可只启动依赖：
 
 ```powershell
-docker compose up -d postgres ai
+docker compose up -d postgres rabbitmq ai
 $env:SPRING_DATASOURCE_URL="jdbc:postgresql://127.0.0.1:55432/activity"
 mvn spring-boot:run
 ```
@@ -134,10 +148,12 @@ mvn spring-boot:run
 - `POST /internal/ai/analyze-work-request`：识别作业、通知、问卷或复杂活动并生成草案。
 - `POST /internal/ai/recap`：根据数据库提供的真实统计生成复盘。
 - `POST /internal/ai/reply`：结合活动上下文和 RAG 回答 QQ 群问题。
+- `POST /internal/ai/chunk`：按句子边界和重叠窗口切分知识文档。
+- `POST /internal/ai/chunk-embed`：切分并批量生成每个分片的向量。
 - `POST /internal/ai/embed`：生成知识文档向量，仅返回计算结果。
 - `POST /internal/rag/search`：按组织隔离执行 pgvector 检索。
 
-知识文档写入统一走 Spring Boot 的 `POST /knowledge/documents`；Spring 校验当前组织和管理者权限、调用 AI 生成向量，然后由 Spring 写入 PostgreSQL。FastAPI 不写业务数据。
+知识文档写入统一走 Spring Boot 的 `POST /knowledge/documents`；Spring 校验当前组织和管理者权限、调用 AI 生成整篇兼容向量及有序分片向量，然后把文档写入 `rag_documents`、把分片写入 `rag_document_chunks`。FastAPI 不写业务数据。旧资料可以通过 `POST /knowledge/documents/{id}/reindex` 使用当前Embedding配置重新索引。
 
 示例：
 
@@ -172,27 +188,7 @@ Caddy 只反向代理 Spring Boot。FastAPI、QQ Gateway 和 PostgreSQL 均不�
 
 统一检查使用 `pwsh -File scripts/check.ps1 -WithE2E`，无 Docker 时传 `-SkipDocker`；运行环境、离线边界和测试项目清理说明见 [开发规范](docs/DEVELOPMENT.md#统一检查入口)。
 
-## 目录结构
-
-```text
-src/main/java/                 Spring Boot 业务后端
-src/main/resources/db/         Flyway PostgreSQL/pgvector 迁移
-src/test/java/                 Java 单元测试
-ai_service/                    FastAPI AI、Agent、RAG
-tests_ai/                      AI 服务测试
-qq-gateway/                    Node.js QQ Gateway
-web/                          React + TypeScript + Vite 前端（构建产物 dist 由 Spring Boot 托管）
-docs/DESIGN.md                 详细设计、视觉令牌与组件规范
-scripts/                       启动、备份和 SQLite 迁移工具
-compose.cluster.yml            Nginx + 双外部 Tomcat + PostgreSQL + AI
-compose.yml                    单实例开发编排
-compose.prod.yml               Caddy + 生产编排
-nginx/nginx.conf               集群 upstream、超时和故障转移
-docs/TOMCAT_CLUSTER.md         集群搭建与课堂演示说明
-```
-
-业务 API 见 [docs/API.md](docs/API.md)，开发约定见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
-
+## 业务与运维说明
 
 后台任务通过独立心跳续约和领取版本保护，默认租约30秒、单次执行上限600秒、最多3次自动尝试。外部通知失败分为明确未发送和结果未知；未知时停止自动重发，活动详情可核对网关持久记录。qq_delivery_data 卷须保留，不能通过删卷来“解除”未知状态。配置与边界见 [API](docs/API.md#执行租约与投递恢复)。
 

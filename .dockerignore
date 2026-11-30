@@ -1,12 +1,16 @@
 .git
 .env
+.env.*
+!.env.example
+!.env.production.example
 .venv
 __pycache__/
 *.pyc
 .pytest_cache/
 *.db
-node_modules/
 **/node_modules/
+web/dist/
+**/*.tsbuildinfo
 data/uploads/
 target/
 backups/

@@ -1,0 +1,109 @@
+.ws-user .ws-avatar {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.ws-user .ws-avatar canvas {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 57px;
+  height: 57px;
+  transform: translateX(-50%);
+}
+
+.workspace-page { max-width: 910px; margin-inline: auto; }
+.workspace-page.workspace-editor { max-width: 720px; }
+.workspace-editor .ws-grid { grid-template-columns: minmax(0, 1fr); }
+.workspace-editor .ws-grid > * { grid-column: 1; }
+.workspace-back { margin-bottom: 14px; }
+
+.workspace-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 18px;
+}
+
+.ws-header.workspace-heading { min-height: 0; }
+.workspace-heading :is(h1, h2) { margin: 0; }
+.workspace-heading h1 { overflow-wrap: anywhere; }
+.workspace-heading h2 { font-size: 18px; }
+
+.workspace-search { margin-bottom: 16px; }
+.workspace-search input { width: min(100%, 420px); }
+
+.ws-list-item.workspace-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  min-height: 60px;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.workspace-row.settings-row { grid-template-columns: minmax(0, 1fr) auto; }
+.workspace-row strong { font-size: 15px; }
+.workspace-row .ws-tag { white-space: nowrap; }
+
+.workspace-progress .workspace-heading { margin-bottom: 10px; }
+.workspace-progress strong { color: var(--green); font-size: 24px; }
+.workspace-progress progress {
+  --progress-fill: repeating-linear-gradient(90deg, #789b47 0 10px, #8eac57 10px 12px);
+  display: block;
+  width: 100%;
+  height: 13px;
+  appearance: none;
+  border: 1px solid #bd955e;
+  border-radius: 0;
+  background: #dec797;
+  accent-color: var(--green);
+}
+.workspace-progress progress::-webkit-progress-bar { background: #dec797; }
+.workspace-progress progress::-webkit-progress-value { background: var(--progress-fill); }
+.workspace-progress progress::-moz-progress-bar { background: var(--progress-fill); }
+.workspace-progress p { margin: 8px 0 0; color: var(--ink-soft); font-size: 13px; }
+
+.workspace-disclosure summary { cursor: pointer; font-size: 16px; font-weight: 700; }
+.workspace-disclosure[open] > summary { margin-bottom: 14px; }
+
+.workspace-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.workspace-choices .workspace-choice {
+  display: grid;
+  justify-content: start;
+  gap: 6px;
+  padding: 18px;
+  text-align: left;
+  white-space: normal;
+}
+.workspace-choice strong { font-size: 16px; }
+.workspace-choice small { font-size: 13px; }
+.workspace-fields { display: grid; gap: 16px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.workspace-fields > p { margin: 0; }
+.workspace-questions, .workspace-question { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.workspace-questions { background: #fff0cb80; }
+.workspace-questions h2, .workspace-questions p { margin: 0; }
+.workspace-questions h2 { font-size: 16px; }
+.workspace-questions button { justify-self: start; }
+.ws-form label.workspace-check { display: flex; align-items: center; gap: 8px; }
+.ws-form .workspace-check input { width: 17px; min-height: 17px; }
+.workspace-submit { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.workspace-avatar-editor .valley-detailed-editor { max-width: 440px; margin-inline: auto; }
+
+@media (min-width: 981px) {
+  .ws-sidebar .participant-nav { overflow-y: auto; min-height: 0; }
+}
+
+@media (max-width: 980px) {
+  .ws-sidebar { flex-wrap: wrap; }
+  .ws-sidebar .ws-nav { order: 2; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ws-sidebar .participant-nav { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  .ws-sidebar .ws-nav a { gap: 3px; justify-content: center; padding-inline: 4px; font-size: 12px; white-space: nowrap; }
+  .ws-sidebar .ws-nav a span, .ws-sidebar .valley-nav-icon { width: 16px; }
+}
+
+@media (max-width: 500px) {
+  .workspace-choices { grid-template-columns: 1fr; }
+  .ws-sidebar .participant-nav a { font-size: 11px; }
+}

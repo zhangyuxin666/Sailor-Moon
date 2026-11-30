@@ -13,6 +13,7 @@ import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -27,9 +28,16 @@ public class AiClient {
     }
 
     public JsonNode plan(String rawInput, List<Map<String, Object>> availableAssignees, String organizationId) {
-        return post("/internal/ai/plan", Map.of(
+        return plan(rawInput, availableAssignees, organizationId, null);
+    }
+
+    public JsonNode plan(String rawInput, List<Map<String, Object>> availableAssignees, String organizationId,
+                         Map<String, String> reference) {
+        Map<String, Object> body = new LinkedHashMap<>(Map.of(
                 "raw_input", rawInput, "available_assignees", availableAssignees,
                 "organization_id", organizationId == null ? "" : organizationId));
+        if (reference != null) body.put("reference_document", reference);
+        return post("/internal/ai/plan", body);
     }
 
     public JsonNode analyzeWorkRequest(String rawInput, String classContext, String organizationId) {
@@ -42,6 +50,13 @@ public class AiClient {
         return post("/internal/ai/recap",Map.of("activity_title","活动统计","stats",aggregates,"task_summary","","organization_id",""));
     }
     public JsonNode embeddingResult(String text){return post("/internal/ai/embed",Map.of("text",text));}
+    /** Split a document and generate one embedding for every chunk. */
+    public JsonNode chunkEmbed(String content, int chunkSize, int overlap) {
+        return post("/internal/ai/chunk-embed", Map.of(
+                "content", content,
+                "chunk_size", chunkSize,
+                "overlap", overlap));
+    }
     public String reply(String message, String activityContext, String organizationId) {
         JsonNode response = post("/internal/ai/reply", Map.of(
                 "message", message, "activity_context", activityContext,

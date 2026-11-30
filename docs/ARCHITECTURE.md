@@ -42,9 +42,10 @@
 ## 3. 构建和代码目录
 
 - `web/`：React 18 + TypeScript + Vite，产物 `web/dist` 由 Maven 复制到 WAR 的静态资源。
-- `pom.xml`：Java 21 编译目标、Spring Boot 3、WAR 打包；`Dockerfile` 使用外部 Tomcat 10.1 + JDK 21 运行 `ROOT.war`。
-- `src/main/java/.../api`：浏览器业务接口与内部 QQ 入口；`security`：会话与安全过滤；`service`：业务与调度；`integration`：AI/QQ 客户端。
-- `orchestration/`：统一协议、状态、固定编排和执行日志。
+- `pom.xml`：Java 21 编译目标、Spring Boot 3、WAR 打包；`deploy/docker/Dockerfile.api` 使用外部 Tomcat 10.1 + JDK 21 运行 `ROOT.war`。
+- `src/main/java/.../controller`：浏览器业务接口与内部 QQ 入口；`security`：会话与安全过滤；`service`：业务与调度；`integration`：AI/QQ 客户端。
+- `src/main/java/.../mapper`：MyBatis DAO；`entity`：持久化记录；`dto`：接口请求模型。见 [项目结构图](diagrams/spring-boot-project-structure.png)。
+- `service/orchestration/`：统一协议、状态、固定编排和执行日志。
 - `ai_service/`、`qq-gateway/`：分别为 AI 服务与消息网关。
 - `docs/DESIGN.md` 说明模块、权限、关键时序、事务和恢复设计，并保留视觉规范；数据库关系与 V1–V8 见 `docs/DATABASE.md`。
 
@@ -113,4 +114,4 @@ TemplateService 将可复用蓝图与活动执行数据分开存储；历史来�
 
 ## 可选数据库读写分离
 
-默认双 Tomcat 共用单主库；叠加 `compose.replication.yml` 并启用 `DB_READ_ENABLED` 后，新增物理流复制从库。每个 Tomcat 的默认 JDBC 连接仍指向主库，`ReplicaReads` 单独管理只读连接池。活动列表、步骤/投递/变更记录和通知查询显式使用 `Db.readList`，先检查主库 WAL 同步屏障；复制落后或断开时回主库。所有事务与权限校验保持主库，AI/RAG 仍连接主库。该方案没有自动主库选举，具体边界见 [READ_WRITE_SPLIT.md](READ_WRITE_SPLIT.md)。
+默认双 Tomcat 共用单主库；叠加 `compose.replication.yml` 并启用 `DB_READ_ENABLED` 后，新增物理流复制从库。每个 Tomcat 的默认 JDBC 连接仍指向主库，`ReplicaReads` 单独管理只读连接池。活动列表、步骤/投递/变更记录和通知查询显式使用 `ReplicaReads.readMapper`，先检查主库 WAL 同步屏障；复制落后或断开时回主库。所有事务与权限校验保持主库，AI/RAG 仍连接主库。该方案没有自动主库选举，具体边界见 [READ_WRITE_SPLIT.md](READ_WRITE_SPLIT.md)。

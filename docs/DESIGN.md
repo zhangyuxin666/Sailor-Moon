@@ -4,7 +4,7 @@
 
 ## 1. 模块与服务边界
 
-React 页面通过同源 Cookie 调用 Java Controller；Controller 取得服务端账号并进入业务服务。Spring Boot 3.5.16 / Java 21 负责权限、事务、持久化与所有工具副作用，WAR 同时托管前端。JdbcTemplate 统一访问 PostgreSQL，Flyway 升级结构。
+React 页面通过同源 Cookie 调用 Java Controller；Controller 取得服务端账号并进入业务服务。Spring Boot 3.5.16 / Java 21 负责权限、事务、持久化与所有工具副作用，WAR 同时托管前端。MyBatis Mapper 统一访问 PostgreSQL，Flyway 升级结构。
 
 FastAPI 只做草案/规划、嵌入、组织范围检索、回复和复盘文本，使用内部令牌；QQ Gateway 只做平台连接与 HTTP 消息传输，使用另一内部令牌。数据库业务事实和资源授权不能交给模型或网关决定。
 
@@ -113,7 +113,7 @@ React Router 按登录与角色提供页面入口；接口仍独立检查资源�
 ## 文件职责
 
 - `web/src/styles/global.css`：全局令牌、重置、点阵画布、焦点和动效（整合自旧 `frontend/theme.css`）。
-- 页面组件样式：随各页面组件维护在 `web/src/pages/*.tsx`（原 `frontend/workspace.css`、`styles.css`、`portal.css` 已并入）。
+- 业务页面和专用组件位于 `web/src/features/`，公共样式和星露谷主题位于 `web/src/styles/`。
 - 公共布局组件：`web/src/components/Layout.tsx`（侧边栏壳）。
 
 新增页面应优先复用这些令牌与组件模式，不要重新引入紫色渐变、厚重阴影或独立字体体系。

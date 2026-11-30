@@ -9,25 +9,40 @@
  * - / 重定向到 /portal（已登录）或 /login（未登录）
  */
 import { lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Layout from './components/Layout';
+import { useAuth } from './lib/auth';
 import { RequireAuth, RequireManager } from './components/ProtectedRoute';
-import Login from './pages/Login';
-import Portal from './pages/Portal';
-import PublicForm from './pages/PublicForm';
-import Privacy from './pages/Privacy';
+import Login from './features/account/Login';
+import Portal from './features/dashboard/Portal';
+import PublicForm from './features/activity/PublicForm';
+import Privacy from './features/account/Privacy';
 
-const Agent = lazy(() => import('./pages/Agent'));
-const Assignments = lazy(() => import('./pages/Assignments'));
-const Members = lazy(() => import('./pages/Members'));
-const Settings = lazy(() => import('./pages/Settings'));
-const ActivityList = lazy(() => import('./pages/ActivityList'));
-const ActivityDetail = lazy(() => import('./pages/ActivityDetail'));
-const ClassChat = lazy(() => import('./pages/ClassChat'));
-const Knowledge = lazy(() => import('./pages/Knowledge'));
-const Participation = lazy(() => import('./pages/Participation'));
-const Templates = lazy(() => import('./pages/Templates'));
-const Analytics = lazy(() => import('./pages/Analytics'));
+const Agent = lazy(() => import('./features/activity/Agent'));
+const Assignments = lazy(() => import('./features/classroom/Assignments'));
+const ParticipantTasks = lazy(() => import('./features/classroom/ParticipantTasks'));
+const Notifications = lazy(() => import('./features/dashboard/Notifications'));
+const Favorites = lazy(() => import('./features/dashboard/Favorites'));
+const Members = lazy(() => import('./features/classroom/Members'));
+const Settings = lazy(() => import('./features/account/Settings'));
+const ActivityList = lazy(() => import('./features/activity/ActivityList'));
+const ActivityDetail = lazy(() => import('./features/activity/ActivityDetail'));
+const ActivityEditor = lazy(() => import('./features/activity/ActivityEditor'));
+const Knowledge = lazy(() => import('./features/knowledge/Knowledge'));
+const Participation = lazy(() => import('./features/activity/Participation'));
+const Templates = lazy(() => import('./features/knowledge/Templates'));
+const Analytics = lazy(() => import('./features/dashboard/Analytics'));
+const ClassChat = lazy(() => import('./features/activity/ClassChat'));
+
+function Overview() {
+  const { account } = useAuth();
+  return account?.role === 'manager' ? <Navigate to="/analytics" replace /> : <Portal />;
+}
+
+function ParticipantPages() {
+  const { account } = useAuth();
+  return account?.role === 'participant' ? <Outlet /> : <Navigate to="/analytics" replace />;
+}
 
 export default function App() {
   return (
@@ -39,11 +54,16 @@ export default function App() {
 
       {/* 需登录的工作台页面（共用 Layout 侧边栏） */}
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
-        <Route path="/portal" element={<Portal />} />
+        <Route path="/portal" element={<Overview />} />
         <Route path="/chat" element={<ClassChat />} />
         <Route path="/assignments" element={<Assignments />} />
         <Route path="/participation" element={<Participation />} />
         <Route path="/settings" element={<Settings />} />
+        <Route element={<ParticipantPages />}>
+          <Route path="/activity-tasks" element={<ParticipantTasks />} />
+          <Route path="/my-notifications" element={<Notifications standalone />} />
+          <Route path="/favorites" element={<Favorites />} />
+        </Route>
       </Route>
 
       {/* 需管理者的页面 */}
@@ -53,6 +73,7 @@ export default function App() {
         <Route path="/templates" element={<Templates />} />
         <Route path="/members" element={<Members />} />
         <Route path="/activity" element={<ActivityList />} />
+        <Route path="/activity/new" element={<ActivityEditor />} />
         <Route path="/activity/:id" element={<ActivityDetail />} />
         <Route path="/analytics" element={<Analytics />} />
       </Route>

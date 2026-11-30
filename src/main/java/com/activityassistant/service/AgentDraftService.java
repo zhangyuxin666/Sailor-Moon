@@ -1,8 +1,8 @@
 package com.activityassistant.service;
 
-import com.activityassistant.api.ApiModels;
+import com.activityassistant.dto.ApiModels;
 import com.activityassistant.integration.AiClient;
-import com.activityassistant.persistence.Db;
+import com.activityassistant.mapper.AgentDraftMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.Ids;
@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -21,7 +22,7 @@ import java.util.Map;
 
 @Service
 public class AgentDraftService {
-    private final Db db;
+    private final AgentDraftMapper drafts;
     private final ClassroomService classroom;
     private final ActivityService activities;
     private final AiClient ai;
@@ -30,10 +31,10 @@ public class AgentDraftService {
     private final ObjectMapper mapper;
     private final RunLifecycleService lifecycle;
 
-    public AgentDraftService(Db db, ClassroomService classroom, ActivityService activities, AiClient ai,
+    public AgentDraftService(AgentDraftMapper drafts, ClassroomService classroom, ActivityService activities, AiClient ai,
                              AuditService audits, QqService qq, ObjectMapper mapper,
                              RunLifecycleService lifecycle) {
-        this.db = db;
+        this.drafts = drafts;
         this.classroom = classroom;
         this.activities = activities;
         this.ai = ai;
@@ -47,9 +48,7 @@ public class AgentDraftService {
     public Map<String, Object> create(AccountPrincipal account, String classId, String rawInput) {
         if (!account.isManager()) throw ApiException.forbidden("只有管理者可以使用发布 Agent");
         Map<String, Object> classInfo = classroom.requireClassManager(classId, account);
-        List<Map<String, Object>> members = db.list(
-                "SELECT a.id AS account_id, a.display_name FROM class_members cm JOIN accounts a ON a.id=cm.account_id " +
-                "WHERE cm.class_id=? AND a.status='active' ORDER BY a.student_no, a.id", classId);
+        List<Map<String, Object>> members = drafts.listClassMembers(classId);
         String context = "班级：" + classInfo.get("name") + "；成员数：" + members.size() + "；成员：" + json(members);
         String organizationId = String.valueOf(classInfo.get("organization_id"));
         JsonNode analyzed = ai.analyzeWorkRequest(rawInput, context, organizationId);
@@ -71,13 +70,69 @@ public class AgentDraftService {
         }
         if ("activity".equals(draft.path("intent_type").asText())
                 || "survey".equals(draft.path("intent_type").asText())) {
-            draft.set("form_fields", ConfirmedPlans.fields(draft.path("form_fields"), mapper));
-            draft.set("execution_plan", ConfirmedPlans.fromDraft(draft, mapper));
+            normalizeActivityDraft(draft);
         }
+        return saveDraft(account, classId, organizationId, rawInput, draft);
+    }
+
+    @Transactional
+    public Map<String, Object> generateActivity(AccountPrincipal account, String classId, String rawInput) {
+        return generateActivity(account, classId, rawInput, null);
+    }
+
+    @Transactional
+    public Map<String, Object> generateActivity(AccountPrincipal account, String classId, String rawInput,
+                                                MultipartFile document) {
+        String organizationId = activityOrganization(account, classId);
+        if (rawInput == null || rawInput.trim().length() < 2) throw ApiException.badRequest("请描述要组织的活动");
+        if (rawInput.length() > 4000) throw ApiException.badRequest("活动描述不能超过 4000 字符");
+        Map<String, String> reference = document == null ? null : ActivityReference.read(document);
+        List<Map<String, Object>> members = drafts.listClassMembers(classId);
+        JsonNode plan = reference == null ? ai.plan(rawInput, members, organizationId)
+                : ai.plan(rawInput, members, organizationId, reference);
+        ObjectNode draft = mapper.createObjectNode()
+                .put("intent_type", "activity").put("complexity", "standard")
+                .put("title", plan.path("title").asText())
+                .put("description", plan.path("description").asText())
+                .put("event_time", plan.path("event_time").asText());
+        draft.putObject("workflow").put("create_form", true)
+                .put("assign_tasks", !plan.path("tasks").isEmpty()).put("publish_message", false);
+        draft.set("form_fields", plan.path("form_fields"));
+        draft.set("execution_plan", plan);
+        normalizeActivityDraft(draft);
+        return saveDraft(account, classId, organizationId, rawInput, draft);
+    }
+
+    @Transactional
+    public Map<String, Object> createManualActivity(AccountPrincipal account, String classId, JsonNode input) {
+        String organizationId = activityOrganization(account, classId);
+        ConfirmedPlans.validateDraft(input);
+        if (!"activity".equals(input.path("intent_type").asText())) throw ApiException.badRequest("请选择活动类型");
+        ObjectNode draft = mapper.createObjectNode().put("intent_type", "activity").put("complexity", "simple")
+                .put("title", input.path("title").asText()).put("description", input.path("description").asText())
+                .put("event_time", input.path("event_time").asText());
+        draft.set("workflow", input.path("workflow"));
+        draft.set("form_fields", input.path("form_fields"));
+        normalizeActivityDraft(draft);
+        return saveDraft(account, classId, organizationId, draft.path("title").asText(), draft);
+    }
+
+    private String activityOrganization(AccountPrincipal account, String classId) {
+        if (!account.isManager()) throw ApiException.forbidden("只有管理者可以新建活动");
+        return String.valueOf(classroom.requireClassManager(classId, account).get("organization_id"));
+    }
+
+    private void normalizeActivityDraft(ObjectNode draft) {
+        ConfirmedPlans.validateDraft(draft);
+        draft.set("form_fields", ConfirmedPlans.fields(draft.path("form_fields"), mapper));
+        draft.set("execution_plan", ConfirmedPlans.fromDraft(draft, mapper));
+    }
+
+    private Map<String, Object> saveDraft(AccountPrincipal account, String classId, String organizationId,
+                                          String rawInput, ObjectNode draft) {
         String id = Ids.shortId();
         String now = LocalDateTime.now().toString();
-        db.update("INSERT INTO agent_drafts (id, organization_id, class_id, creator_id, raw_input, intent_type, complexity, draft_json, status, created_at, updated_at) " +
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)", id, organizationId, classId, account.id(), rawInput,
+        drafts.insertDraft(id, organizationId, classId, account.id(), rawInput,
                 draft.path("intent_type").asText(), draft.path("complexity").asText(), draft.toString(), now, now);
         audits.write("agent.draft_create", account.id(), organizationId, "agent_draft", id,
                 Map.of("intent_type", draft.path("intent_type").asText(), "complexity", draft.path("complexity").asText()));
@@ -85,8 +140,7 @@ public class AgentDraftService {
     }
 
     public Map<String, Object> get(AccountPrincipal account, String id) {
-        Map<String, Object> row = db.one("SELECT d.*, c.name AS class_name FROM agent_drafts d JOIN classes c ON c.id=d.class_id " +
-                "JOIN organization_members om ON om.organization_id=d.organization_id WHERE d.id=? AND om.account_id=?", id, account.id())
+        Map<String, Object> row = drafts.findVisibleDraft(id, account.id())
                 .orElseThrow(() -> ApiException.notFound("草案不存在"));
         Map<String, Object> result = new LinkedHashMap<>(row);
         result.put("draft", parse(String.valueOf(result.remove("draft_json"))));
@@ -94,9 +148,15 @@ public class AgentDraftService {
     }
 
     public List<Map<String, Object>> list(AccountPrincipal account) {
-        List<Map<String, Object>> rows = db.list("SELECT d.id, d.intent_type, d.complexity, d.status, d.result_type, d.result_id, d.created_at, d.updated_at, " +
-                "c.name AS class_name, d.draft_json FROM agent_drafts d JOIN classes c ON c.id=d.class_id JOIN organization_members om ON om.organization_id=d.organization_id " +
-                "WHERE om.account_id=? ORDER BY d.created_at DESC LIMIT 100", account.id());
+        return draftSummaries(drafts.listVisibleDrafts(account.id()));
+    }
+
+    public List<Map<String, Object>> listActivityDrafts(AccountPrincipal account) {
+        if (!account.isManager()) throw ApiException.forbidden("只有管理者可以查看活动草案");
+        return draftSummaries(drafts.listActivityDrafts(account.id()));
+    }
+
+    private List<Map<String, Object>> draftSummaries(List<Map<String, Object>> rows) {
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             Map<String, Object> item = new LinkedHashMap<>(row);
@@ -110,7 +170,7 @@ public class AgentDraftService {
 
     @Transactional
     public Map<String, Object> update(AccountPrincipal account, String id, JsonNode draft) {
-        db.one("SELECT id FROM agent_drafts WHERE id=? FOR UPDATE", id)
+        drafts.lockDraft(id)
                 .orElseThrow(() -> ApiException.notFound("草案不存在"));
         Map<String, Object> current = get(account, id);
         classroom.requireClassManager(String.valueOf(current.get("class_id")), account);
@@ -131,8 +191,7 @@ public class AgentDraftService {
             reviewed.set("form_fields", ConfirmedPlans.fields(reviewed.path("form_fields"), mapper));
             reviewed.set("execution_plan", ConfirmedPlans.fromDraft(reviewed, mapper));
         }
-        db.update("UPDATE agent_drafts SET intent_type=?, complexity=?, draft_json=?, updated_at=? WHERE id=?",
-                reviewed.path("intent_type").asText(), reviewed.path("complexity").asText(), reviewed.toString(), LocalDateTime.now().toString(), id);
+        drafts.updateDraft(reviewed.path("intent_type").asText(), reviewed.path("complexity").asText(), reviewed.toString(), LocalDateTime.now().toString(), id);
         audits.write("agent.draft_update", account.id(), String.valueOf(current.get("organization_id")), "agent_draft", id, null);
         return get(account, id);
     }
@@ -140,7 +199,7 @@ public class AgentDraftService {
     @Transactional
     public Map<String, Object> publish(AccountPrincipal account, String id) {
         // Serialize updates/publication, and publish the reviewed plan in the same transaction as queueing.
-        db.one("SELECT id FROM agent_drafts WHERE id=? FOR UPDATE", id)
+        drafts.lockDraft(id)
                 .orElseThrow(() -> ApiException.notFound("草案不存在"));
         Map<String, Object> current = get(account, id);
         classroom.requireClassManager(String.valueOf(current.get("class_id")), account);
@@ -154,14 +213,13 @@ public class AgentDraftService {
             return response;
         }
         if (!"draft".equals(current.get("status"))) throw ApiException.badRequest("草案正在发布，请勿重复操作");
-        if (db.update("UPDATE agent_drafts SET status='publishing', updated_at=? WHERE id=? AND status='draft'", LocalDateTime.now().toString(), id) == 0)
+        if (drafts.startPublishing(LocalDateTime.now().toString(), id) == 0)
             throw ApiException.badRequest("草案正在发布，请勿重复操作");
         JsonNode draft = (JsonNode) current.get("draft");
         ConfirmedPlans.validateDraft(draft);
         try {
             PublishOutcome result = execute(account, current, draft);
-            db.update("UPDATE agent_drafts SET status='published', result_type=?, result_id=?, updated_at=? WHERE id=?",
-                    result.type(), result.id(), LocalDateTime.now().toString(), id);
+            drafts.publish(result.type(), result.id(), LocalDateTime.now().toString(), id);
             audits.write("agent.draft_publish", account.id(), String.valueOf(current.get("organization_id")), result.type(), result.id(), Map.of("draft_id", id));
             Map<String, Object> response = new LinkedHashMap<>();
             response.put("status", "published");
@@ -172,7 +230,7 @@ public class AgentDraftService {
             if (!result.missingInformation().isEmpty()) response.put("missing_information", result.missingInformation());
             return response;
         } catch (RuntimeException exception) {
-            db.update("UPDATE agent_drafts SET status='draft', updated_at=? WHERE id=?", LocalDateTime.now().toString(), id);
+            drafts.restoreDraft(LocalDateTime.now().toString(), id);
             throw exception;
         }
     }
@@ -200,10 +258,8 @@ public class AgentDraftService {
             String activityId = String.valueOf(queued.get("activity_id"));
             String runId = String.valueOf(queued.get("run_id"));
             confirmed.put("draft_id", String.valueOf(current.get("id")));
-            db.update("UPDATE activities SET title=?, plan_json=? WHERE id=?",
-                    confirmed.path("title").asText(), confirmed.toString(), activityId);
-            db.update("UPDATE agent_runs SET plan_json=?, updated_at=? WHERE id=?",
-                    confirmed.toString(), LocalDateTime.now().toString(), runId);
+            drafts.saveActivityPlan(confirmed.path("title").asText(), confirmed.toString(), activityId);
+            drafts.saveRunPlan(confirmed.toString(), LocalDateTime.now().toString(), runId);
             List<String> missing = unresolvedMissingInformation(draft, intent);
             String runStatus = "pending";
             // 学习点: 缺信息时活动已经创建，但编排不会开始；等待用户通过 run_id 提交补充信息。
@@ -255,7 +311,7 @@ public class AgentDraftService {
 
     private void addRunState(Map<String, Object> response, Object resultType, Object resultId) {
         if (!"activity".equals(resultType) || resultId == null) return;
-        db.one("SELECT id, status FROM agent_runs WHERE kind='activity' AND ref_id=?", resultId)
+        drafts.findResultRun(String.valueOf(resultId))
                 .ifPresent(run -> {
                     response.put("run_id", run.get("id"));
                     response.put("run_status", run.get("status"));
@@ -268,9 +324,7 @@ public class AgentDraftService {
 
     private void validateAssignees(String classId, JsonNode plan) {
         if (plan.path("tasks").isEmpty()) return;
-        List<String> members = db.list(
-                "SELECT a.id AS account_id FROM class_members cm JOIN accounts a ON a.id=cm.account_id " +
-                        "WHERE cm.class_id=? AND a.status='active'", classId)
+        List<String> members = drafts.listActiveMembers(classId)
                 .stream().map(row -> String.valueOf(row.get("account_id"))).toList();
         for (JsonNode task : plan.path("tasks")) {
             if (!members.contains(task.path("account_id").asText()))

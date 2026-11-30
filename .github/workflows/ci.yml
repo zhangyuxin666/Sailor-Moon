@@ -15,8 +15,6 @@ jobs:
     defaults:
       run:
         shell: pwsh
-    env:
-      CHECK_RESULTS_DIR: ${{ runner.temp }}/sm-check-results
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -44,15 +42,21 @@ jobs:
           cache: maven
       - name: Backup and restore safety contracts
         run: pwsh -NoProfile -File scripts/test-backup-contract.ps1
+      # A job-level env: cannot read the runner context, so the shared results
+      # directory is declared on each step that needs it.
       - name: Unit, type, package, Compose and isolated PostgreSQL E2E checks
+        env:
+          CHECK_RESULTS_DIR: ${{ runner.temp }}/sm-check-results
         run: ./scripts/check.ps1 -WithE2E -ResultsDirectory $env:CHECK_RESULTS_DIR
       - name: PostgreSQL physical replication and Java read routing
-        run: python scripts/test_readwrite.py --output "$env:CHECK_RESULTS_DIR/readwrite.json"
+        env:
+          CHECK_RESULTS_DIR: ${{ runner.temp }}/sm-check-results
+        run: python scripts/qa/test_readwrite.py --output "$env:CHECK_RESULTS_DIR/readwrite.json"
       - name: Retain offline acceptance reports
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: offline-acceptance
-          path: ${{ env.CHECK_RESULTS_DIR }}/*.json
+          path: ${{ runner.temp }}/sm-check-results/*.json
           if-no-files-found: ignore
           retention-days: 7

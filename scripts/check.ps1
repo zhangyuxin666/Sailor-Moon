@@ -9,7 +9,7 @@ param(
     [switch]$WithE2E
 )
 # Full entry point: pwsh -File scripts/check.ps1 -WithE2E
-# Requires Node 22, Python 3.12, Java 21, Maven 3.9 and Docker Compose v2.24+.
+# Requires Node 22, Python 3.12, Java 21, Maven 3.x (3.9 or later) and Docker Compose v2.24+.
 # -SkipInstall uses packages already installed for -Python; default installs into a temporary venv.
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $false
@@ -84,7 +84,7 @@ try {
     Assert-Version "node" @("--version") '^v22\.' "Node.js 22"
     Assert-Version $Python @("--version") '^Python 3\.12\.' "Python 3.12"
     Assert-Version "java" @("-version") 'version "21[\."]' "Java 21 (set JAVA_HOME)"
-    Assert-Version $Maven @("--version") 'Apache Maven 3\.9\.' "Maven 3.9"
+    Assert-Version $Maven @("--version") 'Apache Maven 3\.(9|[1-9]\d+)\.' "Maven 3.x (3.9 or later)"
     if (-not $SkipInstall) {
         Invoke-Checked "npm" @("ci", "--prefix", "web")
         Invoke-Checked "npm" @("ci", "--prefix", "qq-gateway")
@@ -126,23 +126,23 @@ try {
         }
     }
     if ($WithE2E) {
-        foreach ($file in @("compose.test.yml", "scripts/e2e_offline.py", "scripts/fixtures/Dockerfile.api-runtime")) {
+        foreach ($file in @("compose.test.yml", "scripts/qa/e2e_offline.py", "scripts/qa/fixtures/Dockerfile.api-runtime")) {
             if (-not (Test-Path -LiteralPath (Join-Path $projectRoot $file))) { throw "Missing E2E dependency: $file" }
         }
         Assert-NewTestProject
         New-Item -ItemType Directory -Path $ResultsDirectory -Force | Out-Null
         Write-Host "[check] Disposable project: $testProject; retained E2E reports: $ResultsDirectory"
-        Invoke-Checked "docker" @("build", "-f", "scripts/fixtures/Dockerfile.api-runtime", "-t", $safeEnvironment.E2E_API_IMAGE, ".")
+        Invoke-Checked "docker" @("build", "-f", "scripts/qa/fixtures/Dockerfile.api-runtime", "-t", $safeEnvironment.E2E_API_IMAGE, ".")
         $apiImageBuilt = $true
-        Invoke-Checked "docker" @("build", "-f", "Dockerfile.ai", "-t", $safeEnvironment.E2E_AI_IMAGE, ".")
+        Invoke-Checked "docker" @("build", "-f", "deploy/docker/Dockerfile.ai", "-t", $safeEnvironment.E2E_AI_IMAGE, ".")
         $aiImageBuilt = $true
         $e2eStarted = $true
         foreach ($mode in @("single", "cluster")) {
             Invoke-Compose @("--profile", $mode, "up", "-d", "--no-build")
             if ($mode -eq "cluster") {
-                Invoke-Checked $testPython @("scripts/e2e_offline.py", "--base-url", "http://127.0.0.1:18401", "--project", $testProject, "--compose-file", "compose.test.yml", "--mode", $mode, "--verify-state", (Join-Path $ResultsDirectory "e2e-single.json"), "--output", (Join-Path $ResultsDirectory "e2e-transition.json"))
+                Invoke-Checked $testPython @("scripts/qa/e2e_offline.py", "--base-url", "http://127.0.0.1:18401", "--project", $testProject, "--compose-file", "compose.test.yml", "--mode", $mode, "--verify-state", (Join-Path $ResultsDirectory "e2e-single.json"), "--output", (Join-Path $ResultsDirectory "e2e-transition.json"))
             }
-            Invoke-Checked $testPython @("scripts/e2e_offline.py", "--base-url", "http://127.0.0.1:18401", "--project", $testProject, "--compose-file", "compose.test.yml", "--mode", $mode, "--output", (Join-Path $ResultsDirectory "e2e-$mode.json"))
+            Invoke-Checked $testPython @("scripts/qa/e2e_offline.py", "--base-url", "http://127.0.0.1:18401", "--project", $testProject, "--compose-file", "compose.test.yml", "--mode", $mode, "--output", (Join-Path $ResultsDirectory "e2e-$mode.json"))
             $apiService = if ($mode -eq "single") { "api" } else { "app1" }
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "--profile", $mode, "exec", "-T", $apiService, "java", "-version") 'version "21[\."]' "Container Java 21"
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "--profile", $mode, "exec", "-T", $apiService, "java", "-cp", "/usr/local/tomcat/lib/catalina.jar", "org.apache.catalina.util.ServerInfo") 'Apache Tomcat/10\.1\.' "Container Tomcat 10.1"
