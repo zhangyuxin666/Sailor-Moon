@@ -6,12 +6,10 @@ import ExportActions from '../../components/ExportActions';
  * 参与者：查看作业、提交完成说明和文件
  */
 import { useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../components/Toast';
 import DataState from '../../components/DataState';
-import ParticipantTasks from './ParticipantTasks';
 import { formatDate } from '../../lib/utils';
 import type { DashboardData, TodoDetail } from '../../types';
 
@@ -48,7 +46,6 @@ export default function Assignments() {
   const [submitting, setSubmitting] = useState(false);
 
   const todos = data?.todos ?? [];
-  const activityTasks = data?.activity_tasks ?? [];
 
   const filtered = todos.filter((t) => {
     if (filter === 'all') return true;
@@ -144,29 +141,25 @@ export default function Assignments() {
 
   return (
     <>
-      <Notifications />
+      {isManager && <Notifications />}
       <header className="ws-header">
         <div>
           <p className="ws-kicker">ASSIGNMENTS</p>
-          <h1>{isManager ? '作业与待办' : '我的作业与活动任务'}</h1>
-          <p>发布统一走 AI 助手，这里查看、提交与催办。</p>
+          <h1>作业与待办</h1>
+          <p>{isManager ? '查看班级作业进度并提醒未完成人员。' : '查看班级作业、截止时间和提交状态。'}</p>
         </div>
-        {!isManager && <Link className="ws-button light" to="/participation">活动签到与反馈</Link>}
       </header>
 
-      <DataState loading={loading} error={error} onRetry={reload} loadingText="正在加载作业和活动任务…" />
-      {!loading && !error && data && !isManager && <section className="ws-panel">
-        <div className="ws-panel-title"><div><h2>我的活动任务</h2><p>更新分配给自己的任务完成情况</p></div></div>
-        <ParticipantTasks tasks={activityTasks} onChanged={reload} filter={filter} />
-      </section>}
+      <DataState loading={loading} error={error} onRetry={reload} loadingText="正在加载作业…" />
       {!loading && !error && data && <section className="ws-panel" style={{ marginTop: 13 }}>
         <div className="ws-panel-title">
           <div>
             <h2>全部作业</h2>
-            <p>点击项目查看每个人的完成情况</p>
+            <p>{isManager ? '点击作业查看完成情况' : '点击作业查看详情或提交'}</p>
           </div>
           <select
             className="ws-select"
+            aria-label="筛选作业状态"
             value={filter}
             onChange={(e) => setFilter(e.target.value as Filter)}
           >
@@ -176,7 +169,7 @@ export default function Assignments() {
           </select>
         </div>
         <div className="ws-list">
-          {filtered.length === 0 && <div className="ws-empty">暂无符合条件的项目</div>}
+          {filtered.length === 0 && <div className="ws-empty">{filter === 'all' ? '暂无作业与待办' : '暂无符合条件的作业'}</div>}
           {filtered.map((t) => {
             const done = isManager
               ? (t.total_count ?? 0) > 0 && t.done_count === t.total_count

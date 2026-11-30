@@ -3,26 +3,36 @@
  * 对应旧 frontend 中各页面共用的侧边栏壳（ws-shell / ws-sidebar / ws-nav）。
  */
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { passwordChangeRequired } from '../lib/auth-policy';
 import ValleyIcon from './ValleyIcon';
 import WorkspacePet from './WorkspacePet';
 import { CharacterSprite, storedAppearance } from './ValleyCharacterEditor';
 
-const navItems = [
-  { to: '/analytics', participantTo: '/portal', label: '总览', icon: '◈' },
-  { to: '/activity', participantTo: '/assignments', label: '任务管理', icon: '▣' },
+const settingsItem = { to: '/settings', label: '设置', icon: '⚙' };
+const managerNav = [
+  { to: '/analytics', label: '总览', icon: '◈' },
+  { to: '/activity', label: '任务管理', icon: '▣' },
   { to: '/members', label: '班级管理', icon: '◉' },
-  { to: '/settings', participantTo: '/settings', label: '设置', icon: '⚙' },
+  settingsItem,
+];
+const participantNav = [
+  { to: '/portal', label: '总览', icon: '◈' },
+  { to: '/assignments', label: '作业与待办', icon: '▤' },
+  { to: '/activity-tasks', label: '活动任务', icon: '▣' },
+  { to: '/my-notifications', label: '变更通知', icon: '☰' },
+  { to: '/favorites', label: '我的收藏', icon: '✦' },
+  { to: '/participation', label: '签到与反馈', icon: '✓' },
+  settingsItem,
 ];
 
 export default function Layout() {
   const { account, logout } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const isManager = account?.role === 'manager';
   const mustChangePassword = passwordChangeRequired(account);
+  const navItems = mustChangePassword ? [settingsItem] : isManager ? managerNav : participantNav;
   const [appearance, setAppearance] = useState(() => storedAppearance(account?.username));
 
   useEffect(() => {
@@ -49,20 +59,13 @@ export default function Layout() {
           </span>
         </NavLink>
 
-        <nav className="ws-nav" aria-label="工作台导航">
-          {navItems
-            .filter((item) => mustChangePassword ? item.to === '/settings' : isManager || item.participantTo)
-            .map((item) => (
-              <NavLink
-                key={item.to}
-                to={isManager ? item.to : item.participantTo!}
-                aria-label={item.label}
-                className={({ isActive }) => isActive || (item.to === '/activity' && pathname === '/participation') ? 'active' : ''}
-              >
-                <span><ValleyIcon glyph={item.icon} /></span>
-                {item.label}
-              </NavLink>
-            ))}
+        <nav className={navItems === participantNav ? 'ws-nav participant-nav' : 'ws-nav'} aria-label="工作台导航">
+          {navItems.map((item) => (
+            <NavLink key={item.to} to={item.to}>
+              <span><ValleyIcon glyph={item.icon} /></span>
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
 
         <div className="valley-sidebar-farm" aria-hidden="true" />

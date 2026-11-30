@@ -2,15 +2,20 @@ package com.activityassistant.controller;
 
 import com.activityassistant.dto.ApiModels;
 import com.activityassistant.service.AgentDraftService;
+import com.activityassistant.support.ApiException;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -26,9 +31,19 @@ public class AgentController {
         return drafts.create(AuthController.required(authentication), body.classId(), body.text());
     }
 
-    @PostMapping("/agent/drafts/activities/generate")
+    @PostMapping(value = "/agent/drafts/activities/generate", consumes = MediaType.APPLICATION_JSON_VALUE)
     Map<String, Object> generateActivity(Authentication authentication, @Valid @RequestBody ApiModels.AgentRequest body) {
         return drafts.generateActivity(AuthController.required(authentication), body.classId(), body.text());
+    }
+
+    @PostMapping(value = "/agent/drafts/activities/generate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    Map<String, Object> generateActivityWithDocument(Authentication authentication,
+                                                     @RequestParam("class_id") String classId,
+                                                     @RequestParam String text,
+                                                     @RequestParam("document") List<MultipartFile> documents) {
+        var account = AuthController.required(authentication);
+        if (documents.size() != 1) throw ApiException.badRequest("请上传 1 个参考文档");
+        return drafts.generateActivity(account, classId, text, documents.getFirst());
     }
 
     @PostMapping("/agent/drafts/activities")

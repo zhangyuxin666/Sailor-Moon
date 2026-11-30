@@ -27,8 +27,9 @@ class ClassroomSecurityTest {
     private final AuthService auth = mock(AuthService.class);
     private final AuditService audits = mock(AuditService.class);
     private final QqService qq = mock(QqService.class);
+    private final AppProperties properties = mock(AppProperties.class);
     private final ClassroomService service = new ClassroomService(
-            db, mock(ClassroomSubmissionMapper.class), auth, audits, mock(StorageService.class), qq, mock(AppProperties.class));
+            db, mock(ClassroomSubmissionMapper.class), auth, audits, mock(StorageService.class), qq, properties);
     private final AccountPrincipal manager = new AccountPrincipal(
             "manager-id", "manager", "Manager", "", "manager", "active", "2026-10-25", 0);
     private Map<String, Object> classroom;
@@ -42,6 +43,31 @@ class ClassroomSecurityTest {
         when(db.findClass("class-id")).thenReturn(Optional.of(classroom));
         when(db.findMembership("class-id", manager.id()))
                 .thenReturn(Optional.of(Map.of("organization_id", "org-id", "role", "owner")));
+    }
+
+    @Test
+    void firstClassFormOffersBindingCodeBeforeAnyClassExists() {
+        when(properties.qqConfigured()).thenReturn(true);
+        when(db.lockAccount(manager.username())).thenReturn(Optional.of(Map.of("id", manager.id())));
+        when(qq.managerBindingCode(manager.username())).thenReturn("123456");
+
+        assertThat(service.newClassQqBindings(manager))
+                .containsEntry("qq_configured", true).containsEntry("binding_code", "123456");
+
+        var order = inOrder(db, qq);
+        order.verify(db).insertOrganization(anyString(), anyString(), eq(manager.id()), anyString());
+        order.verify(db).addOrganizationOwner(anyString(), eq(manager.id()), anyString());
+        order.verify(qq).managerBindingCode(manager.username());
+        verify(db, never()).insertClass(anyString(), anyString(), anyString(), any(), anyString());
+    }
+
+    @Test
+    void firstClassFormReportsWhenTheQqBotIsUnconfigured() {
+        assertThat(service.newClassQqBindings(manager))
+                .containsEntry("qq_configured", false).containsEntry("binding_code", null);
+
+        verifyNoInteractions(db);
+        verify(qq, never()).managerBindingCode(anyString());
     }
 
     @Test

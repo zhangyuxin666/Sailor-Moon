@@ -126,15 +126,15 @@ try {
         }
     }
     if ($WithE2E) {
-        foreach ($file in @("compose.test.yml", "scripts/qa/e2e_offline.py", "scripts/fixtures/Dockerfile.api-runtime")) {
+        foreach ($file in @("compose.test.yml", "scripts/qa/e2e_offline.py", "scripts/qa/fixtures/Dockerfile.api-runtime")) {
             if (-not (Test-Path -LiteralPath (Join-Path $projectRoot $file))) { throw "Missing E2E dependency: $file" }
         }
         Assert-NewTestProject
         New-Item -ItemType Directory -Path $ResultsDirectory -Force | Out-Null
         Write-Host "[check] Disposable project: $testProject; retained E2E reports: $ResultsDirectory"
-        Invoke-Checked "docker" @("build", "-f", "scripts/fixtures/Dockerfile.api-runtime", "-t", $safeEnvironment.E2E_API_IMAGE, ".")
+        Invoke-Checked "docker" @("build", "-f", "scripts/qa/fixtures/Dockerfile.api-runtime", "-t", $safeEnvironment.E2E_API_IMAGE, ".")
         $apiImageBuilt = $true
-        Invoke-Checked "docker" @("build", "-f", "Dockerfile.ai", "-t", $safeEnvironment.E2E_AI_IMAGE, ".")
+        Invoke-Checked "docker" @("build", "-f", "deploy/docker/Dockerfile.ai", "-t", $safeEnvironment.E2E_AI_IMAGE, ".")
         $aiImageBuilt = $true
         $e2eStarted = $true
         foreach ($mode in @("single", "cluster")) {

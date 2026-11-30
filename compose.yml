@@ -31,7 +31,7 @@ services:
   ai:
     build:
       context: .
-      dockerfile: Dockerfile.ai
+      dockerfile: deploy/docker/Dockerfile.ai
     env_file:
       - path: .env
         required: false
@@ -50,7 +50,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: deploy/docker/Dockerfile.api
     env_file:
       - path: .env
         required: false
@@ -85,7 +85,7 @@ services:
   qq-gateway:
     build:
       context: .
-      dockerfile: Dockerfile.gateway
+      dockerfile: deploy/docker/Dockerfile.gateway
     profiles: ["qq"]
     env_file:
       - path: .env

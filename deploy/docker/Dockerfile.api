@@ -12,7 +12,7 @@ WORKDIR /workspace
 COPY pom.xml ./
 COPY .mvn/settings.xml ./.mvn/settings.xml
 COPY src ./src
-# 从前端构建阶段复制构建产物到 web/dist，供 Maven resources 打包进 jar
+# 从前端构建阶段复制构建产物到 web/dist，供 Maven resources 打包进 WAR
 COPY --from=frontend-build /web/dist ./web/dist
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -B -s .mvn/settings.xml -DskipTests package

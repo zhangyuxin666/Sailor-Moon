@@ -91,13 +91,19 @@
 .workspace-submit { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .workspace-avatar-editor .valley-detailed-editor { max-width: 440px; margin-inline: auto; }
 
+@media (min-width: 981px) {
+  .ws-sidebar .participant-nav { overflow-y: auto; min-height: 0; }
+}
+
 @media (max-width: 980px) {
   .ws-sidebar { flex-wrap: wrap; }
   .ws-sidebar .ws-nav { order: 2; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ws-sidebar .participant-nav { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
   .ws-sidebar .ws-nav a { gap: 3px; justify-content: center; padding-inline: 4px; font-size: 12px; white-space: nowrap; }
   .ws-sidebar .ws-nav a span, .ws-sidebar .valley-nav-icon { width: 16px; }
 }
 
 @media (max-width: 500px) {
   .workspace-choices { grid-template-columns: 1fr; }
+  .ws-sidebar .participant-nav a { font-size: 11px; }
 }

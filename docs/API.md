@@ -26,8 +26,9 @@
 
 ## 班级、成员与作业
 
-- `POST /classes`：创建班级，默认不绑定 QQ 群。
-- `GET /classes/{class_id}/qq-bindings`：管理者查询本组织授权群，返回 `groups`、当前有效的 `group_openid`、`qq_group_bound` 和 `binding_needs_update`。
+- `GET /classes/qq-bindings`：创建前获取本组织授权群 `groups`、机器人配置状态 `qq_configured` 和可用的 `binding_code`。
+- `POST /classes`：创建班级，可传入本组织授权的 `group_openid`。
+- `GET /classes/{class_id}/qq-bindings`：除创建前查询的字段外，还返回当前有效的 `group_openid`、`qq_group_bound` 和 `binding_needs_update`。
 - `PUT /classes/{class_id}/qq-binding`：请求 `{"group_openid":"授权群ID"}`，传 `null` 解绑；返回 `class_id`、`group_openid`、`qq_group_bound`。越界或失效绑定拒绝，变更写审计。
 - `GET|POST /classes/{class_id}/members`。
 - `POST /classes/{class_id}/members/import-excel`。
@@ -42,7 +43,7 @@
 
 成员 JSON/Excel 导入执行整批校验。已有用户名仅在账号有效、角色为参与者且唯一归属当前组织时复用；跨组织、未归属和历史多组织账号被拒绝，不通过导入自动取得其密码重置权限。
 
-班级通知配置流程：设置页获取机器人绑定码 → 在 QQ 群完成绑定 → 成员管理页刷新授权群列表 → 明确选择并保存。历史无权群会显示失效，活动通知、作业提醒和群内查询均复查当前组织授权。
+在新建班级表单或已有班级的“班级 QQ 群”中获取绑定码，在目标 QQ 群完成绑定后，刷新授权群列表并选择通知群。历史无权群会显示失效，活动通知、作业提醒和群内查询均复查当前组织授权。
 
 ## Agent 草案
 

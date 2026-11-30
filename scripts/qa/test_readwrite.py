@@ -113,7 +113,7 @@ def main():
                     command.append("-a")
                 if run(command).stdout.strip():
                     raise RuntimeError("Refusing to reuse an existing project")
-            run(["docker", "build", "-f", "scripts/fixtures/Dockerfile.api-runtime", "-t", image, "."], timeout=300)
+            run(["docker", "build", "-f", "scripts/qa/fixtures/Dockerfile.api-runtime", "-t", image, "."], timeout=300)
             built = True
             started = True
             # First create a plain single-database installation and real business data. Then add

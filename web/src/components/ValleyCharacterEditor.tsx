@@ -49,7 +49,7 @@ function lookPath(index: number) {
 const CANVAS_SIZE = 256;
 
 /** 整套造型立绘：素材本身是画好的人物，直接整张绘制即可保证对齐。 */
-export function CharacterSprite({ value }: { value: CharacterAppearance; direction?: number; walking?: boolean }) {
+export function CharacterSprite({ value }: { value: CharacterAppearance }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState('');
   useEffect(() => {

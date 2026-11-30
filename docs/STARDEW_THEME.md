@@ -2,11 +2,11 @@
 
 The home page uses locally stored official-site artwork: a full-screen sky, mountain layers, farm foreground and title logo. Clouds drift, stars twinkle and birds fly across the scene. Mouse movement adds subtle parallax. Opening videos and the previous four-item menu have been removed.
 
-首页初始没有按钮。点击场景或按 Enter 后进入木牌标题菜单，仅有“登录”和“山谷手册”两个入口。登录入口打开完整的人物档案页面，不使用弹窗；左侧可以预览人物、切换发色与上衣，右侧选择管理者、参与者或游客。
+首页初始没有按钮。点击场景或按 Enter 后进入木牌标题菜单，仅有“登录”和“山谷手册”两个入口。登录入口打开完整的人物档案页面，不使用弹窗；左侧可以预览人物、选择整套人物造型，右侧选择管理者、参与者或游客。
 
 标题菜单现在使用独立地址 `/login?screen=title`，人物页面为 `/login?screen=account`，手册为 `/login?screen=manual`。浏览器返回、前进与刷新会保留当前页面；标题页采用明亮天空和纯山景，不显示首页的农场前景。左上角品牌、右上角动效开关与页脚按参考界面布局，保留中文活动管家标题及两项主入口。
 
-人物编辑使用原生 64×64 像素帧，支持两种体型、12 种发型、4 种服装、四方向与行走预览，以及肤色、发色、瞳色、上衣和裤装的预设/自定义配色。支持随机装扮、恢复默认，自动保存当前浏览器草稿及用户装扮。素材来自 Universal LPC，不是星露谷原版人物文件；逐项作者与许可记录于 `web/public/assets/character/CREDITS.csv` 和 `ATTRIBUTION.md`，源路径记录于 `sources.json`。画面采用运行时分层和保留明暗的调色，绘图代码位于 `ValleyCharacterEditor.tsx`。
+人物编辑提供九套完整立绘，支持随机选择、恢复默认和浏览器本地保存。登录页、设置页和工作台共用 `ValleyCharacterEditor.tsx` 的人物渲染。素材来源见 [人物素材说明](../web/public/assets/character/ATTRIBUTION.md)。
 
 管理者和参与者可切换已有账号登录与创建用户。新增 `POST /auth/register`，校验用户名、密码、角色与隐私协议，注册成功后建立会话。管理者仅拥有新建的独立组织；参与者不自动加入班级，原有组织与成员权限保持不变。已有班级账号直接登录即可。游客无需账号，浏览明确标注的静态示例，不访问真实业务数据。人物外观仅保存于当前浏览器，不是服务端账号资料。
 

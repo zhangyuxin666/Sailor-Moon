@@ -13,6 +13,7 @@ import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -27,9 +28,16 @@ public class AiClient {
     }
 
     public JsonNode plan(String rawInput, List<Map<String, Object>> availableAssignees, String organizationId) {
-        return post("/internal/ai/plan", Map.of(
+        return plan(rawInput, availableAssignees, organizationId, null);
+    }
+
+    public JsonNode plan(String rawInput, List<Map<String, Object>> availableAssignees, String organizationId,
+                         Map<String, String> reference) {
+        Map<String, Object> body = new LinkedHashMap<>(Map.of(
                 "raw_input", rawInput, "available_assignees", availableAssignees,
                 "organization_id", organizationId == null ? "" : organizationId));
+        if (reference != null) body.put("reference_document", reference);
+        return post("/internal/ai/plan", body);
     }
 
     public JsonNode analyzeWorkRequest(String rawInput, String classContext, String organizationId) {

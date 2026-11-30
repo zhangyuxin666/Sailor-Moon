@@ -7,7 +7,7 @@
 - [ActivityAssistantApplication.java](../src/main/java/com/activityassistant/ActivityAssistantApplication.java)：Spring Boot 启动与 WAR 容器入口。
 - [pom.xml](../pom.xml)：Java 21、Spring Boot 3.5.16、WAR、测试依赖及 `web/dist` 资源打包。
 - [application.yml](../src/main/resources/application.yml)：数据库/Flyway、上传、会话、AI/QQ 地址与环境变量映射。
-- [Dockerfile](../Dockerfile)：React 构建、Maven 打包和外部 Tomcat 运行；AI、网关分别使用 `Dockerfile.ai`、`Dockerfile.gateway`。
+- [Dockerfile.api](../deploy/docker/Dockerfile.api)：React 构建、Maven 打包和外部 Tomcat 运行；AI、网关分别使用 [Dockerfile.ai](../deploy/docker/Dockerfile.ai)、[Dockerfile.gateway](../deploy/docker/Dockerfile.gateway)。
 - [scripts/run.ps1](../scripts/run.ps1)：`start.bat` 调用的启动、构建选项与就绪等待。部署模式见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 - [scripts/check.ps1](../scripts/check.ps1)：锁文件安装、测试、前端/WAR 构建、Compose 与可选离线跨服务检查；参数见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 - `scripts/qa/` 存放独立验收工具。可用 `python scripts/qa/smoke_check.py --base-url http://127.0.0.1:18080` 检查正在运行的集群。
@@ -71,6 +71,6 @@ AI 不创建业务实体，网关不代替组织权限校验，业务副作用�
 - `persistence/ReplicaReads.java`：独立只读连接池、WAL 同步屏障、事务保持主库、从库异常降级和计数。
 - `mapper/`：按业务划分的 MyBatis Mapper。活动列表、变更记录和通知通过 `ReplicaReads` 路由。
 - `controller/DatabaseRoutingController.java`：仅管理者可访问的 `/cluster/database` 状态接口。
-- `compose.replication.yml`、`scripts/postgres/`：复制账号、只读权限、主库 WAL 配置、从库基准备份与持久化。
+- `compose.replication.yml`、`deploy/postgres/`：复制账号、只读权限、主库 WAL 配置、从库基准备份与持久化。
 - `scripts/qa/test_readwrite.py`：独立项目中的真实复制、分流、延迟/断开/恢复及权限验收。
 - 使用与维护见 [READ_WRITE_SPLIT.md](READ_WRITE_SPLIT.md)。

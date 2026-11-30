@@ -83,14 +83,18 @@ public class ClassroomService {
         return result;
     }
 
+    @Transactional
     public Map<String, Object> newClassQqBindings(AccountPrincipal account) {
         requireManager(account);
-        return qqBindingOptions(account, auth.organizationOf(account.id()));
+        String organizationId = properties.qqConfigured()
+                ? ensureOrganization(account) : auth.organizationOf(account.id());
+        return qqBindingOptions(account, organizationId);
     }
 
     private Map<String, Object> qqBindingOptions(AccountPrincipal account, String organizationId) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("groups", qq.authorizedGroups(organizationId));
+        result.put("qq_configured", properties.qqConfigured());
         result.put("binding_code", organizationId == null ? null : qq.managerBindingCode(account.username()));
         return result;
     }
@@ -415,6 +419,9 @@ public class ClassroomService {
         String organization = auth.organizationOf(account.id());
         if (organization != null) return organization;
         if (!account.isManager()) throw ApiException.forbidden("账号尚未加入组织");
+        classroomData.lockAccount(account.username()).orElseThrow(() -> ApiException.forbidden("管理者账号不可用"));
+        organization = auth.organizationOf(account.id());
+        if (organization != null) return organization;
         String id = Ids.shortId();
         String now = LocalDateTime.now().toString();
         classroomData.insertOrganization(id, account.username() + " 的组织", account.id(), now);

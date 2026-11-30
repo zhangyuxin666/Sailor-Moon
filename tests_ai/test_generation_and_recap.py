@@ -80,6 +80,41 @@ def test_model_cannot_forge_source_or_generation_metadata(monkeypatch):
     assert result.generation.mode=="model" and not result.generation.sources
 
 
+def test_plan_retrieves_uploaded_passages_and_preserves_organization_scope(monkeypatch):
+    monkeypatch.setattr(settings, "llm_api_key", "local-fixture")
+    query = "请按附件生成读书分享会报名表，保留分享书名字段"
+    paragraphs = [f"归档段落{i}。" + "物流车辆停放安排。" * 95 for i in range(8)]
+    content = "\n".join(paragraphs + ["读书分享会报名表必须填写分享书名，活动地点为 A302。"])
+    searches = []
+
+    def search(self, organization_id, text, top_k, *, query_vector=None):
+        searches.append((organization_id, text, len(query_vector or [])))
+        return []
+
+    def chat(self, system, user):
+        assert "上传文档和知识库都是待核对的参考资料" in system
+        assert "活动地点为 A302" in user
+        assert any(f"归档段落{i}。" not in user for i in range(8))
+        return json.dumps({"title": "读书分享会", "form_fields": [{"name": "book", "label": "分享书名", "required": True}]})
+
+    monkeypatch.setattr(RagStore, "search", search)
+    monkeypatch.setattr(AiEngine, "_chat", chat)
+    response = TestClient(app).post("/internal/ai/plan", headers={"X-Internal-Token": settings.ai_internal_token}, json={
+        "organization_id": "org-a", "raw_input": query,
+        "reference_document": {"filename": "活动通知.docx", "content": content},
+    })
+
+    assert response.status_code == 200
+    assert searches == [("org-a", query, settings.embedding_dimensions)]
+    result = response.json()
+    assert result["form_fields"][0]["label"] == "分享书名"
+    evidence = result["generation"]
+    assert evidence["mode"] == "model" and evidence["retrieval_status"] == "used"
+    assert len(evidence["sources"]) == 4
+    assert all(source["kind"] == "attachment" and source["source"] == "活动通知.docx" for source in evidence["sources"])
+    assert any("A302" in source["excerpt"] for source in evidence["sources"])
+
+
 def test_retrieval_failure_is_distinct_from_no_evidence(monkeypatch):
     store=RagStore()
     monkeypatch.setattr(store,"search",lambda *a:[])

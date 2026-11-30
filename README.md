@@ -6,42 +6,23 @@
 
 系统边界、部署模式与已知限制见 [架构说明](docs/ARCHITECTURE.md)，团队职责见 [协作分工](docs/TEAM.md)。
 
-## 项目入口
+## 项目结构
 
-- `web/src/`：React 前端。业务页面和专用组件按领域放在 `features/`，数据大屏入口是 `features/dashboard/Analytics.tsx`。
-- `src/main/java/com/activityassistant/`：Spring Boot 业务后端，接口从 `controller/` 看起，业务逻辑在 `service/`，MyBatis DAO 在 `mapper/`，持久化模型在 `entity/`。见 [带注释的项目结构图](docs/diagrams/spring-boot-project-structure.png)。
-- `ai_service/`：FastAPI 服务，文档切分和知识检索分别在 `chunker.py` 和 `rag.py`。
-- `src/main/resources/db/migration/`：Flyway 数据库迁移脚本。`qq-gateway/`：QQ 消息网关。
+| 路径 | 用途 |
+| --- | --- |
+| [`src/main/`](src/main/) | Spring Boot 后端，Java 包按接口、服务和持久化分层，资源目录包含 Flyway 迁移 |
+| [`web/`](web/) | React 前端，业务页面按领域放在 `src/features/` |
+| [`ai_service/`](ai_service/) | FastAPI 服务，负责 AI 推理、知识切分和 RAG 检索 |
+| [`qq-gateway/`](qq-gateway/) | Node.js QQ 消息网关 |
+| [`deploy/`](deploy/) | 容器镜像定义、反向代理配置和 PostgreSQL 复制配置 |
+| [`scripts/`](scripts/) | 启动、检查、备份、恢复和迁移入口，`qa/` 管理验收与测试夹具，`flink/` 管理流处理演示，`docs/` 管理文档生成工具 |
+| [`docs/`](docs/) | 接口、架构、部署与交付资料 |
 
-本地单实例使用 `compose.yml`。双 Tomcat 演示使用 `compose.cluster.yml`，生产部署使用 `compose.prod.yml`，测试使用 `compose.test.yml`。`compose.replication.yml` 是启用 PostgreSQL 只读从库时叠加的配置。操作步骤见 [部署说明](docs/DEPLOYMENT.md)。
+Java、前端、AI 和网关测试分别位于 `src/test/`、`web/tests/`、`tests_ai/` 和 `qq-gateway/`。后端分层见 [项目结构图](docs/diagrams/spring-boot-project-structure.png)。
 
-### Kafka + Flink 兴趣特征演示
-
-在项目根目录用 PowerShell 运行 `powershell -ExecutionPolicy Bypass -File scripts/flink/demo.ps1`。
-脚本使用独立 Compose 项目 `sm-flink-demo`，向 Kafka 写入模拟行为事件并启动 Flink SQL 作业。
-Flink 按账号和活动类别计算一分钟事件时间滚动窗口，允许 5 秒的乱序。
-脚本最后发送一条用于推进水位线的事件，并检查 TaskManager 输出的指标为 1 次浏览、35000 毫秒停留、1 次分享和 11 分。
-
-Flink UI 位于 <http://127.0.0.1:18081/>。用
-`docker compose -p sm-flink-demo -f compose.flink.yml logs taskmanager` 查看结果，用
-`docker compose -p sm-flink-demo -f compose.flink.yml down` 停止演示。
-如果在同一个正在运行的演示栈重复执行脚本，请间隔至少一分钟。
-上面是使用模拟事件的独立演示。以下命令启用真实业务链路：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/flink/app.ps1
-docker compose -f compose.yml -f compose.flink-app.yml up -d --build api
-```
-
-Spring Boot 将数据库中尚未发布的行为事件发到 Kafka，收到确认后标记已发布。Flink 按事件 ID 去重并结算一分钟窗口，将结果发到另一个 Kafka 主题。Spring Boot 消费结果并按「账号、类别、窗口开始时间」写入 PostgreSQL。同一个窗口重新投递会覆盖原值。
-
-启用业务链路后，工作台和定时推荐使用最近 7 天已结算的 Flink 窗口。窗口按事件时间结束，并等待 10 秒乱序余量。已有事件会在首次启用时发布。默认本地 Compose 继续使用应用内画像，两个来源分别存储。
-
-业务流的主题和消费者组供单个数据库使用。不同环境需要隔离 Kafka 实例，避免多个应用环境共享同一结果流。切回默认模式，用 `docker compose up -d api` 重建 API，再按需停止演示栈。
+根目录的 `compose.yml` 用于本地单机，`compose.cluster.yml` 用于双 Tomcat，`compose.prod.yml` 用于生产，`compose.test.yml` 用于隔离测试。读写分离通过 `compose.replication.yml` 叠加。Kafka 与 Flink 的演示和业务接入步骤见 [部署说明](docs/DEPLOYMENT.md#9-kafka--flink-兴趣特征演示)。
 
 ## 课程交付资料索引
-
-以下是项目共享资料，不是个人任务清单：
 
 1. [功能分析与需求](docs/REQUIREMENTS.md)：角色、用例、业务规则和验收目标。
 2. [接口说明](docs/API.md)：现有浏览器与内部 API、状态、权限和并发契约。
@@ -49,7 +30,7 @@ Spring Boot 将数据库中尚未发布的行为事件发到 Kafka，收到确�
 4. [安装部署与镜像交付](docs/DEPLOYMENT.md)：三种部署、环境、WAR/镜像及持久化边界。
 5. [操作手册](docs/USER_GUIDE.md)：管理者、参与者和公开报名者的操作流程。
 6. [源码说明](docs/SOURCE_GUIDE.md)：代码入口、模块与测试位置。
-7. [数据库脚本说明](docs/DATABASE.md)：数据关系、约束、V1–V8 和历史导入。
+7. [数据库脚本说明](docs/DATABASE.md)：数据关系、约束、迁移脚本和历史导入。
 
 团队分工见 [TEAM](docs/TEAM.md)，开发约定见 [DEVELOPMENT](docs/DEVELOPMENT.md)。资料描述当前实现与交付方式，具体环境的验收结果另附证据。
 
@@ -207,31 +188,7 @@ Caddy 只反向代理 Spring Boot。FastAPI、QQ Gateway 和 PostgreSQL 均不�
 
 统一检查使用 `pwsh -File scripts/check.ps1 -WithE2E`，无 Docker 时传 `-SkipDocker`；运行环境、离线边界和测试项目清理说明见 [开发规范](docs/DEVELOPMENT.md#统一检查入口)。
 
-## 目录结构
-
-```text
-src/main/java/com/activityassistant/  Spring Boot 后端
-  controller/、dto/                  接口、请求模型与 HTTP 错误处理
-  service/                            业务规则、事务与任务编排
-  mapper/、entity/                    SQL 与持久化模型
-  integration/、persistence/         服务间客户端与数据库读取路由
-src/main/resources/db/migration/     Flyway PostgreSQL/pgvector 迁移
-src/test/java/                        Java 测试
-web/src/features/                     账号、活动、班级、总览、知识库
-web/src/components/                  共用布局、反馈组件与星露谷桌宠
-web/src/lib/、types/、styles/          API 客户端、数据类型与公共样式
-ai_service/                           FastAPI AI、Agent、RAG
-tests_ai/                             AI 服务测试
-qq-gateway/                           Node.js QQ 网关
-scripts/                              启动、检查、备份和 SQLite 迁移入口
-  qa/                                 联调验收和冒烟测试
-  docs/                               文档、图表和录屏制作工具
-docs/                                 部署、接口和设计文档
-compose*.yml                         开发、集群、生产和测试编排
-```
-
-业务 API 见 [docs/API.md](docs/API.md)，开发约定见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
-
+## 业务与运维说明
 
 后台任务通过独立心跳续约和领取版本保护，默认租约30秒、单次执行上限600秒、最多3次自动尝试。外部通知失败分为明确未发送和结果未知；未知时停止自动重发，活动详情可核对网关持久记录。qq_delivery_data 卷须保留，不能通过删卷来“解除”未知状态。配置与边界见 [API](docs/API.md#执行租约与投递恢复)。
 

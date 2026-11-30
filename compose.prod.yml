@@ -29,7 +29,7 @@ services:
   ai:
     build:
       context: .
-      dockerfile: Dockerfile.ai
+      dockerfile: deploy/docker/Dockerfile.ai
     restart: unless-stopped
     env_file:
       - path: .env.production
@@ -48,7 +48,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: deploy/docker/Dockerfile.api
     restart: unless-stopped
     env_file:
       - path: .env.production
@@ -84,7 +84,7 @@ services:
   qq-gateway:
     build:
       context: .
-      dockerfile: Dockerfile.gateway
+      dockerfile: deploy/docker/Dockerfile.gateway
     restart: unless-stopped
     env_file:
       - path: .env.production
@@ -109,7 +109,7 @@ services:
     environment:
       DOMAIN: ${DOMAIN}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

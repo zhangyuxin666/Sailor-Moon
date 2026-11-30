@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import DataState from '../../components/DataState';
 import ActivityProgress from './ActivityProgress';
+import GenerationInfo from './GenerationInfo';
 import { useToast } from '../../components/Toast';
 import { api, useApi } from '../../lib/api';
 import { registrationQuestions, validateFormFields, visibleOperationalError } from '../../lib/activity-view';
@@ -30,6 +31,8 @@ function NewActivity() {
   const [selectedClass, setSelectedClass] = useState('');
   const [mode, setMode] = useState<Mode>('choose');
   const [prompt, setPrompt] = useState('');
+  const [document, setDocument] = useState<File | null>(null);
+  const documentInput = useRef<HTMLInputElement>(null);
   const [generating, setGenerating] = useState(false);
   const [generationError, setGenerationError] = useState('');
   const inFlight = useRef(false);
@@ -48,12 +51,21 @@ function NewActivity() {
     setGenerating(true);
     setGenerationError('');
     try {
+      let body: string | FormData = JSON.stringify({ class_id: classId, text: prompt.trim() });
+      if (document) {
+        if (!/\.(pdf|docx|txt|md)$/i.test(document.name)) throw new Error('请选择 PDF、DOCX、TXT 或 Markdown 文档');
+        if (document.size === 0 || document.size > 5 * 1024 * 1024) throw new Error('请上传大小不超过 5 MB 的非空文档');
+        body = new FormData();
+        body.append('class_id', classId);
+        body.append('text', prompt.trim());
+        body.append('document', document);
+      }
       const draft = await api<DraftItem>('/agent/drafts/activities/generate', {
-        method: 'POST', body: JSON.stringify({ class_id: classId, text: prompt.trim() }),
+        method: 'POST', body,
       });
       if (mounted.current) navigate('/activity/new?draft=' + encodeURIComponent(draft.id), { replace: true });
     } catch (cause) {
-      setGenerationError(visibleOperationalError(cause instanceof Error ? cause.message : '', '生成失败，活动描述已保留。'));
+      setGenerationError(visibleOperationalError(cause instanceof Error ? cause.message : '', '生成失败，活动描述和所选文档已保留。'));
     } finally {
       inFlight.current = false;
       setGenerating(false);
@@ -68,12 +80,29 @@ function NewActivity() {
     {mode === 'ai' ? <form className="ws-panel ws-form" onSubmit={generate}>
       <label>描述你想举办的活动
         <textarea autoFocus rows={6} required minLength={2} maxLength={4000} disabled={generating} value={prompt}
-          placeholder="例如：12 月 12 日下午两点在 A302 举办读书分享会，报名时填写想分享的书名。"
+          placeholder="例如：根据附件生成读书分享会的活动说明和报名表，重点参考时间、地点和报名要求。"
           onChange={(event) => setPrompt(event.target.value)} />
       </label>
+      <label>参考文档（可选）
+        <input type="file" accept=".pdf,.docx,.txt,.md" ref={documentInput} disabled={generating}
+          aria-describedby="activity-reference-help" onChange={(event) => {
+            setDocument(event.target.files?.[0] ?? null);
+            setGenerationError('');
+          }} />
+        <small id="activity-reference-help">支持含文字的 PDF、DOCX 和 UTF-8 编码的 TXT、Markdown。限 1 个，最大 5 MB，仅用于本次生成。</small>
+      </label>
+      {document && <button className="ws-button light" type="button" disabled={generating} onClick={() => {
+        if (documentInput.current) documentInput.current.value = '';
+        setDocument(null);
+        setGenerationError('');
+      }}>移除参考文档</button>}
       {generationError && <p className="auth-error" role="alert">{generationError}</p>}
       <div className="workspace-submit">
-        <button className="ws-button light" type="button" disabled={generating} onClick={() => setMode('choose')}>返回</button>
+        <button className="ws-button light" type="button" disabled={generating} onClick={() => {
+          setDocument(null);
+          setGenerationError('');
+          setMode('choose');
+        }}>返回</button>
         <button className="ws-button" type="submit" disabled={generating || prompt.trim().length < 2}>{generating ? '正在生成…' : '生成活动表单'}</button>
       </div>
     </form> : <section className="ws-panel ws-form">
@@ -127,6 +156,7 @@ function ActivityForm({ draft, classId, classes, onBack }: {
   const savedPayload = useRef('');
   const questions = [...new Set(draft?.draft.missing_information ?? [])].filter((question) => !/活动时间|活动日期|开始时间|event_time/.test(question));
   const tasks = draft?.draft.execution_plan?.tasks ?? [];
+  const generation = draft?.draft.execution_plan?.generation;
 
   function updateField(name: string, changes: Partial<PublicFormField>) {
     setFields((items) => items.map((item) => item.name === name ? { ...item, ...changes } : item));
@@ -193,6 +223,7 @@ function ActivityForm({ draft, classId, classes, onBack }: {
       {saved && <span className="ws-tag amber">编辑中</span>}
     </header>
     {saved && <ActivityProgress completed={0}><p>发布并签到后更新进度。</p></ActivityProgress>}
+    {generation && <details className="ws-panel"><summary>查看生成依据</summary><GenerationInfo value={generation} /></details>}
     <form className="ws-panel ws-form" onSubmit={(event) => { event.preventDefault(); void save(true); }}>
       <fieldset className="workspace-fields" disabled={!!action}>
         {saved ? <p>活动班级 <strong>{saved.class_name}</strong></p>

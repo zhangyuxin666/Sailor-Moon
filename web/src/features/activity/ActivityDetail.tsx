@@ -10,7 +10,6 @@ import ExportActions from '../../components/ExportActions';
 import GenerationInfo from './GenerationInfo';
 import RunPanel from './RunPanel';
 import ActivityManagement from './ActivityManagement';
-import ActivityReactions from './ActivityReactions';
 import { formatDate } from '../../lib/utils';
 import { trackActivity, useActivityBehavior } from '../../lib/activity-behavior';
 import { questionnaireAnswers, stepPresentation, visibleOperationalError } from '../../lib/activity-view';
@@ -218,7 +217,6 @@ export default function ActivityDetail() {
       <Link className="ws-button light workspace-back" to="/activity">‹ 返回任务管理</Link>
       <header className="ws-header">
         <div><p className="ws-kicker">ACTIVITY</p><h1>{title}</h1>
-          <ActivityReactions key={activity.id} activityId={activity.id} />
           {detail.forms?.[0] && <button className="ws-button light" type="button" onClick={async () => {
             trackActivity(activity.id, 'share_clicked');
             try {

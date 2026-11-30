@@ -5,7 +5,7 @@ import { formatDate } from '../../lib/utils';
 
 interface Notice { id: number; content: string; created_at: string }
 
-export default function Notifications() {
+export default function Notifications({ standalone = false }: { standalone?: boolean }) {
   const { data, loading, error, reload } = useApi<{ notifications: Notice[] }>(
     () => api<{ notifications: Notice[] }>('/notifications'), []);
   const [live, setLive] = useState<'connecting' | 'live' | 'offline'>('connecting');
@@ -39,8 +39,8 @@ export default function Notifications() {
 
   const label = live === 'live' ? '实时接收中' : live === 'connecting' ? '连接中…' : '已降级为轮询';
 
-  return <section className="ws-panel wide" aria-label="我的变更通知">
-    <div className="ws-panel-title"><div><h2>我的变更通知</h2><p>活动改期、取消与任务改派的站内记录。</p></div>
+  const panel = <section className="ws-panel wide" aria-label="我的变更通知">
+    <div className="ws-panel-title"><div>{!standalone && <h2>我的变更通知</h2>}<p>活动改期、取消与任务改派的站内记录。</p></div>
       <div className="notification-actions">
         <span className={`analytics-live ${live}`}>{label}</span>
         <button className="ws-button light" type="button" onClick={reload}>刷新通知</button>
@@ -49,4 +49,8 @@ export default function Notifications() {
     <div className="ws-list">{data?.notifications.map(n => <div className="ws-list-item" key={n.id}>
       <span><strong>{n.content}</strong><small>{formatDate(n.created_at)}</small></span></div>)}</div>
   </section>;
+  return standalone ? <div className="workspace-page">
+    <header className="ws-header workspace-heading"><h1>我的变更通知</h1></header>
+    {panel}
+  </div> : panel;
 }

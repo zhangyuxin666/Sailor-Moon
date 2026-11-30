@@ -8,7 +8,7 @@
  * - /agent、/members、/activity、/activity/:id（需管理者）
  * - / 重定向到 /portal（已登录）或 /login（未登录）
  */
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Layout from './components/Layout';
 import { useAuth } from './lib/auth';
 import { RequireAuth, RequireManager } from './components/ProtectedRoute';
@@ -16,6 +16,9 @@ import Login from './features/account/Login';
 import Portal from './features/dashboard/Portal';
 import Agent from './features/activity/Agent';
 import Assignments from './features/classroom/Assignments';
+import ParticipantTasks from './features/classroom/ParticipantTasks';
+import Notifications from './features/dashboard/Notifications';
+import Favorites from './features/dashboard/Favorites';
 import Members from './features/classroom/Members';
 import Settings from './features/account/Settings';
 import ActivityList from './features/activity/ActivityList';
@@ -33,6 +36,11 @@ function Overview() {
   return account?.role === 'manager' ? <Navigate to="/analytics" replace /> : <Portal />;
 }
 
+function ParticipantPages() {
+  const { account } = useAuth();
+  return account?.role === 'participant' ? <Outlet /> : <Navigate to="/analytics" replace />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -47,6 +55,11 @@ export default function App() {
         <Route path="/assignments" element={<Assignments />} />
         <Route path="/participation" element={<Participation />} />
         <Route path="/settings" element={<Settings />} />
+        <Route element={<ParticipantPages />}>
+          <Route path="/activity-tasks" element={<ParticipantTasks />} />
+          <Route path="/my-notifications" element={<Notifications standalone />} />
+          <Route path="/favorites" element={<Favorites />} />
+        </Route>
       </Route>
 
       {/* 需管理者的页面 */}

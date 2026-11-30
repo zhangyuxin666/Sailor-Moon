@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -76,9 +77,19 @@ public class AgentDraftService {
 
     @Transactional
     public Map<String, Object> generateActivity(AccountPrincipal account, String classId, String rawInput) {
+        return generateActivity(account, classId, rawInput, null);
+    }
+
+    @Transactional
+    public Map<String, Object> generateActivity(AccountPrincipal account, String classId, String rawInput,
+                                                MultipartFile document) {
         String organizationId = activityOrganization(account, classId);
         if (rawInput == null || rawInput.trim().length() < 2) throw ApiException.badRequest("请描述要组织的活动");
-        JsonNode plan = ai.plan(rawInput, drafts.listClassMembers(classId), organizationId);
+        if (rawInput.length() > 4000) throw ApiException.badRequest("活动描述不能超过 4000 字符");
+        Map<String, String> reference = document == null ? null : ActivityReference.read(document);
+        List<Map<String, Object>> members = drafts.listClassMembers(classId);
+        JsonNode plan = reference == null ? ai.plan(rawInput, members, organizationId)
+                : ai.plan(rawInput, members, organizationId, reference);
         ObjectNode draft = mapper.createObjectNode()
                 .put("intent_type", "activity").put("complexity", "standard")
                 .put("title", plan.path("title").asText())

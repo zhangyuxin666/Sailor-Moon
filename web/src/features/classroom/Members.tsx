@@ -12,6 +12,7 @@ import type { DashboardData, ImportResult, MemberListResponse } from '../../type
 
 interface ClassQqBindings {
   groups: Array<{ group_openid: string; group_label?: string }>;
+  qq_configured: boolean;
   binding_code?: string | null;
   group_openid?: string | null;
   binding_needs_update?: boolean;
@@ -109,6 +110,19 @@ export default function Members() {
       onRetry={() => setBindingRevision((value) => value + 1)} />
     {bindings && <>
       {bindings.binding_needs_update && <p role="alert">原群绑定已失效，请重新选择授权群后保存。</p>}
+      <div className="reason-box">
+        <strong>QQ 群绑定码</strong>
+        {bindingCode ? <>
+          <div className="ws-actions">
+            <code>绑定 {bindingCode}</code>
+            <button className="ws-button light" type="button" onClick={() => void copyBindingCommand(bindingCode)}>复制命令</button>
+          </div>
+          <p>把活动管家机器人加入目标 QQ 群，在群里 @ 机器人并发送上面的命令。</p>
+          <p>收到绑定成功回复后，点「刷新群列表」，选中该群并{creatingNew ? '创建班级' : '保存群绑定'}。</p>
+        </> : <p>{bindings.qq_configured === false
+          ? '当前部署尚未配置 QQ 机器人，暂时无法生成绑定码。'
+          : '当前账号无法获取绑定码，请确认拥有所在组织的管理权限。'}</p>}
+      </div>
       <label>班级 QQ 通知群
         <select value={groupId} onChange={(event) => setGroupId(event.target.value)}>
           <option value="">暂不绑定</option>
@@ -117,13 +131,6 @@ export default function Members() {
           </option>)}
         </select>
       </label>
-      {bindingCode ? <div className="reason-box">
-        <p>把活动管家机器人加入目标 QQ 群，在群里 @ 机器人发送绑定命令，然后刷新群列表。</p>
-        <div className="ws-actions">
-          <code>绑定 {bindingCode}</code>
-          <button className="ws-button light" type="button" onClick={() => void copyBindingCommand(bindingCode)}>复制命令</button>
-        </div>
-      </div> : !bindings.groups.length && <p>当前没有可选的授权 QQ 群，可以先创建班级。</p>}
       <div><button className="ws-button light" type="button" onClick={() => setBindingRevision((value) => value + 1)}>刷新群列表</button></div>
     </>}
   </>;

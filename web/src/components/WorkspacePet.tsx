@@ -10,7 +10,6 @@ export default function WorkspacePet({ username, displayName }: Props) {
     try { return JSON.parse(localStorage.getItem('valley-pet:position') || 'null') || { x: 24, y: 24 }; }
     catch { return { x: 24, y: 24 }; }
   });
-  const [walking, setWalking] = useState(true);
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 720px)').matches);
   const drag = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
 
@@ -49,12 +48,11 @@ export default function WorkspacePet({ username, displayName }: Props) {
     style={{ right: position.x, bottom: position.y }} onPointerDown={beginDrag} onPointerMove={moveDrag}
     onPointerUp={endDrag} onPointerCancel={endDrag} aria-label="工作台像素桌宠">
     <div className="pet-toolbar">
-      <button type="button" title={walking ? '暂停动作' : '继续动作'} onClick={() => setWalking(value => !value)}>{walking ? 'Ⅱ' : '▶'}</button>
       <button type="button" title={collapsed ? '展开桌宠' : '收起桌宠'} onClick={() => setCollapsed(value => !value)}>{collapsed ? '♣' : '×'}</button>
     </div>
     {!collapsed && <>
       <span className="pet-name">{displayName || username || '山谷伙伴'}</span>
-      <div className="pet-sprite"><CharacterSprite value={appearance} direction={2} walking={walking} /></div>
+      <div className="pet-sprite"><CharacterSprite value={appearance} /></div>
       <span className="pet-shadow" />
       <small>拖动我</small>
     </>}

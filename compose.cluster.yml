@@ -45,7 +45,7 @@ services:
   ai:
     build:
       context: .
-      dockerfile: Dockerfile.ai
+      dockerfile: deploy/docker/Dockerfile.ai
     env_file:
       - path: .env
         required: false
@@ -68,7 +68,7 @@ services:
   app1:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: deploy/docker/Dockerfile.api
     env_file:
       - path: .env
         required: false
@@ -118,7 +118,7 @@ services:
   app2:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: deploy/docker/Dockerfile.api
     env_file:
       - path: .env
         required: false
@@ -149,7 +149,7 @@ services:
     ports: ["${APP_PORT:-18080}:80"]
     volumes:
       # 将项目中的 nginx.conf 只读挂载到容器。
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/proxy/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       # 两个 Tomcat 都健康后，Nginx 才启动。
       app1: {condition: service_healthy}
@@ -167,7 +167,7 @@ services:
   qq-gateway:
     build:
       context: .
-      dockerfile: Dockerfile.gateway
+      dockerfile: deploy/docker/Dockerfile.gateway
     profiles: ["qq"]
     restart: unless-stopped
     env_file:

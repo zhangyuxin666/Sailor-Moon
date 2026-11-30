@@ -29,7 +29,7 @@ services:
         rest.address: jobmanager
         parallelism.default: 1
     volumes:
-      - ./scripts/fixtures/activity-interest-stream.sql:/demo/activity-interest-stream.sql:ro
+      - ./scripts/flink/activity-interest-stream.sql:/demo/activity-interest-stream.sql:ro
       - ./scripts/flink/activity-interest-app.sql:/demo/activity-interest-app.sql:ro
       - ./target/flink-demo/flink-sql-connector-kafka.jar:/opt/flink/lib/flink-sql-connector-kafka.jar:ro
 
