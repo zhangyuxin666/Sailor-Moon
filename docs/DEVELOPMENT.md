@@ -102,7 +102,7 @@ QQ Gateway。
 
 ## 统一检查入口
 
-[scripts/check.ps1](../scripts/check.ps1) 要求 PowerShell 7.2+、Node.js 22、Python 3.12、Java 21 和 Maven 3.9+；完整检查另需 Docker Engine 和 Compose v2。从仓库根目录执行：
+[scripts/check.ps1](../scripts/check.ps1) 要求 PowerShell 7.2+、Node.js 22、Python 3.12、Java 21 和 Maven 3.x（3.9 或更高版本）；完整检查另需 Docker Engine 和 Compose v2。从仓库根目录执行：
 
 ```powershell
 # 完整本地回归：锁定依赖安装、单元测试、前端构建、WAR verify、Compose 和离线跨服务流程
