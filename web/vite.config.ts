@@ -19,6 +19,8 @@ export default defineConfig({
       '/behavior': target,
       '/me/favorites': target,
       '/notifications': target,
+      '/api/chat': target,
+      '/ws/chat': { target, ws: true },
       '/runs': target,
       '/knowledge/': target,
       '/auth': target,

@@ -32,7 +32,7 @@ public class SecurityConfig {
                         .hasRole("PARTICIPANT")
                         .requestMatchers("/", "/login", "/portal", "/agent", "/assignments", "/members",
                                 "/activity-tasks", "/my-notifications", "/favorites",
-                                "/settings", "/knowledge", "/participation", "/templates", "/analytics",
+                                "/settings", "/chat", "/knowledge", "/participation", "/templates", "/analytics",
                                 "/activity", "/activity/**", "/privacy", "/static/**", "/assets/**", "/favicon.*",
                                 "/health", "/health/ready", "/cluster/node", "/actuator/health/**", "/auth/status",
                                 "/auth/bootstrap", "/auth/login", "/auth/register", "/public/forms/**", "/forms/**",

@@ -8,28 +8,31 @@
  * - /agent、/members、/activity、/activity/:id（需管理者）
  * - / 重定向到 /portal（已登录）或 /login（未登录）
  */
+import { lazy } from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Layout from './components/Layout';
 import { useAuth } from './lib/auth';
 import { RequireAuth, RequireManager } from './components/ProtectedRoute';
 import Login from './features/account/Login';
 import Portal from './features/dashboard/Portal';
-import Agent from './features/activity/Agent';
-import Assignments from './features/classroom/Assignments';
-import ParticipantTasks from './features/classroom/ParticipantTasks';
-import Notifications from './features/dashboard/Notifications';
-import Favorites from './features/dashboard/Favorites';
-import Members from './features/classroom/Members';
-import Settings from './features/account/Settings';
-import ActivityList from './features/activity/ActivityList';
-import ActivityDetail from './features/activity/ActivityDetail';
-import ActivityEditor from './features/activity/ActivityEditor';
 import PublicForm from './features/activity/PublicForm';
 import Privacy from './features/account/Privacy';
-import Knowledge from './features/knowledge/Knowledge';
-import Participation from './features/activity/Participation';
-import Templates from './features/knowledge/Templates';
-import Analytics from './features/dashboard/Analytics';
+
+const Agent = lazy(() => import('./features/activity/Agent'));
+const Assignments = lazy(() => import('./features/classroom/Assignments'));
+const ParticipantTasks = lazy(() => import('./features/classroom/ParticipantTasks'));
+const Notifications = lazy(() => import('./features/dashboard/Notifications'));
+const Favorites = lazy(() => import('./features/dashboard/Favorites'));
+const Members = lazy(() => import('./features/classroom/Members'));
+const Settings = lazy(() => import('./features/account/Settings'));
+const ActivityList = lazy(() => import('./features/activity/ActivityList'));
+const ActivityDetail = lazy(() => import('./features/activity/ActivityDetail'));
+const ActivityEditor = lazy(() => import('./features/activity/ActivityEditor'));
+const Knowledge = lazy(() => import('./features/knowledge/Knowledge'));
+const Participation = lazy(() => import('./features/activity/Participation'));
+const Templates = lazy(() => import('./features/knowledge/Templates'));
+const Analytics = lazy(() => import('./features/dashboard/Analytics'));
+const ClassChat = lazy(() => import('./features/activity/ClassChat'));
 
 function Overview() {
   const { account } = useAuth();
@@ -52,6 +55,7 @@ export default function App() {
       {/* 需登录的工作台页面（共用 Layout 侧边栏） */}
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route path="/portal" element={<Overview />} />
+        <Route path="/chat" element={<ClassChat />} />
         <Route path="/assignments" element={<Assignments />} />
         <Route path="/participation" element={<Participation />} />
         <Route path="/settings" element={<Settings />} />

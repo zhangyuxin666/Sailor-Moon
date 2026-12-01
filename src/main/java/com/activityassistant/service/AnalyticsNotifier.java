@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -21,9 +22,10 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Listen to PostgreSQL notifications on two channels:
+ * Listen to PostgreSQL notifications on three channels:
  * - analytics_changed: any write to dashboard-relevant tables, triggers a full recompute;
- * - user_messages: a single new in-app message, pushed only to its recipient.
+ * - user_messages: a single new in-app message, pushed only to its recipient;
+ * - class_chat_changed: a new class chat message, signaled to windows on each node.
  *
  * Uses a dedicated connection instead of borrowing from Hikari, and reconnects automatically.
  */
@@ -32,10 +34,12 @@ public class AnalyticsNotifier {
     private static final Logger log = LoggerFactory.getLogger(AnalyticsNotifier.class);
     private static final String ANALYTICS_CHANNEL = "analytics_changed";
     private static final String MESSAGE_CHANNEL = "user_messages";
+    private static final String CLASS_CHAT_CHANNEL = "class_chat_changed";
 
     private final AnalyticsEventPublisher analyticsEvents;
     private final NotificationStreamService notifications;
     private final ObjectMapper json;
+    private final ApplicationEventPublisher events;
     private final String url;
     private final String username;
     private final String password;
@@ -45,12 +49,14 @@ public class AnalyticsNotifier {
     public AnalyticsNotifier(AnalyticsEventPublisher analyticsEvents,
                               NotificationStreamService notifications,
                               ObjectMapper json,
+                              ApplicationEventPublisher events,
                               @Value("${spring.datasource.url}") String url,
                               @Value("${spring.datasource.username}") String username,
                               @Value("${spring.datasource.password}") String password) {
         this.analyticsEvents = analyticsEvents;
         this.notifications = notifications;
         this.json = json;
+        this.events = events;
         this.url = url;
         this.username = username;
         this.password = password;
@@ -75,9 +81,10 @@ public class AnalyticsNotifier {
                 try (Statement statement = connection.createStatement()) {
                     statement.execute("LISTEN " + ANALYTICS_CHANNEL);
                     statement.execute("LISTEN " + MESSAGE_CHANNEL);
+                    statement.execute("LISTEN " + CLASS_CHAT_CHANNEL);
                 }
                 PGConnection pg = connection.unwrap(PGConnection.class);
-                log.info("postgres notifier listening on {}, {}", ANALYTICS_CHANNEL, MESSAGE_CHANNEL);
+                log.info("postgres notifier listening on {}, {}, {}", ANALYTICS_CHANNEL, MESSAGE_CHANNEL, CLASS_CHAT_CHANNEL);
                 while (running.get()) {
                     PGNotification[] batch = pg.getNotifications(1_000);
                     if (batch == null || batch.length == 0) continue;
@@ -96,6 +103,10 @@ public class AnalyticsNotifier {
     private void dispatch(PGNotification notification) {
         if (MESSAGE_CHANNEL.equals(notification.getName())) {
             handleMessage(notification.getParameter());
+            return;
+        }
+        if (CLASS_CHAT_CHANNEL.equals(notification.getName())) {
+            events.publishEvent(new ClassChatService.MessagesChanged(notification.getParameter()));
             return;
         }
         analyticsEvents.publishChange(notification.getParameter());

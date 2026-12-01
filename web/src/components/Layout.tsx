@@ -2,8 +2,8 @@
  * 工作台布局组件
  * 对应旧 frontend 中各页面共用的侧边栏壳（ws-shell / ws-sidebar / ws-nav）。
  */
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Suspense, useEffect, useState } from 'react';
+import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { passwordChangeRequired } from '../lib/auth-policy';
 import ValleyIcon from './ValleyIcon';
@@ -11,10 +11,12 @@ import WorkspacePet from './WorkspacePet';
 import { CharacterSprite, storedAppearance } from './ValleyCharacterEditor';
 
 const settingsItem = { to: '/settings', label: '设置', icon: '⚙' };
+const chatItem = { to: '/chat', label: '班级群聊', icon: '◉' };
 const managerNav = [
   { to: '/analytics', label: '总览', icon: '◈' },
   { to: '/activity', label: '任务管理', icon: '▣' },
   { to: '/members', label: '班级管理', icon: '◉' },
+  chatItem,
   settingsItem,
 ];
 const participantNav = [
@@ -24,12 +26,14 @@ const participantNav = [
   { to: '/my-notifications', label: '变更通知', icon: '☰' },
   { to: '/favorites', label: '我的收藏', icon: '✦' },
   { to: '/participation', label: '签到与反馈', icon: '✓' },
+  chatItem,
   settingsItem,
 ];
 
 export default function Layout() {
   const { account, logout } = useAuth();
   const navigate = useNavigate();
+  const isChat = useMatch('/chat');
   const isManager = account?.role === 'manager';
   const mustChangePassword = passwordChangeRequired(account);
   const navItems = mustChangePassword ? [settingsItem] : isManager ? managerNav : participantNav;
@@ -93,9 +97,11 @@ export default function Layout() {
         <div className="valley-workspace-bar">
           <span><img src="/assets/stardew/chicken.png" alt="" />今天也有新的收获</span>
         </div>
-        <Outlet />
+        <Suspense fallback={<div className="page-loading" role="status">页面加载中…</div>}>
+          <Outlet />
+        </Suspense>
       </main>
-      <WorkspacePet username={account?.username} displayName={account?.display_name} />
+      {!isChat && <WorkspacePet username={account?.username} displayName={account?.display_name} />}
     </div>
   );
 }
