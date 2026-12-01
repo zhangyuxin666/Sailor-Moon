@@ -3,7 +3,6 @@ package com.activityassistant.service;
 import com.activityassistant.mapper.ClassChatMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,11 +13,9 @@ import java.util.Map;
 @Service
 public class ClassChatService {
     private final ClassChatMapper chat;
-    private final ApplicationEventPublisher events;
 
-    public ClassChatService(ClassChatMapper chat, ApplicationEventPublisher events) {
+    public ClassChatService(ClassChatMapper chat) {
         this.chat = chat;
-        this.events = events;
     }
 
     public List<Map<String, Object>> rooms(AccountPrincipal account) {
@@ -48,7 +45,6 @@ public class ClassChatService {
         if (existing != null) return existing;
         long sequence = chat.nextSequence(classId);
         chat.insertMessage(classId, sequence, account.id(), clientId, body.strip(), Instant.now().toString());
-        events.publishEvent(new MessagesChanged(classId));
         return chat.bySequence(classId, sequence);
     }
 

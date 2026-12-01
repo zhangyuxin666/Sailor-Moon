@@ -4,13 +4,13 @@ import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.service.AuthService;
 import com.activityassistant.service.ClassChatService;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketHandler;
@@ -105,7 +105,7 @@ class ClassChatSocket extends TextWebSocketHandler {
     }
 
     // 消息保存成功后，提醒正在查看同一班级群聊的窗口。
-    @TransactionalEventListener
+    @EventListener
     public void messagesChanged(ClassChatService.MessagesChanged event) {
         for (var connection : connections.values()) {
             if (connection.classId().equals(event.classId())) notifyClient(connection);
