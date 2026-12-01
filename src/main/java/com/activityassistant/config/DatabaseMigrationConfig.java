@@ -1,0 +1,83 @@
+package com.activityassistant.config;
+
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.Location;
+import org.flywaydb.core.api.MigrationVersion;
+import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ClassPathResource;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+
+@Configuration
+public class DatabaseMigrationConfig {
+    private static final MigrationVersion BASELINE_VERSION = MigrationVersion.fromVersion("19");
+    private static final MigrationVersion LEGACY_BASELINE_VERSION = MigrationVersion.fromVersion("0");
+    private static final String BASELINE_RESOURCE = "db/migration/B19__business_schema.sql";
+
+    @Bean
+    FlywayMigrationStrategy databaseMigrationStrategy() {
+        return DatabaseMigrationConfig::migrate;
+    }
+
+    static void migrate(Flyway flyway) {
+        boolean hasLegacyHistory = Arrays.stream(flyway.info().applied())
+                .anyMatch(migration -> {
+                    if (!migration.isVersioned()) {
+                        return false;
+                    }
+                    String type = migration.getType().name();
+                    return ("SQL".equals(type) && migration.getVersion().compareTo(BASELINE_VERSION) <= 0)
+                            || ("BASELINE".equals(type) && LEGACY_BASELINE_VERSION.equals(migration.getVersion()));
+                });
+        if (!hasLegacyHistory) {
+            flyway.migrate();
+            return;
+        }
+
+        // Existing databases still need the original filenames and checksums. Recreate the
+        // original versioned resources only for their migration run.
+        try {
+            migrateWithLegacyScripts(flyway);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Cannot load the pre-baseline database migrations", failure);
+        }
+    }
+
+    private static void migrateWithLegacyScripts(Flyway flyway) throws IOException {
+        String baseline = new ClassPathResource(BASELINE_RESOURCE, flyway.getConfiguration().getClassLoader())
+                .getContentAsString(StandardCharsets.UTF_8);
+        Path directory = Files.createTempDirectory("activity-flyway-v19-");
+        var scripts = new ArrayList<Path>();
+        try {
+            for (String section : baseline.split("(?m)^-- @legacy-migration ")) {
+                String[] parts = section.split("\\R", 2);
+                if (!parts[0].matches("V[0-9]+__[a-z_]+\\.sql")) {
+                    continue;
+                }
+                Path script = directory.resolve(parts[0]);
+                scripts.add(script);
+                Files.writeString(script, parts[1], StandardCharsets.UTF_8);
+            }
+            var locations = new ArrayList<>(Arrays.asList(flyway.getConfiguration().getLocations()));
+            locations.add(new Location("filesystem:" + directory.toString().replace('\\', '/')));
+            Flyway.configure(flyway.getConfiguration().getClassLoader())
+                    .configuration(flyway.getConfiguration())
+                    .locations(locations.toArray(Location[]::new))
+                    .load()
+                    .migrate();
+        } finally {
+            for (Path script : scripts) {
+                Files.deleteIfExists(script);
+            }
+            Files.deleteIfExists(directory);
+        }
+    }
+}
