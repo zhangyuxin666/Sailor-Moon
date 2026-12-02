@@ -1,3 +1,5 @@
+// 处理短信或微信登录与绑定、验证码及 OAuth 状态等业务规则。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.LoginMethodProperties;

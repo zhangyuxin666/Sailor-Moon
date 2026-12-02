@@ -1,3 +1,5 @@
+// 提供投递结果核对与提醒重试入口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.DeliveryRecoveryService;

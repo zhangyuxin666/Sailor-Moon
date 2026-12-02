@@ -1,3 +1,5 @@
+# 编排开发单实例 API、AI、PostgreSQL、RabbitMQ 等服务。
+
 services:
   postgres:
     image: pgvector/pgvector:pg16

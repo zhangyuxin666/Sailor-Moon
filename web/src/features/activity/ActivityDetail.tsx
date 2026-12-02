@@ -1,3 +1,5 @@
+// 组合活动详情、进度、任务、报名管理及复盘等界面。
+
 /** Activity delivery, results and recoverable workflow status. */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';

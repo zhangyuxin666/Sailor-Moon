@@ -1,3 +1,5 @@
+// 工作流创建所需的任务、表单等业务 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

@@ -1,3 +1,5 @@
+// 验证跨组织成员导入、班级及 QQ 权限边界。
+
 package com.activityassistant.service;
 
 import com.activityassistant.dto.ApiModels;

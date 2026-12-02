@@ -1,3 +1,5 @@
+// 验证按顺序执行工作流、复用完成步骤和避免重复副作用。
+
 package com.activityassistant.service.orchestration;
 
 import com.activityassistant.config.AppProperties;

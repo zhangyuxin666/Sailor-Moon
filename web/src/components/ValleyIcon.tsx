@@ -1,3 +1,5 @@
+// 渲染界面用的主题图标。
+
 const shapes: Record<string, string> = {
   '◈': 'M2 7h2V5h2V3h4v2h2v2h2v7H9v-4H7v4H2z',
   '✦': 'M7 1h2v4h2v2h4v2h-4v2H9v4H7v-4H5V9H1V7h4V5h2z',

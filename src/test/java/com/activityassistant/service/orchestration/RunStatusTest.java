@@ -1,3 +1,5 @@
+// 验证状态值、解析及终止状态。
+
 package com.activityassistant.service.orchestration;
 
 import org.junit.jupiter.api.Test;

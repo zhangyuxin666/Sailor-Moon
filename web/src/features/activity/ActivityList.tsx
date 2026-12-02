@@ -1,3 +1,5 @@
+// 展示当前用户可见的活动列表与筛选。
+
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
 import DataState from '../../components/DataState';

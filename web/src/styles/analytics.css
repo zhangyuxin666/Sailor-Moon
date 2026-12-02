@@ -1,3 +1,5 @@
+/* 数据大屏布局、指标和图表样式。 */
+
 .analytics-page { position:relative; isolation:isolate; min-height:calc(100vh - 95px); padding:18px 18px 44px; --junimo-green:#73b94e; --junimo-dark:#356f3f; --wood:#9a6038; --cream:#fff9dd; }
 .analytics-page::before,.analytics-page::after { display:none; }
 .analytics-header { align-items: flex-end; gap: 24px; }

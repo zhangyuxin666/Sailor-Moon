@@ -1,3 +1,5 @@
+# 生成或降级计算嵌入，按组织和模型配置检索相关分片。
+
 import hashlib
 import math
 import re
@@ -12,6 +14,7 @@ from .models import ReferenceDocument
 
 
 class Embeddings:
+    # 用配置标识向量空间，方便检索时匹配以相同模型和维度建立的索引。
     def profile(self) -> str:
         if settings.embedding_base_url and settings.embedding_api_key:
             value=settings.embedding_base_url.rstrip('/')+"|"+settings.embedding_model+"|"+str(settings.embedding_dimensions)
@@ -52,6 +55,7 @@ class Embeddings:
             )
             response.raise_for_status()
 
+            # 向量接口可以乱序返回，按输入序号恢复顺序再与分片配对。
             data = sorted(
                 response.json()["data"],
                 key=lambda item: item.get("index", 0),
@@ -96,6 +100,7 @@ class RagStore:
 
     def search(self, organization_id: str | None, query: str, top_k: int = 5,
                *, query_vector: list[float] | None = None) -> list[dict]:
+        # 按组织范围检索同配置的当前版本分片，并兼容仍只有整篇向量的旧资料。
         embedding = self._vector(self.embeddings.create(query) if query_vector is None else query_vector)
         with self._connect() as connection, connection.cursor() as cursor:
             if organization_id:

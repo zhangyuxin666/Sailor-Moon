@@ -1,3 +1,5 @@
+// 提供业务模板的维护及应用接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.TemplateService;

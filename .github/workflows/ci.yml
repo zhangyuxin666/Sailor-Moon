@@ -1,3 +1,5 @@
+# 配置 GitHub Actions 构建、测试、复制验收和报告归档。
+
 name: checks
 on:
   push:

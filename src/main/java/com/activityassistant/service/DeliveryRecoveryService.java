@@ -1,3 +1,5 @@
+// 核对未知投递结果并发起符合条件的提醒重试。
+
 package com.activityassistant.service;
 
 import com.activityassistant.integration.QqGatewayClient;

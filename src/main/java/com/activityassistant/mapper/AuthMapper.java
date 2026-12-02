@@ -1,3 +1,5 @@
+// 账号、组织成员关系和会话认证 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Delete;

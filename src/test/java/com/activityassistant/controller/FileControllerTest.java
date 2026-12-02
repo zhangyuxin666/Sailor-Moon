@@ -1,3 +1,5 @@
+// 验证文件接口请求处理及下载行为。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.security.AccountPrincipal;

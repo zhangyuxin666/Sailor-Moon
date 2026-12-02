@@ -1,3 +1,5 @@
+// 步骤执行日志、尝试次数和结果状态 SQL。
+
 package com.activityassistant.mapper;
 
 import com.activityassistant.entity.ExecutionStepData;

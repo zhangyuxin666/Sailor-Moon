@@ -1,3 +1,5 @@
+// 处理点赞、收藏和个人收藏查询。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.ActivityReactionMapper;

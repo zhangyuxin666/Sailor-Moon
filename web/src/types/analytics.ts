@@ -1,3 +1,5 @@
+// 定义数据大屏接口的 TypeScript 类型。
+
 export interface AnalyticsClass { id: string; name: string }
 export interface AnalyticsSummary {
   activities: number;

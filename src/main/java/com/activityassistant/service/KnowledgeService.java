@@ -1,3 +1,5 @@
+// 维护组织资料、调用向量生成并保存文档及分片。
+
 package com.activityassistant.service;
 
 import com.activityassistant.integration.AiClient;
@@ -26,6 +28,7 @@ public class KnowledgeService {
     private void replaceChunks(String documentId,int documentVersion,JsonNode result){
         String embeddingProfile=profile(result);JsonNode chunks=result.path("chunks");
         if(!chunks.isArray()||chunks.isEmpty())throw ApiException.badRequest("AI服务未返回有效文档分片");
+        // 在调用方事务中替换旧分片，每条新分片关联当前文档版本和嵌入配置。
         documents.deleteChunks(documentId);
         int expectedIndex=0;
         for(JsonNode chunk:chunks){

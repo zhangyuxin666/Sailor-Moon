@@ -1,3 +1,5 @@
+// 为新库执行基线迁移，为旧库按原文件名恢复历史迁移，以便 Flyway 校验并补跑。
+
 package com.activityassistant.config;
 
 import org.flywaydb.core.Flyway;
@@ -57,6 +59,7 @@ public class DatabaseMigrationConfig {
         Path directory = Files.createTempDirectory("activity-flyway-v19-");
         var scripts = new ArrayList<Path>();
         try {
+            // 分隔标记后的每段内容按原样恢复，供 Flyway 对照旧库迁移记录的校验和。
             for (String section : baseline.split("(?m)^-- @legacy-migration ")) {
                 String[] parts = section.split("\\R", 2);
                 if (!parts[0].matches("V[0-9]+__[a-z_]+\\.sql")) {

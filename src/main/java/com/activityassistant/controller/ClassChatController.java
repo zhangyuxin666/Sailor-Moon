@@ -1,3 +1,5 @@
+// 提供可访问的班级聊天室、消息分页和发送接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.ClassChatService;

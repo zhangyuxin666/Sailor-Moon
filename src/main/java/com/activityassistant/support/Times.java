@@ -1,3 +1,5 @@
+// 处理时间解析、格式化和时区等公共操作。
+
 package com.activityassistant.support;
 
 import java.time.Instant;

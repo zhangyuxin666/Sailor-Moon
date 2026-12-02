@@ -1,3 +1,5 @@
+// 业务模板和应用记录 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Delete;

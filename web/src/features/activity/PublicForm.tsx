@@ -1,3 +1,5 @@
+// 呈现公开报名表、提交、回执与取消交互。
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../../lib/api';
@@ -82,6 +84,7 @@ export default function PublicForm() {
     setSubmitError('');
     try {
       const body={name:name.trim(),contact:contact.trim(),extra};
+      // 同一份表单内容重试时保留请求标识和取消凭据，便于取回原报名回执。
       const fingerprint=JSON.stringify(body);
       if(submission.current.fingerprint!==fingerprint)submission.current={fingerprint,requestId:crypto.randomUUID(),token:crypto.randomUUID()+crypto.randomUUID()};
       const saved=await api<Receipt>('/forms/' + encodeURIComponent(formId) + '/registrations', {

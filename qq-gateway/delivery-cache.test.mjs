@@ -1,3 +1,5 @@
+// 测试网关内存投递缓存和并发合并。
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { IdempotentDeliveryCache } from "./delivery-cache.mjs";

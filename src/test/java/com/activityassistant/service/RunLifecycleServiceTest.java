@@ -1,3 +1,5 @@
+// 验证补充信息、恢复条件及重试预算更新。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.RunLifecycleMapper;

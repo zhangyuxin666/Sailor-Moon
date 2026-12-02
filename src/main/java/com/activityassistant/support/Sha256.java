@@ -1,3 +1,5 @@
+// 计算文件或数据的 SHA-256 摘要。
+
 package com.activityassistant.support;
 
 import java.io.IOException;

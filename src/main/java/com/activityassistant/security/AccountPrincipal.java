@@ -1,3 +1,5 @@
+// 定义已认证账号身份和角色判断。
+
 package com.activityassistant.security;
 
 import java.util.LinkedHashMap;

@@ -1,3 +1,5 @@
+// 处理任务新建、依赖、状态、指派和改派。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.TaskManagementMapper;

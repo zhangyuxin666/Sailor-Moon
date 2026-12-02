@@ -1,3 +1,5 @@
+// 验证数据库分流状态接口的访问限制与响应。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.mapper.DatabaseHealthMapper;

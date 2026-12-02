@@ -1,3 +1,5 @@
+// 封装前端登录方式数据及相关交互逻辑。
+
 import { api } from './api';
 
 export interface LoginMethodAvailability {

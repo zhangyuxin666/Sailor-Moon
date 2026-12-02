@@ -1,3 +1,5 @@
+// 审计日志的写入和查询 SQL。
+
 package com.activityassistant.mapper;
 
 import com.activityassistant.entity.AuditEntry;

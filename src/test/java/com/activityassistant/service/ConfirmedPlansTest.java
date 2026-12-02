@@ -1,3 +1,5 @@
+// 验证人工确认字段覆盖生成计划并保留有效任务、物料和表单结构。
+
 package com.activityassistant.service;
 
 import com.activityassistant.support.ApiException;

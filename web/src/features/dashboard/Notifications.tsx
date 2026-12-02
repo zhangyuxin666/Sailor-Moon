@@ -1,3 +1,5 @@
+// 查询并订阅站内消息事件。
+
 import { useEffect, useState } from 'react';
 import { api, useApi } from '../../lib/api';
 import DataState from '../../components/DataState';

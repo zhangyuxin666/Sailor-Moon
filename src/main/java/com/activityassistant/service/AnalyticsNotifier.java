@@ -1,3 +1,5 @@
+// 监听 PostgreSQL 大屏变更和站内消息通知，分派给相应服务。
+
 package com.activityassistant.service;
 
 import com.fasterxml.jackson.databind.JsonNode;

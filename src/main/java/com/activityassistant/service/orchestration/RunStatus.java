@@ -1,3 +1,5 @@
+// 定义运行状态及状态协议。
+
 package com.activityassistant.service.orchestration;
 
 import com.fasterxml.jackson.annotation.JsonCreator;

@@ -1,3 +1,5 @@
+// 呈现活动点赞、收藏等交互。
+
 import { useRef, useState } from 'react';
 import { api, useApi } from '../../lib/api';
 

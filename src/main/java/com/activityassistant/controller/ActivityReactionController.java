@@ -1,3 +1,5 @@
+// 提供点赞、收藏和个人收藏列表接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.ActivityReactionService;

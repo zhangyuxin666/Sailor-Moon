@@ -1,3 +1,5 @@
+// 封装 Java 对 QQ 网关发送及投递查询接口的调用。
+
 package com.activityassistant.integration;
 
 import com.activityassistant.config.AppProperties;

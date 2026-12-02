@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+# 生成项目系统设计 Word 文档。
+
 """把 docs/SYSTEM_DESIGN.md 转成 Word 文档（不依赖 Microsoft Word）。
 
 用法:

@@ -1,3 +1,5 @@
+// 验证活动业务流程中的条件与服务协作。
+
 package com.activityassistant.service;
 
 import com.activityassistant.service.orchestration.ActivityOrchestrator;

@@ -1,3 +1,5 @@
+# 发起模型请求，生成计划、草案、复盘与群回复，提供离线规则。
+
 import json
 import logging
 import re
@@ -88,6 +90,7 @@ class AiEngine:
                     if isinstance(task, dict):
                         normalize_task(task)
                 plan = ActivityPlan.model_validate(payload)
+                # 只认可候选名单中的账号 ID，未匹配的任务保留为待分配。
                 members = {member.account_id: member for member in assignees}
                 normalized = []
                 for task in plan.tasks:
@@ -126,6 +129,7 @@ title 必须是 4 至 20 个汉字左右的简短名词短语，例如“AI工�
                     user += f"\n相关知识库：\n{rag_context}"
                 generated = _extract_json(self._chat(system + TIME_GUIDANCE + FORM_GUIDANCE, user))
                 payload = _normalize_work_draft(generated)
+                # 把用户明确提出的步骤偏好应用到模型生成的工作流，再校验草案。
                 supplied_steps = generated.get("workflow")
                 supplied_steps = supplied_steps if isinstance(supplied_steps, dict) else {}
                 workflow = payload["workflow"]

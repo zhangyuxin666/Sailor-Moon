@@ -1,3 +1,5 @@
+// 提供班级聊天室切换、消息历史与发送，通过 WebSocket 通知和 HTTP 查询同步消息。
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import DataState from '../../components/DataState';
 import { api, useApi } from '../../lib/api';
@@ -70,6 +72,7 @@ function Conversation({ roomId }: { roomId: string }) {
     let pending = false;
     let syncing = false;
 
+    // WebSocket、定时刷新和发送完成共用同步方法。请求进行中收到新信号时，再按最新游标补查。
     async function sync() {
       pending = true;
       if (syncing || signal.aborted) return;
@@ -150,6 +153,7 @@ function Conversation({ roomId }: { roomId: string }) {
       const { messages: earlier } = await api<{ messages: Message[] }>(`${endpoint}?before=${messages[0].sequence}`);
       setMessages((previous) => [...earlier, ...previous]);
       setHistoryError('');
+      // 翻看更早的消息时保留原来可见的位置，避免列表插入历史消息后跳动。
       requestAnimationFrame(() => {
         if (list) list.scrollTop = previousTop + list.scrollHeight - previousHeight;
       });
@@ -164,6 +168,7 @@ function Conversation({ roomId }: { roomId: string }) {
     event.preventDefault();
     const body = draft.trim();
     if (!body || sending) return;
+    // 相同正文发送失败后复用消息 ID，服务端可返回已写入的消息。
     const previous = retry.current;
     const id = previous?.body === body ? previous.id : Array.from(
       crypto.getRandomValues(new Uint8Array(16)),

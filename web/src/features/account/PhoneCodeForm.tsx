@@ -1,3 +1,5 @@
+// 复用手机号和验证码输入、发送交互。
+
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../../lib/api';
 import type { Account } from '../../types';

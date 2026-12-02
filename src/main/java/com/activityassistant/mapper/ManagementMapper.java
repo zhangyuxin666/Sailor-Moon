@@ -1,3 +1,5 @@
+// 活动管理查询、通知列表和变更记录相关 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Mapper;

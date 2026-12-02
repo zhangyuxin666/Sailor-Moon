@@ -1,3 +1,5 @@
+// 改期、取消、活动及提醒变更 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

@@ -1,3 +1,5 @@
+// 待核对投递、提醒恢复和重试相关 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Mapper;

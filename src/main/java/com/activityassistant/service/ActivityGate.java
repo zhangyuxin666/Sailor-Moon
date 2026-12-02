@@ -1,3 +1,5 @@
+// 集中处理活动加锁、访问约束、变更版本及幂等请求重放。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

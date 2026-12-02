@@ -1,3 +1,5 @@
+// 验证 PDF、Word 等参考文档的文字提取、编码和大小限制。
+
 package com.activityassistant.service;
 
 import com.activityassistant.support.ApiException;

@@ -1,3 +1,5 @@
+// 定义活动的类型化持久化记录。
+
 package com.activityassistant.entity;
 
 /** A persisted row from the activities table. */

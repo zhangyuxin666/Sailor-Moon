@@ -1,3 +1,5 @@
+// 验证密码哈希往返校验与旧后端哈希兼容。
+
 package com.activityassistant.security;
 
 import org.junit.jupiter.api.Test;

@@ -1,3 +1,5 @@
+// 返回当前应用节点身份，用于验证负载均衡。
+
 package com.activityassistant.controller;
 
 import jakarta.servlet.http.HttpServletRequest;

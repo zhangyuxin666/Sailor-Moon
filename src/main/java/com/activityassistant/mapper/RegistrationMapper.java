@@ -1,3 +1,5 @@
+// 表单锁定、报名计数、保存、回执及取消 SQL。
+
 package com.activityassistant.mapper;
 
 import com.activityassistant.entity.NewRegistration;

@@ -1,3 +1,5 @@
+// 生成业务记录使用的短标识等 ID。
+
 package com.activityassistant.support;
 
 import java.util.UUID;

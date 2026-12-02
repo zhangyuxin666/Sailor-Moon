@@ -1,3 +1,5 @@
+// 展示登录和注册流程、登录方式切换。
+
 import { useState, useEffect, type FormEvent } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';

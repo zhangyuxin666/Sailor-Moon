@@ -1,3 +1,5 @@
+// 渲染登录页主题场景。
+
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 

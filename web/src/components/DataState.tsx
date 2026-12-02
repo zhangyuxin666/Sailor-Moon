@@ -1,3 +1,5 @@
+// 统一呈现加载、错误和空结果状态。
+
 interface DataStateProps {
   loading?: boolean;
   error?: string | null;

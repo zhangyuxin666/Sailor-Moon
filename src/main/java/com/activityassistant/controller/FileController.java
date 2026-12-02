@@ -1,3 +1,5 @@
+// 提供分片上传、进度、完成、取消、文件列表与下载等接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.security.AccountPrincipal;

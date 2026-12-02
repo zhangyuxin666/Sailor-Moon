@@ -1,3 +1,5 @@
+// 注册供服务间调用使用的 HTTP 客户端。
+
 package com.activityassistant.config;
 
 import org.springframework.context.annotation.Bean;

@@ -1,3 +1,5 @@
+// 班级、组织、成员与作业基础 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

@@ -1,3 +1,5 @@
+# 提供备份和恢复共用的挂载、路径及归档校验。
+
 # Shared by backup.ps1 and restore.ps1. Dot-sourcing performs no Docker operations.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

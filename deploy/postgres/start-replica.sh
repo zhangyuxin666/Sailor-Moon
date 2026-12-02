@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# 以主库基础备份初始化并启动 PostgreSQL 从库。
+
 set -Eeuo pipefail
 : "${PGDATA:?}" "${REPLICATION_PASSWORD:?}"
 if [ "$(id -u)" = 0 ]; then
@@ -12,6 +14,7 @@ umask 077
 escaped=${REPLICATION_PASSWORD//\\/\\\\}
 escaped=${escaped//:/\\:}
 printf 'postgres:5432:*:activity_replicator:%s\n' "$escaped" > /var/lib/postgresql/.pgpass
+# 首次启动从空目录拉取主库备份，已有数据目录则检查其备用库标记。
 if [ ! -f "$PGDATA/PG_VERSION" ]; then
   if [ -n "$(find "$PGDATA" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
     echo 'Replica directory is not empty. Refusing to delete or overwrite it.' >&2

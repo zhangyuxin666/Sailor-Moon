@@ -1,3 +1,5 @@
+// 验证群授权、绑定码、组织范围及跨组织拒绝。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

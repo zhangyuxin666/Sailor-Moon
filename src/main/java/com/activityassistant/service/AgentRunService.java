@@ -1,3 +1,5 @@
+// 维护 Agent 运行记录、进度视图和状态写入。
+
 package com.activityassistant.service;
 
 import com.activityassistant.service.orchestration.AgentContext;

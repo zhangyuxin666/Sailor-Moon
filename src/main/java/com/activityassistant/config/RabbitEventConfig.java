@@ -1,3 +1,5 @@
+// 声明 RabbitMQ 主题交换机、每实例临时队列和大屏路由绑定。
+
 package com.activityassistant.config;
 
 import org.springframework.amqp.core.AnonymousQueue;

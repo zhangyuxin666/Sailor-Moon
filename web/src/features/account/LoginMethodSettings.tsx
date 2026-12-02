@@ -1,3 +1,5 @@
+// 显示和管理微信与手机绑定。
+
 import { useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';

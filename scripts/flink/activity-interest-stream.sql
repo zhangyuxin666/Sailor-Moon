@@ -1,3 +1,5 @@
+-- 定义模拟行为事件的 Flink 窗口演示和结果输出。
+
 -- Run in the isolated stack from compose.flink.yml.
 SET 'table.local-time-zone' = 'UTC';
 SET 'table.dml-sync' = 'false';
@@ -31,6 +33,7 @@ CREATE TABLE interest_window_output (
     score BIGINT
 ) WITH ('connector' = 'print');
 
+-- 将每分钟的兴趣统计写入 print sink，演示脚本可从 Flink 日志查看结果。
 INSERT INTO interest_window_output
 SELECT account_id, category, window_start, window_end,
        SUM(CAST(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END AS BIGINT)),

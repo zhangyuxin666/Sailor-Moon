@@ -1,3 +1,5 @@
+// 验证前端公共格式化等辅助函数。
+
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadTypeScript } from './load-typescript.mjs';

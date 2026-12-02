@@ -1,3 +1,5 @@
+// 测试持久投递记录、恢复及重复请求。
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';

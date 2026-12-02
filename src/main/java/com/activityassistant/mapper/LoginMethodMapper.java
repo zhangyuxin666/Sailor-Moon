@@ -1,3 +1,5 @@
+// 登录绑定、验证码、微信授权状态与会话相关 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Delete;

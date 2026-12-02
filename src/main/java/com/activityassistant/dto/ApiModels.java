@@ -1,3 +1,5 @@
+// 定义 HTTP 请求 DTO 和校验规则。
+
 package com.activityassistant.dto;
 
 import com.fasterxml.jackson.databind.JsonNode;

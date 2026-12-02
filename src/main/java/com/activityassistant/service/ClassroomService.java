@@ -1,3 +1,5 @@
+// 处理班级、名册、成员、待办作业、提交和权限。
+
 package com.activityassistant.service;
 
 import com.activityassistant.dto.ApiModels;

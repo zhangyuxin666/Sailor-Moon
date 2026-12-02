@@ -1,3 +1,5 @@
+// 定义签到、反馈与参与统计 API 类型。
+
 export interface ParticipationActivity {
   id: string;
   title: string;

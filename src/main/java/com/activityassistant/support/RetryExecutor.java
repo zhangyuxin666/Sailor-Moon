@@ -1,3 +1,5 @@
+// 封装有限重试执行。
+
 package com.activityassistant.support;
 
 import java.time.Duration;

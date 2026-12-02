@@ -1,3 +1,5 @@
+# 验证 AI 生成结果和复盘处理。
+
 from fastapi.testclient import TestClient
 from ai_service.llm import AiEngine
 from ai_service.models import AssigneeCandidate

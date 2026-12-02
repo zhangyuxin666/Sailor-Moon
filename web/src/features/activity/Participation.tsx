@@ -1,3 +1,5 @@
+// 提供参与者签到和反馈页面。
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useActivityBehavior } from '../../lib/activity-behavior';
 import ActivityReactions from './ActivityReactions';

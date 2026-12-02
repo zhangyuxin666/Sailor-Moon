@@ -1,3 +1,5 @@
+# 配置 Spring Boot 数据源、Flyway、服务地址、会话、上传与运行环境。
+
 server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: framework
@@ -13,6 +15,7 @@ spring:
       max-request-size: 128MB
   application:
     name: activity-assistant-business
+  # 主数据源负责写入、事务内查询以及 Flyway 迁移。
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:55432/activity}
     username: ${SPRING_DATASOURCE_USERNAME:activity}
@@ -62,6 +65,7 @@ mybatis:
 app:
   messaging:
     rabbit-enabled: ${RABBITMQ_ENABLED:true}
+  # 只读库仅用于业务代码显式选择的查询，默认关闭。
   database:
     read-enabled: ${DB_READ_ENABLED:false}
     read-url: ${DB_READ_URL:jdbc:postgresql://postgres-replica:5432/activity?connectTimeout=2&socketTimeout=4}

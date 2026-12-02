@@ -1,3 +1,5 @@
+// 携带业务错误信息和 HTTP 状态的异常。
+
 package com.activityassistant.support;
 
 import org.springframework.http.HttpStatus;

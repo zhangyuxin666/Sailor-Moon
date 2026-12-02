@@ -1,3 +1,5 @@
+// 配置 Spring Security 路由准入、认证失败响应、安全头和过滤器。
+
 package com.activityassistant.config;
 
 import com.activityassistant.security.OriginValidationFilter;

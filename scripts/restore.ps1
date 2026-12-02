@@ -23,6 +23,8 @@ param(
     [Parameter(Mandatory)][string]$ProjectName,
     [string]$EnvFile = ''
 )
+# 按恢复契约将备份数据导入空目标。
+
 . (Join-Path $PSScriptRoot 'backup-common.ps1')
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $directory = Get-BackupPath $BackupDirectory $repo

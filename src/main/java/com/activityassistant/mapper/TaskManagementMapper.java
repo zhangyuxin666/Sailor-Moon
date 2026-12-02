@@ -1,3 +1,5 @@
+// 任务详情、依赖、负责人和更新 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Delete;

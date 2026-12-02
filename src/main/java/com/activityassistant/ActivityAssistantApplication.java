@@ -1,3 +1,5 @@
+// Spring Boot 启动类，兼容外部 Tomcat 的 WAR 部署。
+
 package com.activityassistant;
 
 import com.activityassistant.config.AppProperties;

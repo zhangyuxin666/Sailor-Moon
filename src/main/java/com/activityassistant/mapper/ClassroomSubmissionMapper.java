@@ -1,3 +1,5 @@
+// 处理作业提交和附件关联 SQL。
+
 package com.activityassistant.mapper;
 
 import com.activityassistant.entity.SubmissionFile;

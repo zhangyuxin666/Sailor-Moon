@@ -1,3 +1,5 @@
+/* 定义班级群聊的房间列表、连接状态、消息气泡和输入区样式。 */
+
 .class-chat {
   display: grid;
   gap: 10px;

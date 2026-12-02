@@ -1,3 +1,5 @@
+// 配置 Vite 构建和开发期服务。
+
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 

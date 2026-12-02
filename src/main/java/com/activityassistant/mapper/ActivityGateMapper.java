@@ -1,3 +1,5 @@
+// 锁定活动及写入变更、通知等共用 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

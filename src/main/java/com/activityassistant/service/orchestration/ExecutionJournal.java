@@ -1,3 +1,5 @@
+// 记录步骤开始、完成、失败及之前结果的复用。
+
 package com.activityassistant.service.orchestration;
 
 import com.activityassistant.entity.ExecutionStepData;

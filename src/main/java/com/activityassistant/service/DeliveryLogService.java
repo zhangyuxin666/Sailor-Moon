@@ -1,3 +1,5 @@
+// 记录与读取外部消息投递结果。
+
 package com.activityassistant.service;
 import com.activityassistant.mapper.DeliveryLogMapper;
 import com.activityassistant.support.Ids;

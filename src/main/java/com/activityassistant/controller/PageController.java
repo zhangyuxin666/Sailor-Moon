@@ -1,3 +1,5 @@
+// 转发 React 页面路由，提供健康和就绪检查。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.DatabaseHealthService;

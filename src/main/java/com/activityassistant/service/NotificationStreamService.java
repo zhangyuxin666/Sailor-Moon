@@ -1,3 +1,5 @@
+// 管理按账号订阅的站内消息 SSE 并向指定账号推送。
+
 package com.activityassistant.service;
 
 import org.slf4j.Logger;

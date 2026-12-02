@@ -1,3 +1,5 @@
+# 写入模拟行为并检查 Flink 窗口结果。
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $compose = @('compose', '-p', 'sm-flink-demo', '-f', (Join-Path $root 'compose.flink.yml'))

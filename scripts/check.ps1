@@ -1,3 +1,5 @@
+# 运行项目跨语言测试、构建、Compose 检查与可选离线验收。
+
 #Requires -Version 7.2
 [CmdletBinding()]
 param(

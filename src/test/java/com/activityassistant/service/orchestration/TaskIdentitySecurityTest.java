@@ -1,3 +1,5 @@
+// 验证同名用户通过账号 ID 区分、班级范围和历史计划身份处理。
+
 package com.activityassistant.service.orchestration;
 
 import com.activityassistant.mapper.ActivityWorkflowMapper;

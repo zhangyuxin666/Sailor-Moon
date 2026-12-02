@@ -1,3 +1,5 @@
+// 提供生成、查看复盘和结束活动接口。
+
 package com.activityassistant.controller;
 import com.activityassistant.service.*;
 import com.fasterxml.jackson.databind.JsonNode;

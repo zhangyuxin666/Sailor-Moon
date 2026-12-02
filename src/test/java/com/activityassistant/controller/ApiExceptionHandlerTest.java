@@ -1,3 +1,5 @@
+// 验证接口异常转换为预期 HTTP 错误。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.support.ApiException;

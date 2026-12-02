@@ -1,3 +1,5 @@
+// 查询权限范围内的变更记录、通知及管理信息。
+
 package com.activityassistant.service;
 
 import com.activityassistant.persistence.ReplicaReads;

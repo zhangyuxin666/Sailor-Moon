@@ -1,3 +1,5 @@
+// 根据登录和角色状态控制前端路由进入。
+
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { protectedRedirect } from '../lib/auth-policy';

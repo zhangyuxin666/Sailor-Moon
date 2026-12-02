@@ -1,3 +1,5 @@
+// 验证时区、提醒时刻及 ICS 文本转换。
+
 package com.activityassistant.support;
 
 import org.junit.jupiter.api.Test;

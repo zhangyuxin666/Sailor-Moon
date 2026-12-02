@@ -1,3 +1,5 @@
+// 提供业务模板创建、维护和应用交互。
+
 import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {api,useApi} from '../../lib/api';

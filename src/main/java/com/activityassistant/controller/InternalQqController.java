@@ -1,3 +1,5 @@
+// 接收来自 QQ 网关的内部事件。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.dto.ApiModels;

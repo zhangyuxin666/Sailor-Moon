@@ -1,3 +1,5 @@
+// 文件资产、分片、上传会话及完成状态 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Delete;

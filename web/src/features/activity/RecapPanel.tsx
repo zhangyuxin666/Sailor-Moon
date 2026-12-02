@@ -1,3 +1,5 @@
+// 提供复盘生成、历史版本和结果展示。
+
 import {useEffect,useRef,useState} from 'react';
 import {api,useApi} from '../../lib/api';
 import {formatDate} from '../../lib/utils';

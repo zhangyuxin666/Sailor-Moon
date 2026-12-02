@@ -1,3 +1,5 @@
+// 验证上下文与结果输出的协议字段。
+
 package com.activityassistant.service.orchestration;
 
 import com.activityassistant.service.AgentRunService;

@@ -1,3 +1,5 @@
+// 接收浏览、停留、分享等行为及查询个人兴趣概况。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.ActivityBehaviorService;

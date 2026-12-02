@@ -1,3 +1,5 @@
+// 草案创建、查询、锁定、保存和发布状态 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

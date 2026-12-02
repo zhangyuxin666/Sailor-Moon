@@ -1,3 +1,5 @@
+// 像素角色外观编辑、渲染及本地配置读取。
+
 import { useEffect, useRef, useState } from 'react';
 
 export interface CharacterAppearance { hair: number; shirt: number; pants: number; shoes: number }

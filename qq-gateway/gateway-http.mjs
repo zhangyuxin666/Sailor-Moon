@@ -1,3 +1,5 @@
+// 提供内部消息传输与投递查询 HTTP 接口。
+
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 export function createGatewayServer({token:gatewayToken,journal:deliveryCache,ready,sendText}) {
@@ -34,6 +36,7 @@ const server = createServer(async (request, response) => {
       targetId: body.group_openid,
       ...(body.reply_to ? { msgId: body.reply_to } : {}),
     };
+    // 同时记录请求键和目标群及内容的摘要，用于识别重复投递与键冲突。
     const { result, repeated } = await deliveryCache.run(
       idempotencyKey,
       createHash("sha256").update(body.group_openid+"\n"+body.content).digest("hex"),

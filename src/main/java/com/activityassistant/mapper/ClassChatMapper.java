@@ -1,3 +1,5 @@
+// 查询班级群聊权限及消息，支持按班级分配消息序号和按客户端标识去重。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

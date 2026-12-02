@@ -1,3 +1,5 @@
+// 从 Cookie 查会话、建立 Spring Security 身份并限制未改初始密码账号。
+
 package com.activityassistant.security;
 
 import com.activityassistant.service.AuthService;

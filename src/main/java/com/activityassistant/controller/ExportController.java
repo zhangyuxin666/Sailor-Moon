@@ -1,3 +1,5 @@
+// 提供业务 CSV 下载接口并设置响应头。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.ExportService;

@@ -1,3 +1,5 @@
+// 验证分片向量按顺序持久化及重索引替换行为。
+
 package com.activityassistant.service;
 
 import com.activityassistant.integration.AiClient;

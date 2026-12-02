@@ -1,3 +1,5 @@
+// 注册班级群聊 WebSocket，校验会话与班级权限，并向该班级的连接推送更新信号。
+
 package com.activityassistant.config;
 
 import com.activityassistant.security.AccountPrincipal;
@@ -114,6 +116,7 @@ class ClassChatSocket extends TextWebSocketHandler {
 
     private void notifyClient(Connection connection) {
         try {
+            // 连接存续期间账号可能退出、被要求改密或失去班级权限，推送前重新检查。
             var account = auth.findByRawToken(connection.token()).orElse(null);
             if (account == null || account.forcePasswordChange() > 0 || !chat.canEnter(connection.classId(), account)) {
                 close(connection, CloseStatus.POLICY_VIOLATION);

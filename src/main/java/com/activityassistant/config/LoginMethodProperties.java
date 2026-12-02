@@ -1,3 +1,5 @@
+// 读取微信扫码和短信登录相关配置。
+
 package com.activityassistant.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;

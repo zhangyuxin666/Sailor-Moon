@@ -1,3 +1,5 @@
+# 编排含 Caddy 入口的生产服务与卷。
+
 services:
   postgres:
     image: pgvector/pgvector:pg16

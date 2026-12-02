@@ -1,3 +1,5 @@
+// 验证短信登录会话和微信扫码浏览器流程。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.config.AppProperties;

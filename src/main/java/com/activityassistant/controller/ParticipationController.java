@@ -1,3 +1,5 @@
+// 提供签到、反馈、开放设置及参与统计接口。
+
 package com.activityassistant.controller;
 import com.activityassistant.service.ParticipationService;
 import com.fasterxml.jackson.databind.JsonNode;

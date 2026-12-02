@@ -1,3 +1,5 @@
+// 验证改密成功撤销所有会话及错误密码处理。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

@@ -1,3 +1,5 @@
+// 渲染活动进度条及已完成和总步骤数量。
+
 import type { ReactNode } from 'react';
 
 export default function ActivityProgress({ completed, total, children }: {

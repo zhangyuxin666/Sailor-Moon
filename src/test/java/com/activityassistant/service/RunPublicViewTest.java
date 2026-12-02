@@ -1,3 +1,5 @@
+// 验证运行信息的可见范围和对外响应。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.BackgroundJobMapper;

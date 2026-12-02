@@ -1,3 +1,5 @@
+// 管理开放设置、参与者快照、签到、反馈和到场统计。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.ParticipationMapper;
@@ -50,6 +52,7 @@ public class ParticipationService {
         String status=String.valueOf(activity.get("status"));if(!Set.of("ready","finished").contains(status))throw ApiException.badRequest("仅就绪或已结束活动可配置参与规则");
         boolean attendance=input.path("attendance_open").asBoolean(),feedback=input.path("feedback_open").asBoolean();if(attendance&&!"ready".equals(status))throw ApiException.badRequest("活动已结束，不能重新开放签到");
         var config=settings(id);gate.version(config,input.path("expected_version"));
+        // 活动就绪时保存当前成员快照，供后续核对参与资格和计算统计。
         if("ready".equals(status)&&(attendance||feedback))participation.snapshotRoster(LocalDateTime.now().toString(),id);
         participation.saveSettings(id,attendance,feedback,attendance||feedback);
         gate.audit(id,actor.id(),"participation.settings","activity",id,Map.of("attendance_open",attendance,"feedback_open",feedback));
@@ -60,6 +63,7 @@ public class ParticipationService {
         fields(input,Set.of("request_id","account_id"));var activity=gate.lock(id);
         String account=input.path("account_id").asText(actor.id());
         if(actor.isManager()&&!actor.id().equals(account))owner(id,actor);else{member(id,actor.id());if(!actor.id().equals(account))throw ApiException.forbidden("只能为本人签到");}
+        // 签到既要确认当前成员资格，也要核对活动保存的名单。
         member(id,account);if(!rostered(id,account))throw ApiException.forbidden("活动成员范围尚未确认，请联系创建者同步成员");
         String request=input.path("request_id").asText();var payload=Map.of("account_id",account);var old=replay(id,actor.id(),request,"check_in",payload);if(old!=null)return old;
         if(!"ready".equals(activity.get("status"))||!Boolean.TRUE.equals(settings(id).get("attendance_open")))throw ApiException.badRequest("当前未开放签到或活动已结束/取消");

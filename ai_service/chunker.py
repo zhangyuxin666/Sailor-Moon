@@ -1,3 +1,5 @@
+# 清理文本并按句子、长度与重叠窗口切分知识文档。
+
 import re
 
 def _normalize_text(content: str) -> str:

@@ -1,3 +1,5 @@
+// 统一把业务异常和参数错误转换成 HTTP 错误响应。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.support.ApiException;

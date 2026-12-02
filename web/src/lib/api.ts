@@ -90,6 +90,7 @@ export function useApi<T>(
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(async () => {
+    // 给每次加载分配序号，较旧的请求即使后返回也无法覆盖当前结果。
     const sequence = ++requestSequence.current;
     setLoading(true);
     setData(null);

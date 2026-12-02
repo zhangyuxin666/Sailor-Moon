@@ -1,3 +1,5 @@
+// 后台作业入队、领取、续约、完成与回收 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

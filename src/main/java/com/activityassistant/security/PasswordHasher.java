@@ -1,3 +1,5 @@
+// 用 PBKDF2 对密码加盐派生并校验。
+
 package com.activityassistant.security;
 
 import org.springframework.stereotype.Component;

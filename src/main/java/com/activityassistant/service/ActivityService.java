@@ -1,3 +1,5 @@
+// 串联活动创建、可见列表、公开表单、任务和运行等业务。
+
 package com.activityassistant.service;
 
 import com.activityassistant.entity.Activity;

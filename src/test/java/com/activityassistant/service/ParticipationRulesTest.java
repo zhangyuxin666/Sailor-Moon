@@ -1,3 +1,5 @@
+// 验证签到、反馈和开放设置的业务限制。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.ActivityGateMapper;

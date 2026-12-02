@@ -1,3 +1,5 @@
+// 复盘统计、快照、版本和生成记录 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

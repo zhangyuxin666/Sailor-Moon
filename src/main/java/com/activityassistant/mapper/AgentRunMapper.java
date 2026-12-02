@@ -1,3 +1,5 @@
+// 运行记录及执行状态的 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

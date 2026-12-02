@@ -1,3 +1,5 @@
+// 验证数据导出范围与生成结果。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.ExportMapper;

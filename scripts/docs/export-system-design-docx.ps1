@@ -1,3 +1,5 @@
+# 组织 Word 设计文档导出流程。
+
 param(
     [string]$MarkdownFile = "docs/SYSTEM_DESIGN.md",
     [string]$OutputFile = "docs/活动管家系统设计说明书.docx"

@@ -1,3 +1,5 @@
+# 读取 AI 服务端口、内网令牌和模型等环境配置。
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 

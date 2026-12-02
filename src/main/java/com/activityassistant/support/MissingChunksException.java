@@ -1,3 +1,5 @@
+// 标识合并上传时仍缺少的分片。
+
 package com.activityassistant.support;
 
 import java.util.List;

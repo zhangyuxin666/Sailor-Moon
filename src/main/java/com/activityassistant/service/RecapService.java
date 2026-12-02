@@ -1,3 +1,5 @@
+// 核验权限、调用 AI 生成复盘，并管理生成结果。
+
 package com.activityassistant.service;
 import com.activityassistant.integration.AiClient;
 import com.activityassistant.security.AccountPrincipal;

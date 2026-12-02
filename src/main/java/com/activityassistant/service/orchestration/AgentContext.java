@@ -1,3 +1,5 @@
+// 封装 Agent 编排执行所需的活动与运行上下文。
+
 package com.activityassistant.service.orchestration;
 
 /**

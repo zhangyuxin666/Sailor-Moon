@@ -1,3 +1,5 @@
+// 处理登录注册、会话签发校验和改密等账号认证逻辑。
+
 package com.activityassistant.service;
 
 import com.activityassistant.dto.ApiModels;

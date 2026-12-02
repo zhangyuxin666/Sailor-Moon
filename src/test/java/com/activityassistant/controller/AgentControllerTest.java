@@ -1,3 +1,5 @@
+// 验证 JSON 和 multipart 活动生成请求使用统一业务入口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.security.AccountPrincipal;

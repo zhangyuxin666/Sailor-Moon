@@ -1,3 +1,5 @@
+// 验证凭据、SQL 及内部响应等敏感内容从公开错误中移除。
+
 package com.activityassistant.support;
 
 import org.junit.jupiter.api.Test;

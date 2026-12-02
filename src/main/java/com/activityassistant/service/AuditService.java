@@ -1,3 +1,5 @@
+// 把操作者、组织、动作、资源和详情写入业务审计。
+
 package com.activityassistant.service;
 
 import com.activityassistant.entity.AuditEntry;

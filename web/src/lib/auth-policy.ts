@@ -1,3 +1,5 @@
+// 定义登录后跳转、角色访问及改密相关的前端规则。
+
 import type { Account } from '../types';
 
 /** Initial or reset passwords only grant access to the password change screen. */

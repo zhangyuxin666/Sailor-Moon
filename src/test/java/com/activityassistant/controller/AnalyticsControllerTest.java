@@ -1,3 +1,5 @@
+// 验证当前登录身份、时间与班级参数传给统计服务。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.security.AccountPrincipal;

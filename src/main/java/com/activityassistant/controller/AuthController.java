@@ -1,3 +1,5 @@
+// 处理密码登录、注册、初始化、改密、退出及账号相关 HTTP 接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.dto.ApiModels;

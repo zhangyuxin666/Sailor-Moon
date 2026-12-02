@@ -1,3 +1,5 @@
+# 离线运行跨服务端到端业务验收。
+
 "Offline PostgreSQL/API acceptance; only labelled local disposable test projects are allowed."
 import argparse,concurrent.futures,copy,csv,hashlib,http.cookiejar,io,json,re,subprocess,time,urllib.error,urllib.parse,urllib.request,uuid
 from pathlib import Path

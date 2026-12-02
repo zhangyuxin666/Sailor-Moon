@@ -1,3 +1,5 @@
+// 校验班级群聊访问权限，读取游标分页，并在事务中保存消息。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.ClassChatMapper;
@@ -31,6 +33,7 @@ public class ClassChatService {
         if ((after != null && after < 0) || (before != null && before <= 0) || (after != null && before != null)) {
             throw ApiException.badRequest("无效的消息位置");
         }
+        // after 用于增量同步。最新页与向前翻页由 SQL 按降序取数，再反转为阅读顺序。
         if (after != null) return chat.after(classId, after);
         var latest = before == null ? chat.latest(classId) : chat.before(classId, before);
         return latest.reversed();

@@ -1,3 +1,5 @@
+// 管理数据库后台任务入队、领取、推进、失败与恢复。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.BackgroundJobMapper;
@@ -45,6 +47,7 @@ public class BackgroundJobService {
         String now = LocalDateTime.now().toString();
         Map<String, Object> row = jobs.lockNext(now).orElse(null);
         if (row == null) return null;
+        // 每次领取生成独立令牌并推进租约版本，后续回写用它们核对任务归属。
         String token=UUID.randomUUID().toString();
         jobs.claim(now,now,token,instance,now,Math.max(2,leaseSeconds),Math.max(2,maxSeconds),row.get("id"));
         Map<String,Object> claimed=new LinkedHashMap<>(row);
@@ -70,6 +73,7 @@ public class BackgroundJobService {
     public String fail(Map<String,Object> job,Exception exception) {
         JobLease.verify();
         int attempts=((Number)job.get("attempts")).intValue();
+        // 服务端异常可在预算内退避重试，明确的业务请求错误直接结束任务。
         boolean retryable=!(exception instanceof ApiException e)||e.status().is5xxServerError();
         String status=retryable&&attempts<3?"queued":"failed";
         String now=LocalDateTime.now().toString(),error=PublicErrors.failure(exception);
@@ -80,6 +84,7 @@ public class BackgroundJobService {
     }
     @Transactional
     public void recover(Map<String,Object> candidate) {
+        // 加锁后再次确认租约过期，避免回收已被续约或处理完成的任务。
         Map<String,Object> job=jobs.lockExpired(candidate.get("id")).orElse(null);
         if(job==null)return;
         String status=((Number)job.get("attempts")).intValue()<3?"queued":"failed";

@@ -1,3 +1,5 @@
+# 注册 FastAPI 健康检查、规划、草案、嵌入和检索入口及内部令牌校验。
+
 import hmac
 
 import psycopg
@@ -49,6 +51,7 @@ def plan(body: PlanRequest):
             reference_context, sources, query_vector = rag.retrieve_reference(body.reference_document, body.raw_input)
         except Exception as exc:
             raise HTTPException(status_code=503, detail="参考文档检索暂时不可用") from exc
+        # 复用参考文档排序时算出的查询向量，再检索组织知识库。
         context, evidence = rag.retrieve(body.organization_id, body.raw_input, query_vector=query_vector)
         result = engine.plan(body.raw_input, body.available_assignees, context, reference_context).model_dump()
         if sources:
@@ -107,6 +110,7 @@ def chunk_embed(body: ChunkRequest) -> ChunkEmbedResponse:
     )
     vectors = rag.embeddings.create_many(chunks)
 
+    # 按原文顺序绑定片段与向量。返回数量不一致时，严格配对会直接报错。
     embedded_chunks = [
         EmbeddedChunk(
             chunk_index=index,

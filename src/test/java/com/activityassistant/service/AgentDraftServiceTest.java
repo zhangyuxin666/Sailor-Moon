@@ -1,3 +1,5 @@
+// 验证草案发布暂停、采用人工确认计划和负责人校验。
+
 package com.activityassistant.service;
 
 import com.activityassistant.integration.AiClient;

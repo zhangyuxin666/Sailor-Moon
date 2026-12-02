@@ -1,3 +1,5 @@
+// 验证复盘流程的数据范围和隐私约束。
+
 package com.activityassistant.service;
 import com.activityassistant.integration.AiClient;
 import com.activityassistant.security.AccountPrincipal;
