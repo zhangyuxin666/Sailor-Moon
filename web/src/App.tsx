@@ -13,11 +13,12 @@ import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Layout from './components/Layout';
 import { useAuth } from './lib/auth';
 import { RequireAuth, RequireManager } from './components/ProtectedRoute';
-import Login from './features/account/Login';
-import Portal from './features/dashboard/Portal';
-import PublicForm from './features/activity/PublicForm';
-import Privacy from './features/account/Privacy';
 
+// React 第一次显示对应路由时，才运行 import() 加载该页面的代码。
+const Login = lazy(() => import('./features/account/Login'));
+const Portal = lazy(() => import('./features/dashboard/Portal'));
+const PublicForm = lazy(() => import('./features/activity/PublicForm'));
+const Privacy = lazy(() => import('./features/account/Privacy'));
 const Agent = lazy(() => import('./features/activity/Agent'));
 const Assignments = lazy(() => import('./features/classroom/Assignments'));
 const ParticipantTasks = lazy(() => import('./features/classroom/ParticipantTasks'));

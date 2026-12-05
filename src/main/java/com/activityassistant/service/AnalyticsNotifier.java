@@ -107,6 +107,7 @@ public class AnalyticsNotifier {
             handleMessage(notification.getParameter());
             return;
         }
+        // V19 在消息提交后通知各节点，这里把班级编号交给本机的群聊连接。
         if (CLASS_CHAT_CHANNEL.equals(notification.getName())) {
             events.publishEvent(new ClassChatService.MessagesChanged(notification.getParameter()));
             return;

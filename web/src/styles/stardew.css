@@ -251,6 +251,7 @@ input::file-selector-button { border: 2px solid #af7a42; color: #6d4328; backgro
 .valley-workspace-bar > span { display: flex; align-items: center; gap: 10px; color: #627a35; }
 .valley-workspace-bar img { width: 28px; height: 28px; image-rendering: pixelated; }
 .valley-workspace-bar time { color: #8d5e2d; white-space: nowrap; }
+/* 侧栏装饰使用这张背景图，大屏响应的 Link 会提示浏览器提前请求它。 */
 .valley-sidebar-farm { height: 60px; margin: auto -16px 8px; background: url('/assets/stardew/divider.png') center bottom / auto 70px repeat-x; image-rendering: pixelated; }
 .valley-sidebar-farm + .ws-user { margin-top: 0; }
 

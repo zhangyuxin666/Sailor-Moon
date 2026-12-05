@@ -12,6 +12,7 @@ import java.util.Map;
 
 @Mapper
 public interface ClassChatMapper {
+    // 班级成员或拥有该班所属组织管理权限的账号可以进入群聊。
     String CAN_ENTER = """
             (EXISTS (SELECT 1 FROM class_members cm WHERE cm.class_id = c.id AND cm.account_id = #{accountId})
              OR (#{manager} AND EXISTS (SELECT 1 FROM class_organizations co
@@ -29,9 +30,11 @@ public interface ClassChatMapper {
     @Select("SELECT EXISTS (SELECT 1 FROM classes c WHERE c.id = #{classId} AND " + CAN_ENTER + ")")
     boolean canEnter(@Param("classId") String classId, @Param("accountId") String accountId, @Param("manager") boolean manager);
 
+    // 收到更新提醒时，只查当前班里序号大于浏览器已看到的消息。
     @Select(MESSAGES + " AND m.sequence > #{after} ORDER BY m.sequence LIMIT 100")
     List<Map<String, Object>> after(@Param("classId") String classId, @Param("after") long after);
 
+    // 打开或刷新群聊时，按消息序号查最新的 30 条。
     @Select(MESSAGES + " ORDER BY m.sequence DESC LIMIT 30")
     List<Map<String, Object>> latest(@Param("classId") String classId);
 
@@ -48,6 +51,8 @@ public interface ClassChatMapper {
     @Select("SELECT COALESCE(MAX(sequence), 0) + 1 FROM class_chat_messages WHERE class_id = #{classId}")
     long nextSequence(@Param("classId") String classId);
 
+    // 群聊消息表由 Flyway 的 V18 迁移创建。
+    // MyBatis 将 @Param 对应的值绑定到 SQL，再将消息写入 PostgreSQL。
     @Insert("""
             INSERT INTO class_chat_messages (class_id, sequence, sender_id, client_message_id, body, created_at)
             VALUES (#{classId}, #{sequence}, #{senderId}, #{clientId}, #{body}, #{createdAt})

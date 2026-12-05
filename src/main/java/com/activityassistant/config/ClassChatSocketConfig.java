@@ -51,6 +51,7 @@ public class ClassChatSocketConfig implements WebSocketConfigurer {
                     response.setStatusCode(HttpStatus.BAD_REQUEST);
                     return false;
                 }
+                // 建立实时连接前，先确认当前账号有权限进入这个班的群聊。
                 if (!(request.getPrincipal() instanceof Authentication auth)
                         || !(auth.getPrincipal() instanceof AccountPrincipal account)
                         || !(auth.getCredentials() instanceof String token)

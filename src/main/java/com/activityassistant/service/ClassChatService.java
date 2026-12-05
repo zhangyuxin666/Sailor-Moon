@@ -39,6 +39,7 @@ public class ClassChatService {
         return latest.reversed();
     }
 
+    // 锁班级、查重、生成序号和保存消息在同一个事务中提交。
     @Transactional
     public Map<String, Object> send(String classId, AccountPrincipal account, String clientId, String body) {
         requireAccess(classId, account);

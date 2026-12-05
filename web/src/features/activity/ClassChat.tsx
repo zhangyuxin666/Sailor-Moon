@@ -20,6 +20,7 @@ const timeFormat = new Intl.DateTimeFormat('zh-CN', {
 });
 
 export default function ClassChat() {
+  // 后端根据名册和管理权限返回当前账号可进入的班级群聊。
   const { data, loading, error, reload } = useApi(() => api<{ rooms: Room[] }>('/api/chat/rooms'));
   const [selectedRoom, setSelectedRoom] = useState('');
   const rooms = data?.rooms ?? [];
@@ -49,6 +50,7 @@ export default function ClassChat() {
 
 function Conversation({ roomId }: { roomId: string }) {
   const { account } = useAuth();
+  // 每个班一个群聊，前端的 roomId 就是后端的 classId。
   const endpoint = `/api/chat/rooms/${encodeURIComponent(roomId)}/messages`;
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -85,6 +87,7 @@ function Conversation({ roomId }: { roomId: string }) {
           const { messages: batch } = await api<{ messages: Message[] }>(url, { signal });
           if (signal.aborted) return;
           cursor = batch[batch.length - 1]?.sequence ?? cursor ?? 0;
+          // 把这次查回来的消息接在已有聊天记录后面。
           if (batch.length) setMessages((previous) => [...previous, ...batch]);
           setHistoryError('');
           setLoading(false);
@@ -178,6 +181,7 @@ function Conversation({ roomId }: { roomId: string }) {
     setSending(true);
     setSendError('');
     try {
+      // POST 发送正文，等后端确认后再清空输入框并刷新记录。
       await api(endpoint, { method: 'POST', body: JSON.stringify({ body, client_message_id: id }) });
       retry.current = null;
       setDraft('');
@@ -213,11 +217,18 @@ function Conversation({ roomId }: { roomId: string }) {
           ))}
         </ul>
       </div>
+
       <form className="ws-form class-chat-compose" onSubmit={send}>
         <label>
           消息
           <textarea rows={2} maxLength={1000} value={draft} disabled={sending}
-            onChange={(event) => setDraft(event.target.value)} />
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+              event.preventDefault();
+              // 回车和点击发送都提交表单，交给同一个 send 函数。
+              event.currentTarget.form?.requestSubmit();
+            }} />
         </label>
         <button type="submit" className="ws-button" disabled={sending || !draft.trim()}>
           {sending ? '发送中…' : '发送'}

@@ -19,7 +19,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <App />
+          {/* 页面代码还在加载时，先显示这条提示。 */}
+          <React.Suspense fallback={<p role="status">正在加载页面…</p>}>
+            <App />
+          </React.Suspense>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

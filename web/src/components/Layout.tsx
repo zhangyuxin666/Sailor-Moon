@@ -72,6 +72,7 @@ export default function Layout() {
           ))}
         </nav>
 
+        {/* 侧栏装饰图的地址写在 stardew.css 的同名样式里。 */}
         <div className="valley-sidebar-farm" aria-hidden="true" />
         {/* 底部用户信息 */}
         <div className="ws-user">
