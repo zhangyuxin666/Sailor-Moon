@@ -1,4 +1,11 @@
-// 处理登录注册、会话签发校验和改密等账号认证逻辑。
+/**
+ * 【项目源码注解】
+ *
+ * 代码层：业务服务层
+ * 主要职责：实现权限、业务规则、事务和跨模块流程编排。
+ * 本文件重点：AuthService
+ * 阅读提示：从 public 方法开始，再追踪 mapper 和外部服务。
+ */
 
 package com.activityassistant.service;
 
@@ -27,15 +34,19 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class AuthService {
+    // 浏览器 Cookie 的名称；数据库只保存随机会话令牌的摘要，不保存可直接使用的原令牌。
     public static final String SESSION_COOKIE = "activity_session";
 
+    // 认证流程依赖：账号数据、密码处理、会话配置、审计记录和安全随机数。
     private final AuthMapper accounts;
     private final PasswordHasher passwords;
     private final AppProperties properties;
     private final AuditService audits;
+    private LoginLogService loginLogs;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, List<Long>> loginAttempts = new ConcurrentHashMap<>();
 
+    // Spring 构造器注入：由容器提供这些服务，AuthController 不需要自己创建它们。
     public AuthService(AuthMapper accounts, PasswordHasher passwords, AppProperties properties, AuditService audits) {
         this.accounts = accounts;
         this.passwords = passwords;
@@ -43,15 +54,23 @@ public class AuthService {
         this.audits = audits;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void loginLogs(LoginLogService service) {
+        loginLogs = service;
+    }
+
+    // 判断系统是否已经存在账号，用于区分首次初始化页面和正常登录页面。
     public boolean initialized() {
         return accounts.findAnyAccount().isPresent();
     }
 
+    // Cookie 令牌先计算 SHA-256，再查询仍未过期的数据库会话，最后转换为当前账号主体。
     public Optional<AccountPrincipal> findByRawToken(String token) {
         if (token == null || token.isBlank()) return Optional.empty();
         return accounts.findSession(sha256(token), LocalDateTime.now().toString()).map(this::principal);
     }
 
+    // 首次初始化：创建第一位管理者、组织、安全设置和隐私同意记录，并立即登录。
     @Transactional
     public LoginResult bootstrap(ApiModels.BootstrapRequest body) {
         if (!body.acceptPrivacy()) throw ApiException.badRequest("必须阅读并同意隐私政策与用户协议");
@@ -70,6 +89,7 @@ public class AuthService {
         return new LoginResult(principal, token);
     }
 
+    // 普通注册：检查角色、用户名和隐私协议，再创建账号及对应组织关系。
     @Transactional
     public LoginResult register(ApiModels.RegisterRequest body) {
         if (!body.acceptPrivacy()) throw ApiException.badRequest("必须阅读并同意隐私政策与用户协议");
@@ -98,24 +118,49 @@ public class AuthService {
         return new LoginResult(account, createSession(accountId));
     }
 
+    // 用户名密码登录：先限流，再查询账号、验证密码摘要并创建新会话。
     @Transactional
     public LoginResult login(ApiModels.LoginRequest body, String remoteAddress) {
+        return login(body, remoteAddress, "");
+    }
+
+    @Transactional
+    public LoginResult login(ApiModels.LoginRequest body, String remoteAddress, String userAgent) {
+        // 1. 统计同一来源和用户名最近 5 分钟的失败次数。
         String key = remoteAddress + ":" + body.username();
         long cutoff = System.currentTimeMillis() - 300_000;
         List<Long> recent = new ArrayList<>(loginAttempts.getOrDefault(key, List.of()));
         recent.removeIf(stamp -> stamp < cutoff);
-        if (recent.size() >= 5) throw new ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS, "登录失败次数过多，请 5 分钟后再试");
+        if (recent.size() >= 5) {
+            if (loginLogs != null) loginLogs.failure(null, null, body.username(), remoteAddress, userAgent, "RATE_LIMITED");
+            throw new ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS, "登录失败次数过多，请 5 分钟后再试");
+        }
+
+        // 2. 查询状态正常的账号；账号不存在和密码错误都返回同一个模糊提示。
         Map<String, Object> row = accounts.findLoginAccount(body.username()).orElse(null);
         if (row == null || !passwords.verify(body.password(), String.valueOf(row.get("password_hash")))) {
             recent.add(System.currentTimeMillis());
             loginAttempts.put(key, recent);
+            if (loginLogs != null) {
+                String accountId = row == null ? null : String.valueOf(row.get("id"));
+                String organizationId = accountId == null ? null : organizationOf(accountId);
+                loginLogs.failure(accountId, organizationId, body.username(), remoteAddress, userAgent,
+                        "INVALID_CREDENTIALS");
+            }
             throw new ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED, "用户名或密码错误");
         }
+
+        // 3. 成功后清除失败记录，创建会话并把不含密码摘要的账号主体返回 Controller。
         loginAttempts.remove(key);
         AccountPrincipal principal = principal(row);
+        if (loginLogs != null) {
+            loginLogs.success(principal.id(), organizationOf(principal.id()), principal.username(),
+                    remoteAddress, userAgent);
+        }
         return new LoginResult(principal, createSession(principal.id()));
     }
 
+    // 创建账号的统一入口：生成账号编号、处理密码摘要并写入用户表。
     public String createAccount(String username, String displayName, String password, String role, String studentNo) {
         String id = Ids.accountId();
         accounts.createAccount(id, username.trim(), displayName.trim(),
@@ -123,6 +168,7 @@ public class AuthService {
         return id;
     }
 
+    // 创建会话：生成 32 字节安全随机令牌，数据库保存摘要、账号和过期时间。
     public String createSession(String accountId) {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
@@ -132,10 +178,12 @@ public class AuthService {
         return token;
     }
 
+    // 注销：根据浏览器原令牌计算摘要，并删除数据库中的对应会话。
     public void logout(String rawToken) {
         if (rawToken != null && !rawToken.isBlank()) accounts.deleteSession(sha256(rawToken));
     }
 
+    // 修改密码：验证旧密码、禁止新旧密码相同，然后撤销其他登录会话。
     @Transactional
     public void changePassword(AccountPrincipal account, String currentPassword, String newPassword) {
         String encoded = accounts.lockPassword(account.id()).orElseThrow();
@@ -145,6 +193,7 @@ public class AuthService {
         audits.write("account.password_change", account.id(), organizationOf(account.id()), "account", account.id(), null);
     }
 
+    // 写入新密码摘要并设置强制改密标记；重置密码后旧会话全部失效。
     @Transactional
     public void setPassword(String accountId, String password, boolean forceChange) {
         String now = LocalDateTime.now().toString();
@@ -155,6 +204,7 @@ public class AuthService {
         accounts.deleteAccountSessions(accountId);
     }
 
+    // 把数据库行转换成接口可安全使用的账号主体，密码摘要不会被带出服务层。
     public AccountPrincipal principal(Map<String, Object> row) {
         return new AccountPrincipal(String.valueOf(row.get("id")), String.valueOf(row.get("username")),
                 String.valueOf(row.get("display_name")), row.get("student_no") == null ? null : String.valueOf(row.get("student_no")),
@@ -162,11 +212,13 @@ public class AuthService {
                 ((Number) row.getOrDefault("force_password_change", 0)).intValue());
     }
 
+    // 查询账号所属组织；各种审计记录用它标记操作发生在哪个组织。
     public String organizationOf(String accountId) {
         return accounts.findOrganization(accountId)
                 .map(row -> String.valueOf(row.get("organization_id"))).orElse(null);
     }
 
+    // 会话令牌入库前统一计算 SHA-256 摘要，避免数据库泄露后直接获得登录凭证。
     static String sha256(String value) {
         try {
             return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));

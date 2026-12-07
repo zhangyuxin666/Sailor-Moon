@@ -89,7 +89,8 @@
         "INTERNAL_HTTP_TIMEOUT": "5s",
         "TZ": "Asia/Shanghai",
         "APP_INSTANCE_NAME": "api"
-        ,"RABBITMQ_ENABLED": "false"
+        ,"RABBITMQ_ENABLED": "false",
+        "SEARCH_ENABLED": "false"
       },
       "volumes": [
         "uploads:/app/data/uploads"
@@ -137,7 +138,8 @@
         "INTERNAL_HTTP_TIMEOUT": "5s",
         "TZ": "Asia/Shanghai",
         "APP_INSTANCE_NAME": "app1"
-        ,"RABBITMQ_ENABLED": "false"
+        ,"RABBITMQ_ENABLED": "false",
+        "SEARCH_ENABLED": "false"
       },
       "volumes": [
         "uploads:/app/data/uploads"
@@ -182,7 +184,8 @@
         "INTERNAL_HTTP_TIMEOUT": "5s",
         "TZ": "Asia/Shanghai",
         "APP_INSTANCE_NAME": "app2"
-        ,"RABBITMQ_ENABLED": "false"
+        ,"RABBITMQ_ENABLED": "false",
+        "SEARCH_ENABLED": "false"
       },
       "volumes": [
         "uploads:/app/data/uploads"

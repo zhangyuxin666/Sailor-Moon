@@ -1,9 +1,9 @@
-// 验证 JSON 和 multipart 活动生成请求使用统一业务入口。
-
 package com.activityassistant.controller;
 
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.service.AgentDraftService;
+import com.activityassistant.service.AuthService;
+import com.activityassistant.service.LogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ class AgentControllerTest {
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new AgentController(drafts))
             .setMessageConverters(new MappingJackson2HttpMessageConverter(
                     new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)))
-            .setControllerAdvice(new ApiExceptionHandler()).build();
+            .setControllerAdvice(new ApiExceptionHandler(mock(LogService.class), mock(AuthService.class))).build();
     private final AccountPrincipal account = new AccountPrincipal("a1", "manager", "Manager", null,
             "manager", "active", "", 0);
     private final UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(account, null);
