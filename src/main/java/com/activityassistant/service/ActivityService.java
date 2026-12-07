@@ -1,4 +1,11 @@
-// 串联活动创建、可见列表、公开表单、任务和运行等业务。
+/**
+ * 【项目源码注解】
+ *
+ * 代码层：业务服务层
+ * 主要职责：实现权限、业务规则、事务和跨模块流程编排。
+ * 本文件重点：ActivityService
+ * 阅读提示：从 public 方法开始，再追踪 mapper 和外部服务。
+ */
 
 package com.activityassistant.service;
 
@@ -38,6 +45,7 @@ public class ActivityService {
     private final RegistrationService registrations;
     private final TaskManagementService taskManagement;
     private final ActivityGate gate;
+    private SearchDualWriter searchDualWriter;
 
     public ActivityService(ReplicaReads replicaReads, ActivityMapper activities, BackgroundJobService jobs, AgentRunService agentRuns, ClassroomService classroom, QqService qq,
                            ObjectMapper mapper, ActivityOrchestrator orchestrator, ExecutionJournal journal,
@@ -55,6 +63,11 @@ public class ActivityService {
         this.registrations = registrations;
         this.taskManagement = taskManagement;
         this.gate = gate;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    public void searchDualWriter(SearchDualWriter service) {
+        searchDualWriter = service;
     }
 
     @Transactional
@@ -107,6 +120,7 @@ public class ActivityService {
         agentRuns.create(String.valueOf(job.get("id")), "activity", id, organizationId, account.id());
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("activity_id", id); result.put("run_id", job.get("id")); result.put("status", job.get("status")); result.put("qq_group_attached", group != null);
+        if (searchDualWriter != null) searchDualWriter.activityAfterCommit(id);
         return result;
     }
 

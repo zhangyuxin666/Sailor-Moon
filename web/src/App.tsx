@@ -34,6 +34,8 @@ const Participation = lazy(() => import('./features/activity/Participation'));
 const Templates = lazy(() => import('./features/knowledge/Templates'));
 const Analytics = lazy(() => import('./features/dashboard/Analytics'));
 const ClassChat = lazy(() => import('./features/activity/ClassChat'));
+const GlobalSearch = lazy(() => import('./features/search/GlobalSearch'));
+const Logs = lazy(() => import('./features/dashboard/Logs'));
 
 function Overview() {
   const { account } = useAuth();
@@ -71,6 +73,8 @@ export default function App() {
       <Route element={<RequireManager><Layout /></RequireManager>}>
         <Route path="/agent" element={<Agent />} />
         <Route path="/knowledge" element={<Knowledge />} />
+        <Route path="/search" element={<GlobalSearch />} />
+        <Route path="/logs" element={<Logs />} />
         <Route path="/templates" element={<Templates />} />
         <Route path="/members" element={<Members />} />
         <Route path="/activity" element={<ActivityList />} />

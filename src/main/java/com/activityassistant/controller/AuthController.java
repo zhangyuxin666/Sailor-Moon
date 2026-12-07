@@ -1,4 +1,11 @@
-// 处理密码登录、注册、初始化、改密、退出及账号相关 HTTP 接口。
+/**
+ * 【项目源码注解】
+ *
+ * 代码层：HTTP 接口层
+ * 主要职责：接收浏览器请求、校验输入、调用业务服务并组织 HTTP 响应。
+ * 本文件重点：AuthController
+ * 阅读提示：业务规则通常不在这里，应继续查看 service。
+ */
 
 package com.activityassistant.controller;
 
@@ -34,6 +41,7 @@ import java.util.Map;
 
 @RestController
 public class AuthController {
+    // 依赖注入：认证业务、账号管理、运行参数和 JSON 序列化工具都由 Spring 提供。
     private final AuthService auth;
     private final AccountAdministrationService accounts;
     private final AppProperties properties;
@@ -47,6 +55,7 @@ public class AuthController {
         this.objectMapper = objectMapper;
     }
 
+    // 登录状态：前端用它判断系统是否初始化、当前是否已经登录以及登录账号信息。
     @GetMapping("/auth/status")
     Map<String, Object> status(Authentication authentication) {
         AccountPrincipal account = optional(authentication);
@@ -62,29 +71,34 @@ public class AuthController {
         return result;
     }
 
+    // 首次启动：创建第一个管理者、组织和管理者密码，成功后直接建立登录会话。
     @PostMapping("/auth/bootstrap")
     ResponseEntity<Map<String, Object>> bootstrap(@Valid @RequestBody ApiModels.BootstrapRequest body) {
         AuthService.LoginResult result = auth.bootstrap(body);
         return withCookie(result);
     }
 
+    // 用户名密码登录：请求体由 @RequestBody 转换，AuthService 负责检查账号和密码。
     @PostMapping("/auth/login")
     ResponseEntity<Map<String, Object>> login(@Valid @RequestBody ApiModels.LoginRequest body,
                                                HttpServletRequest request) {
-        return withCookie(auth.login(body, request.getRemoteAddr()));
+        return withCookie(auth.login(body, request.getRemoteAddr(), request.getHeader("User-Agent")));
     }
 
+    // 普通账号注册：创建账号后同样写入登录 Cookie，并按账号真实角色进入系统。
     @PostMapping("/auth/register")
     ResponseEntity<Map<String, Object>> register(@Valid @RequestBody ApiModels.RegisterRequest body) {
         return withCookie(auth.register(body));
     }
 
+    // 退出登录：删除数据库中的当前会话，并让浏览器中的 Cookie 立即过期。
     @PostMapping("/auth/logout")
     ResponseEntity<Map<String, String>> logout(HttpServletRequest request) {
         auth.logout(rawToken(request));
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, expiredCookie().toString()).body(Map.of("status", "ok"));
     }
 
+    // 修改密码：必须验证旧密码；修改成功后要求所有设备重新登录。
     @PostMapping("/auth/change-password")
     ResponseEntity<Map<String, Object>> changePassword(Authentication authentication,
                                                         @Valid @RequestBody ApiModels.PasswordChangeRequest body) {
@@ -93,12 +107,14 @@ public class AuthController {
                 .body(Map.of("status", "ok", "reauthenticate", true));
     }
 
+    // 管理者重置指定账号的密码；具体组织权限由 AccountAdministrationService 检查。
     @PostMapping("/accounts/{accountId}/reset-password")
     Map<String, Object> resetPassword(Authentication authentication, @PathVariable String accountId,
                                       @Valid @RequestBody ApiModels.PasswordResetRequest body) {
         return accounts.resetPassword(required(authentication), accountId, body.newPassword());
     }
 
+    // 隐私协议：只有明确勾选同意后才记录账号同意时间和请求来源。
     @PostMapping("/privacy/consent")
     Map<String, String> privacy(Authentication authentication, HttpServletRequest request,
                                 @RequestBody ApiModels.PrivacyConsentRequest body) {
@@ -106,12 +122,14 @@ public class AuthController {
         return accounts.acceptPrivacy(required(authentication), request.getRemoteAddr());
     }
 
+    // 账号审计：返回登录、改密等敏感操作记录，仅授权账号可以查看。
     @GetMapping("/audit-logs")
     Map<String, Object> auditLogs(Authentication authentication,
                                   @RequestParam(defaultValue = "100") int limit) {
         return accounts.auditLogs(required(authentication), limit);
     }
 
+    // 个人数据导出：把当前账号相关数据作为 JSON 附件下载。
     @GetMapping("/account/export")
     ResponseEntity<byte[]> export(Authentication authentication) throws JsonProcessingException {
         Map<String, Object> payload = accounts.export(required(authentication));
@@ -120,6 +138,7 @@ public class AuthController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"my-data.json\"").body(data);
     }
 
+    // 删除账号：服务层检查当前账号是否有资格删除，并清理相关会话。
     @DeleteMapping("/account")
     ResponseEntity<Map<String, String>> deleteAccount(Authentication authentication) {
         Map<String, String> result = accounts.deleteAccount(required(authentication));

@@ -49,9 +49,18 @@ Java、前端、AI 和网关测试分别位于 `src/test/`、`web/tests/`、`tes
 - **FastAPI**：仅提供带内部令牌的 AI、Agent 推理和 RAG 接口，不承载浏览器业务 API，也不产生业务副作用。
 - **Node.js QQ Gateway**：单个可选的 QQ WebSocket 网关，可供单机或双 Tomcat 共用，持久日志跨重启保留。
 - **PostgreSQL + pgvector**：唯一数据库。Flyway 创建业务表和 `rag_documents` 向量表。
+- **Elasticsearch 8.15**：全文检索、联想、纠错高亮、语义 kNN 和千万级深分页演示。
 - **React 前端**：Vite + React + TypeScript 单页应用，源码位于 `web/`，构建产物 `web/dist` 由 Spring Boot 打包托管（同源，原接口路径不变）。
 
 服务间调用使用 `AI_INTERNAL_TOKEN` 和 `QQ_GATEWAY_TOKEN`。模型未配置时，AI 服务使用确定性的离线规则；未配置嵌入模型时，RAG 使用本地哈希向量作为开发降级方案。
+
+## 搜索与日志
+
+管理者侧边栏提供“全局搜索”和“日志中心”：支持全文、联想、纠错高亮、语义 kNN、
+千万级 `search_after` 深分页，以及操作、错误、登录、业务审计和用户行为日志。
+
+- 搜索设计与演示：[Elasticsearch 搜索说明](docs/ELASTICSEARCH.md)
+- 异常与日志设计：[日志与行为分析](docs/LOGGING.md)
 
 ## 快速启动
 

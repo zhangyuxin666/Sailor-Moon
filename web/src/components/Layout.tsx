@@ -15,6 +15,8 @@ const chatItem = { to: '/chat', label: '班级群聊', icon: '◉' };
 const managerNav = [
   { to: '/analytics', label: '总览', icon: '◈' },
   { to: '/activity', label: '任务管理', icon: '▣' },
+  { to: '/search', label: '全局搜索', icon: '⌕' },
+  { to: '/logs', label: '日志中心', icon: '≣' },
   { to: '/members', label: '班级管理', icon: '◉' },
   chatItem,
   settingsItem,

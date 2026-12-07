@@ -46,7 +46,7 @@ public class PageController {
 
     @GetMapping({"/login", "/portal", "/agent", "/assignments", "/members",
             "/activity-tasks", "/my-notifications", "/favorites",
-            "/settings", "/chat", "/activity", "/participation", "/templates", "/knowledge", "/privacy"})
+            "/settings", "/chat", "/activity", "/knowledge", "/search", "/logs", "/participation", "/templates", "/privacy"})
     ResponseEntity<ClassPathResource> spaPage() {
         return indexHtml();
     }

@@ -3,9 +3,11 @@
 package com.activityassistant.config;
 
 import com.activityassistant.security.OriginValidationFilter;
+import com.activityassistant.security.RequestLogFilter;
 import com.activityassistant.security.SessionAuthenticationFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -20,9 +22,17 @@ import java.util.Map;
 @Configuration
 public class SecurityConfig {
     @Bean
+    FilterRegistrationBean<RequestLogFilter> requestLogFilterRegistration(RequestLogFilter filter) {
+        FilterRegistrationBean<RequestLogFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
                                             SessionAuthenticationFilter sessionFilter,
                                             OriginValidationFilter originFilter,
+                                            RequestLogFilter requestLogFilter,
                                             ObjectMapper objectMapper) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -34,7 +44,7 @@ public class SecurityConfig {
                         .hasRole("PARTICIPANT")
                         .requestMatchers("/", "/login", "/portal", "/agent", "/assignments", "/members",
                                 "/activity-tasks", "/my-notifications", "/favorites",
-                                "/settings", "/chat", "/knowledge", "/participation", "/templates", "/analytics",
+                                "/settings", "/chat", "/knowledge", "/search", "/logs", "/participation", "/templates", "/analytics",
                                 "/activity", "/activity/**", "/privacy", "/static/**", "/assets/**", "/favicon.*",
                                 "/health", "/health/ready", "/cluster/node", "/actuator/health/**", "/auth/status",
                                 "/auth/bootstrap", "/auth/login", "/auth/register", "/public/forms/**", "/forms/**",
@@ -53,7 +63,8 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'")))
                 .addFilterBefore(originFilter, AnonymousAuthenticationFilter.class)
-                .addFilterBefore(sessionFilter, AnonymousAuthenticationFilter.class);
+                .addFilterBefore(sessionFilter, AnonymousAuthenticationFilter.class)
+                .addFilterAfter(requestLogFilter, SessionAuthenticationFilter.class);
         return http.build();
     }
 }

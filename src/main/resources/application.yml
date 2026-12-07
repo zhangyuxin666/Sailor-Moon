@@ -89,6 +89,16 @@ app:
   timezone: ${TIMEZONE:Asia/Shanghai}
   ai-base-url: ${AI_SERVICE_URL:http://127.0.0.1:8002}
   ai-internal-token: ${AI_INTERNAL_TOKEN:change-this-local-ai-token}
+  search:
+    enabled: ${SEARCH_ENABLED:true}
+    elasticsearch-url: ${ELASTICSEARCH_URL:http://127.0.0.1:9200}
+    index-name: ${SEARCH_INDEX_NAME:activity-search-v1}
+    deep-index-name: ${SEARCH_DEEP_INDEX_NAME:activity-search-deep-v1}
+    # dual-write: immediate application write plus outbox repair; canal: outbox-only CDC relay.
+    sync-mode: ${SEARCH_SYNC_MODE:dual-write}
+    sync-batch-size: ${SEARCH_SYNC_BATCH_SIZE:100}
+    sync-poll-millis: ${SEARCH_SYNC_POLL_MILLIS:2000}
+    request-timeout: ${SEARCH_REQUEST_TIMEOUT:15s}
   qq-gateway-base-url: ${QQ_GATEWAY_URL:http://127.0.0.1:3000}
   qq-gateway-token: ${QQ_GATEWAY_TOKEN:change-this-local-token}
   qq-bot-app-id: ${QQ_BOT_APP_ID:}

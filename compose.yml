@@ -30,6 +30,20 @@ services:
       timeout: 5s
       retries: 20
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.5
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports: ["127.0.0.1:${ELASTICSEARCH_PORT:-9200}:9200"]
+    volumes: ["elasticsearch_data:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
   ai:
     build:
       context: .
@@ -69,6 +83,11 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-activity}
       AI_SERVICE_URL: http://ai:8000
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-change-this-local-ai-token}
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      SEARCH_ENABLED: ${SEARCH_ENABLED:-true}
+      SEARCH_SYNC_MODE: ${SEARCH_SYNC_MODE:-dual-write}
+      SEARCH_INDEX_NAME: ${SEARCH_INDEX_NAME:-activity-search-v1}
+      SEARCH_DEEP_INDEX_NAME: ${SEARCH_DEEP_INDEX_NAME:-activity-search-deep-v1}
       QQ_GATEWAY_URL: http://qq-gateway:3000
       QQ_GATEWAY_TOKEN: ${QQ_GATEWAY_TOKEN:-change-this-local-token}
       PUBLIC_BASE_URL: http://127.0.0.1:${APP_PORT:-8080}
@@ -78,6 +97,7 @@ services:
       postgres: {condition: service_healthy}
       ai: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
+      elasticsearch: {condition: service_healthy}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health/ready >/dev/null || exit 1"]
       interval: 10s
@@ -110,3 +130,4 @@ volumes:
   qq_delivery_data:
   postgres_data:
   rabbitmq_data:
+  elasticsearch_data:
