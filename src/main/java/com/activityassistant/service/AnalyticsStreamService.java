@@ -1,3 +1,5 @@
+// 管理大屏 SSE 订阅、初始快照、合并刷新和心跳。
+
 package com.activityassistant.service;
 
 import com.activityassistant.security.AccountPrincipal;
@@ -67,6 +69,7 @@ public class AnalyticsStreamService {
 
     /** 数据库变更后调用：立即重算并推给所有连接。 */
     public void requestBroadcast() {
+        // 将短时间内的变更合并成一次快照推送，避免连续写入触发多次统计查询。
         if (!broadcastPending.compareAndSet(false, true)) return;
         broadcastExecutor.schedule(() -> {
             broadcastPending.set(false);

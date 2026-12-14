@@ -1,3 +1,5 @@
+# 生成或降级计算嵌入，按组织和模型配置检索相关分片。
+
 import hashlib
 import math
 import re
@@ -6,10 +8,13 @@ import httpx
 import psycopg
 from psycopg.rows import dict_row
 
+from .chunker import split_document
 from .config import settings
+from .models import ReferenceDocument
 
 
 class Embeddings:
+    # 用配置标识向量空间，方便检索时匹配以相同模型和维度建立的索引。
     def profile(self) -> str:
         if settings.embedding_base_url and settings.embedding_api_key:
             value=settings.embedding_base_url.rstrip('/')+"|"+settings.embedding_model+"|"+str(settings.embedding_dimensions)
@@ -50,6 +55,7 @@ class Embeddings:
             )
             response.raise_for_status()
 
+            # 向量接口可以乱序返回，按输入序号恢复顺序再与分片配对。
             data = sorted(
                 response.json()["data"],
                 key=lambda item: item.get("index", 0),
@@ -92,8 +98,10 @@ class RagStore:
     def _vector(values: list[float]) -> str:
         return "[" + ",".join(f"{value:.9f}" for value in values) + "]"
 
-    def search(self, organization_id: str | None, query: str, top_k: int = 5) -> list[dict]:
-        embedding = self._vector(self.embeddings.create(query))
+    def search(self, organization_id: str | None, query: str, top_k: int = 5,
+               *, query_vector: list[float] | None = None) -> list[dict]:
+        # 按组织范围检索同配置的当前版本分片，并兼容仍只有整篇向量的旧资料。
+        embedding = self._vector(self.embeddings.create(query) if query_vector is None else query_vector)
         with self._connect() as connection, connection.cursor() as cursor:
             if organization_id:
                 cursor.execute(
@@ -132,15 +140,42 @@ class RagStore:
                 )
             return list(cursor.fetchall())
 
-    def retrieve(self, organization_id: str, query: str) -> tuple[str,dict]:
+    def retrieve(self, organization_id: str, query: str, *, query_vector: list[float] | None = None) -> tuple[str,dict]:
         profile=self.embeddings.profile()
         try:
-            results=[item for item in self.search(organization_id or None,query,4) if float(item.get("score") or 0)>0.05]
+            matches = (self.search(organization_id or None, query, 4) if query_vector is None
+                       else self.search(organization_id or None, query, 4, query_vector=query_vector))
+            results = [item for item in matches if float(item.get("score") or 0) > 0.05]
         except Exception:
             return "",{"retrieval_status":"unavailable","sources":[],"embedding_profile":profile}
         sources=[{"id":item["id"],"source":item["source"],"version":item["version"],"chunk_index":item.get("chunk_index",-1),"excerpt":item["content"][:240],"score":float(item.get("score") or 0)} for item in results]
         context="\n\n".join(f"[资料 {item['id']} v{item['version']}：{item['source']}]\n{item['content'][:1800]}" for item in results)
         return context,{"retrieval_status":"used" if sources else "empty","sources":sources,"embedding_profile":profile}
+
+    def retrieve_reference(self, document: ReferenceDocument, query: str) -> tuple[str, list[dict], list[float] | None]:
+        """Rank passages from this upload in memory, without indexing them in pgvector."""
+        chunks = split_document(document.content, chunk_size=650, overlap=90)
+        if not chunks:
+            return "", [], None
+
+        query_vector, *vectors = self.embeddings.create_many([query, *chunks])
+        query_norm = math.hypot(*query_vector)
+
+        def similarity(vector: list[float]) -> float:
+            norm = query_norm * math.hypot(*vector)
+            if not norm:
+                return 0.0
+            return sum(left * right for left, right in zip(query_vector, vector, strict=True)) / norm
+
+        # The chosen document is relevant by intent. Keep source order for tied scores.
+        ranked = sorted(enumerate(vectors), key=lambda pair: max(0, similarity(pair[1])), reverse=True)[:4]
+        sources = [
+            {"id": f"attachment:{index}", "kind": "attachment", "source": document.filename,
+             "chunk_index": index, "excerpt": chunks[index]}
+            for index, _ in sorted(ranked)
+        ]
+        context = "\n\n".join(f"[附件片段 {source['chunk_index'] + 1}]\n{source['excerpt']}" for source in sources)
+        return context, sources, query_vector
 
     def context(self,organization_id: str,query: str) -> str:
         return self.retrieve(organization_id,query)[0]

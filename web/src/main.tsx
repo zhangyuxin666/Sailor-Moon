@@ -11,15 +11,18 @@ import './styles/global.css';
 import './styles/stardew.css';
 import './styles/stardew-home.css';
 import './styles/valley-character.css';
-import './styles/game-hud.css';
 import './styles/one-screen.css';
+import './styles/workspace.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <App />
+          {/* 页面代码还在加载时，先显示这条提示。 */}
+          <React.Suspense fallback={<p role="status">正在加载页面…</p>}>
+            <App />
+          </React.Suspense>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

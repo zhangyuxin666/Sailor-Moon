@@ -1,3 +1,5 @@
+// 验证活动展示、运行状态、错误和表单字段处理。
+
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadTypeScript } from './load-typescript.mjs';

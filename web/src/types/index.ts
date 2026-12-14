@@ -2,6 +2,7 @@
  * 全局 TypeScript 类型定义
  * 对照后端 Spring Boot API 返回形状，确保前端调用时类型安全。
  */
+import type { Generation } from './generation';
 
 /** 登录账号信息 */
 export interface Account {
@@ -79,6 +80,8 @@ export interface DraftDetail {
 /** Agent 草案列表项 */
 export interface DraftItem {
   id: string;
+  intent_type?: DraftDetail['intent_type'];
+  updated_at?: string;
   raw_input?: string;
   class_id?: string;
   title: string;
@@ -152,18 +155,6 @@ export interface ImportResult {
   count: number;
 }
 
-/** QQ 集成状态 */
-export interface QQStatus {
-  configured: boolean;
-  groups: Array<{ group_label: string; [key: string]: unknown }>;
-  binding_code?: string;
-  gateway?: {
-    status: 'online' | 'offline' | 'error' | string;
-    detail?: string;
-  };
-  public_base_url?: string;
-}
-
 /** 审计日志 */
 export interface AuditLog {
   id?: string;
@@ -194,8 +185,8 @@ export interface ActivityListResponse {
 
 /** 活动策划 */
 export interface ActivityPlan {
-  generation?: import('../components/GenerationInfo').Generation;
-  analysis_generation?: import('../components/GenerationInfo').Generation;
+  generation?: Generation;
+  analysis_generation?: Generation;
   title?: string;
   description?: string;
   event_time?: string;

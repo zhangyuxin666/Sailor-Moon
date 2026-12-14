@@ -1,13 +1,6 @@
 {
   "assets": {
-    "chibi-base-v1.png": "OpenAI built-in image generation, original modular base body",
-    "chibi-wardrobe-v1.png": "OpenAI built-in image generation, original 6x6 modular wardrobe atlas"
+    "looks/look-*.png": "Nine original front-facing chibi portraits generated for this project"
   },
-  "layout": {
-    "hair": "top-left 3x3",
-    "shirts": "top-right 3x3",
-    "pants": "bottom-left 3x3",
-    "shoes": "bottom-right 3x3"
-  },
-  "note": "Original front-facing chibi assets generated for this project. No Stardew Valley game sprite files are included."
+  "attribution": "ATTRIBUTION.md"
 }

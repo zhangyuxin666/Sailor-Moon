@@ -1,6 +1,8 @@
+// 保存和推进外部投递状态、凭据与幂等记录。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.OutboundMapper;
+import com.activityassistant.mapper.OutboundMapper;
 import com.activityassistant.support.ApiException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;

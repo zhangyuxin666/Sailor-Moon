@@ -16,9 +16,9 @@
 ## 关键文件
 
 - `compose.cluster.yml`：Nginx、app1、app2、PostgreSQL、AI 的集群编排。
-- `nginx/nginx.conf`：`upstream`、轮询、超时和故障转移配置。
-- `Dockerfile`：构建 React、Spring Boot WAR，并部署到外部 Tomcat。
-- `src/main/java/.../api/ClusterController.java`：返回当前实例标识。
+- `deploy/proxy/nginx.conf`：`upstream`、轮询、超时和故障转移配置。
+- `deploy/docker/Dockerfile.api`：构建 React、Spring Boot WAR，并部署到外部 Tomcat。
+- `src/main/java/.../controller/ClusterController.java`：返回当前实例标识。
 - `scripts/run.ps1`：默认启动集群，`-Single` 启动单实例。
 
 ## 启动

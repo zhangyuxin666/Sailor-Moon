@@ -1,7 +1,6 @@
 {
   "owner": "ConcernedApe / Stardew Valley",
   "sources": {
-    "logo.png": "https://www.stardewvalley.net/wp-content/uploads/2017/12/main_logo.png",
     "landscape.png": "https://www.stardewvalley.net/wp-content/uploads/2017/12/stardewbackground.png",
     "bird.gif": "https://www.stardewvalley.net/wp-content/themes/stardewvalley/images/stardew_bird.gif",
     "chicken.png": "https://www.stardewvalley.net/wp-content/uploads/2017/12/cropped-chickenfavicon-192x192.png",
@@ -27,7 +26,7 @@
   "generated_assets": {
     "activity-manager-logo.png": {
       "tool": "built-in image_gen",
-      "reference": "logo.png",
+      "reference": "https://www.stardewvalley.net/wp-content/uploads/2017/12/main_logo.png",
       "description": "Chinese Activity Manager title, two rows, golden wooden pixel lettering, dark outlines and green leaves; transparent background",
       "prompt_record": "docs/STARDEW_THEME.md"
     }

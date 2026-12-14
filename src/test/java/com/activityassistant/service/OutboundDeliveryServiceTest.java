@@ -1,3 +1,5 @@
+// 验证外部投递和状态处理。
+
 package com.activityassistant.service;
 import com.activityassistant.integration.QqGatewayClient;
 import com.activityassistant.support.ApiException;

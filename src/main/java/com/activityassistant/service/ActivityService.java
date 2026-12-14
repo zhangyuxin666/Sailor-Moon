@@ -1,10 +1,19 @@
+/**
+ * 【项目源码注解】
+ *
+ * 代码层：业务服务层
+ * 主要职责：实现权限、业务规则、事务和跨模块流程编排。
+ * 本文件重点：ActivityService
+ * 阅读提示：从 public 方法开始，再追踪 mapper 和外部服务。
+ */
+
 package com.activityassistant.service;
 
-import com.activityassistant.integration.AiClient;
-import com.activityassistant.orchestration.ActivityOrchestrator;
-import com.activityassistant.orchestration.ExecutionJournal;
+import com.activityassistant.entity.Activity;
+import com.activityassistant.service.orchestration.ActivityOrchestrator;
+import com.activityassistant.service.orchestration.ExecutionJournal;
 import com.activityassistant.persistence.ReplicaReads;
-import com.activityassistant.persistence.mapper.ActivityMapper;
+import com.activityassistant.mapper.ActivityMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.Ids;
@@ -27,7 +36,7 @@ public class ActivityService {
     private final ActivityMapper activities;
     private final BackgroundJobService jobs;
     private final AgentRunService agentRuns;
-    private final AiClient ai;
+    private final ClassroomService classroom;
     private final QqService qq;
     private final ObjectMapper mapper;
     private final ActivityOrchestrator orchestrator;
@@ -36,15 +45,16 @@ public class ActivityService {
     private final RegistrationService registrations;
     private final TaskManagementService taskManagement;
     private final ActivityGate gate;
+    private SearchDualWriter searchDualWriter;
 
-    public ActivityService(ReplicaReads replicaReads, ActivityMapper activities, BackgroundJobService jobs, AgentRunService agentRuns, AiClient ai, QqService qq,
+    public ActivityService(ReplicaReads replicaReads, ActivityMapper activities, BackgroundJobService jobs, AgentRunService agentRuns, ClassroomService classroom, QqService qq,
                            ObjectMapper mapper, ActivityOrchestrator orchestrator, ExecutionJournal journal,
                            RunLifecycleService lifecycle, RegistrationService registrations, TaskManagementService taskManagement, ActivityGate gate) {
         this.replicaReads = replicaReads;
         this.activities = activities;
         this.jobs = jobs;
         this.agentRuns = agentRuns;
-        this.ai = ai;
+        this.classroom = classroom;
         this.qq = qq;
         this.mapper = mapper;
         this.orchestrator = orchestrator;
@@ -53,6 +63,29 @@ public class ActivityService {
         this.registrations = registrations;
         this.taskManagement = taskManagement;
         this.gate = gate;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    public void searchDualWriter(SearchDualWriter service) {
+        searchDualWriter = service;
+    }
+
+    @Transactional
+    public Map<String, Object> create(AccountPrincipal account, String text, boolean publishToQq, String classId) {
+        if (!account.isManager()) throw ApiException.forbidden("只有管理者可以发起活动");
+        if (classId == null || classId.isBlank()) throw ApiException.badRequest("请选择活动所属班级");
+        classroom.requireClassManager(classId, account);
+        return queue(account, text, publishToQq, classId, null);
+    }
+
+    public Map<String, Object> run(String runId, String username) {
+        Map<String, Object> run = jobs.get(runId);
+        if (run == null) throw ApiException.notFound("执行记录不存在: " + runId);
+        if (!"activity".equals(run.get("kind"))) {
+            throw ApiException.forbidden("不能查看不属于当前账号的执行记录");
+        }
+        requireOwner(String.valueOf(run.get("ref_id")), username);
+        return run;
     }
 
     // 学习点: 这个事务只覆盖入队前的数据库写入，不会把后续 AI、QQ 等后台流程包进来。
@@ -87,6 +120,7 @@ public class ActivityService {
         agentRuns.create(String.valueOf(job.get("id")), "activity", id, organizationId, account.id());
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("activity_id", id); result.put("run_id", job.get("id")); result.put("status", job.get("status")); result.put("qq_group_attached", group != null);
+        if (searchDualWriter != null) searchDualWriter.activityAfterCommit(id);
         return result;
     }
 
@@ -103,11 +137,11 @@ public class ActivityService {
 
     public Map<String, Object> detail(String activityId, String username) {
         requireOwner(activityId, username);
-        Map<String, Object> activity = new LinkedHashMap<>(java.util.Objects.requireNonNull(activities.findActivity(activityId)));
+        Activity activity = java.util.Objects.requireNonNull(activities.findActivity(activityId));
         JsonNode plan = null;
-        try { if (activity.get("plan_json") != null) plan = mapper.readTree(String.valueOf(activity.get("plan_json"))); } catch (Exception ignored) {}
+        try { if (activity.planJson() != null) plan = mapper.readTree(activity.planJson()); } catch (Exception ignored) {}
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("activity", activity); result.put("plan", plan);
+        result.put("activity", activityDetails(activity)); result.put("plan", plan);
         Map<String, Object> run = agentRuns.byRef("activity", activityId);
         result.put("run_id", run == null ? null : run.get("id"));
         result.put("tasks", taskManagement.tasks(activityId));
@@ -119,6 +153,21 @@ public class ActivityService {
         result.put("deliveries", replicaReads.readMapper(ActivityMapper.class, activities, reader -> reader.listDeliveries(activityId))
                 .stream().map(this::publicDelivery).toList());
         return result;
+    }
+
+    private Map<String, Object> activityDetails(Activity activity) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("id", activity.id());
+        details.put("user_id", activity.userId());
+        details.put("title", activity.title());
+        details.put("raw_input", activity.rawInput());
+        details.put("plan_json", activity.planJson());
+        details.put("status", activity.status());
+        details.put("created_at", activity.createdAt());
+        details.put("version", activity.version());
+        details.put("cancelled_at", activity.cancelledAt());
+        details.put("cancel_reason", activity.cancelReason());
+        return details;
     }
 
     public Map<String,Object> registration(String formId,String name,String contact,Map<String,Object> extra,String requestId,String cancellationToken) {
@@ -146,14 +195,16 @@ public class ActivityService {
         requireOwner(activityId, username);
         Map<String, Object> result = journal.find("cal:" + activityId, "create_calendar_event");
         if (result == null) throw ApiException.notFound("该活动还没有日历事件");
-        Map<String,Object> activity=java.util.Objects.requireNonNull(activities.findActivity(activityId));
-        JsonNode plan=parse(String.valueOf(activity.get("plan_json")));
-        return ActivityManagementService.calendarWithUid(activityId,String.valueOf(activity.get("title")),plan.path("event_time").asText(),plan.path("description").asText(),
-                ((Number)activity.get("version")).intValue(),"cancelled".equals(activity.get("status")),String.valueOf(result.get("ics")),gate.timezone());
+        Activity activity = java.util.Objects.requireNonNull(activities.findActivity(activityId));
+        JsonNode plan = parse(activity.planJson());
+        return ActivityManagementService.calendarWithUid(activityId, activity.title(), plan.path("event_time").asText(),
+                plan.path("description").asText(), activity.version(), "cancelled".equals(activity.status()),
+                String.valueOf(result.get("ics")), gate.timezone());
     }
 
-    public Map<String, Object> sendManual(String activityId, String username, String content, String requestId) {
-        requireOwner(activityId, username);
+    public Map<String, Object> sendManual(String activityId, AccountPrincipal account, String content, String requestId) {
+        if (!account.isManager()) throw ApiException.forbidden("只有管理者可以发送活动通知");
+        requireOwner(activityId, account.username());
         String group = activities.findChannelGroup(activityId)
                 .map(row -> String.valueOf(row.get("group_openid"))).orElseThrow(() -> ApiException.notFound("该活动没有绑定 QQ 群"));
         return orchestrator.sendGroupMessage(activityId, group, content, "manual", "manual:" + activityId + ":" + requestId);

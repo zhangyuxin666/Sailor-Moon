@@ -1,10 +1,10 @@
 # 安装部署与镜像交付
 
-本文对应仓库现有 Dockerfile、Compose 和启动脚本。系统结构见 [ARCHITECTURE.md](ARCHITECTURE.md)，首次业务操作见 [USER_GUIDE.md](USER_GUIDE.md)，数据与迁移见 [DATABASE.md](DATABASE.md)。下列命令在项目根目录执行，环境文件中的真实密钥不进入 Git 或课堂截图。
+本文对应仓库的 Compose 配置、`deploy/` 部署文件和启动脚本。系统结构见 [ARCHITECTURE.md](ARCHITECTURE.md)，首次业务操作见 [USER_GUIDE.md](USER_GUIDE.md)，数据与迁移见 [DATABASE.md](DATABASE.md)。下列命令在项目根目录执行，环境文件中的真实密钥不进入 Git 或课堂截图。
 
 ## 1. 环境与交付内容
 
-推荐 Docker Desktop 的 Linux 容器模式和支持 `env_file.required` 的 Docker Compose。首次源码构建需下载依赖和基础镜像。Dockerfile 使用 Node 22 构建 React、Maven 3.9.9/JDK 21 构建 WAR，最后运行于 Tomcat 10.1/JDK 21；AI 镜像使用 Python 3.12，网关使用 Node 22，数据库为 `pgvector/pgvector:pg16`。
+推荐 Docker Desktop 的 Linux 容器模式和支持 `env_file.required` 的 Docker Compose。首次源码构建需下载依赖和基础镜像。`deploy/docker/Dockerfile.api` 使用 Node 22 构建 React、Maven 3.9.9/JDK 21 构建 WAR，最后运行于 Tomcat 10.1/JDK 21；AI 镜像使用 Python 3.12，网关使用 Node 22，数据库为 `pgvector/pgvector:pg16`。
 
 仅在本机直接开发时另装 JDK 21、Maven、Node.js 22、Python 3.11+（容器固定 3.12）。前端构建和测试命令见 [DEVELOPMENT.md](DEVELOPMENT.md)。Spring Boot 版本以 `pom.xml` 的 3.5.16 为准。
 
@@ -66,7 +66,7 @@ npm --prefix web run build
 mvn package
 ```
 
-WAR 位于 `target/activity-assistant-*.war`，需要 Tomcat 10.1/JDK 21、相同数据库/AI/存储配置，不能部署到旧 `javax.servlet` 容器。正常 Docker 交付使用 `Dockerfile`，无需手工复制 WAR。
+WAR 位于 `target/activity-assistant-*.war`，需要 Tomcat 10.1/JDK 21、相同数据库/AI/存储配置，不能部署到旧 `javax.servlet` 容器。正常 Docker 交付使用 `deploy/docker/Dockerfile.api`，无需手工复制 WAR。
 
 离线镜像交付步骤：
 
@@ -146,6 +146,30 @@ docker ps --filter "label=com.docker.compose.project=$targetProject" --format "t
 
 本文是部署说明，不能替代具体环境的构建、回归与恢复验收记录。
 
-## PostgreSQL 一主一从与读写分离
+## 8. PostgreSQL 一主一从与读写分离
 
 在 `.env` 设置 `DB_READ_PASSWORD`、`DB_REPLICATION_PASSWORD` 后，使用 `start.bat -ReadWriteSplit -Build`；该参数同时支持 `-Single`。现有主库数据卷保留，增加独立从库卷和复制初始化服务，主库配置更新会短暂重启。生产 Compose 也可叠加 `compose.replication.yml`。完整启用、验证、故障处理及恢复顺序见 [READ_WRITE_SPLIT.md](READ_WRITE_SPLIT.md)。备份前还需停止从库，恢复完成后以全新从库卷重新复制。
+
+## 9. Kafka + Flink 兴趣特征演示
+
+在项目根目录用 PowerShell 运行 `powershell -ExecutionPolicy Bypass -File scripts/flink/demo.ps1`。
+脚本使用独立 Compose 项目 `sm-flink-demo`，向 Kafka 写入模拟行为事件并启动 Flink SQL 作业。
+Flink 按账号和活动类别计算一分钟事件时间滚动窗口，允许 5 秒的乱序。
+脚本最后发送一条用于推进水位线的事件，并检查 TaskManager 输出的指标为 1 次浏览、35000 毫秒停留、1 次分享和 11 分。
+
+Flink UI 位于 <http://127.0.0.1:18081/>。用
+`docker compose -p sm-flink-demo -f compose.flink.yml logs taskmanager` 查看结果，用
+`docker compose -p sm-flink-demo -f compose.flink.yml down` 停止演示。
+如果在同一个正在运行的演示栈重复执行脚本，请间隔至少一分钟。
+上面是使用模拟事件的独立演示。以下命令启用真实业务链路：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/flink/app.ps1
+docker compose -f compose.yml -f compose.flink-app.yml up -d --build api
+```
+
+Spring Boot 将数据库中尚未发布的行为事件发到 Kafka，收到确认后标记已发布。Flink 按事件 ID 去重并结算一分钟窗口，将结果发到另一个 Kafka 主题。Spring Boot 消费结果并按「账号、类别、窗口开始时间」写入 PostgreSQL。同一个窗口重新投递会覆盖原值。
+
+启用业务链路后，工作台和定时推荐使用最近 7 天已结算的 Flink 窗口。窗口按事件时间结束，并等待 10 秒乱序余量。已有事件会在首次启用时发布。默认本地 Compose 继续使用应用内画像，两个来源分别存储。
+
+业务流的主题和消费者组供单个数据库使用。不同环境需要隔离 Kafka 实例，避免多个应用环境共享同一结果流。切回默认模式，用 `docker compose up -d api` 重建 API，再按需停止演示栈。

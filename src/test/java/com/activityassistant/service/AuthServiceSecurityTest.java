@@ -1,7 +1,9 @@
+// 验证改密成功撤销所有会话及错误密码处理。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
-import com.activityassistant.persistence.mapper.AuthMapper;
+import com.activityassistant.mapper.AuthMapper;
 import java.util.Optional;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.security.PasswordHasher;

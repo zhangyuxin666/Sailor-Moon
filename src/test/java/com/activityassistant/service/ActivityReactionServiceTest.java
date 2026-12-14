@@ -1,7 +1,9 @@
+// 验证收藏重复提交和取消时对兴趣积分的影响。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.ActivityReactionMapper;
-import com.activityassistant.persistence.mapper.BehaviorMapper;
+import com.activityassistant.mapper.ActivityReactionMapper;
+import com.activityassistant.mapper.BehaviorMapper;
 import org.junit.jupiter.api.Test;
 
 import static org.mockito.ArgumentMatchers.*;

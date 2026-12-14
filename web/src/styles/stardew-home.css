@@ -1,3 +1,5 @@
+/* 首页与入口的像素主题样式。 */
+
 /* Official-site landscape, without the old video opening or four-item menu. */
 .valley-home {
   --scene-x: 0px; --scene-y: 0px;

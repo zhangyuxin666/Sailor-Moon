@@ -53,7 +53,7 @@
         "QQ_DELIVERY_PATH": "/deliveries"
       },
       "volumes": [
-        "./scripts/fixtures/offline-gateway.mjs:/fixture.mjs:ro",
+        "./scripts/qa/fixtures/offline-gateway.mjs:/fixture.mjs:ro",
         "./qq-gateway:/gateway:ro",
         "deliveries:/deliveries"
       ],
@@ -89,7 +89,8 @@
         "INTERNAL_HTTP_TIMEOUT": "5s",
         "TZ": "Asia/Shanghai",
         "APP_INSTANCE_NAME": "api"
-        ,"RABBITMQ_ENABLED": "false"
+        ,"RABBITMQ_ENABLED": "false",
+        "SEARCH_ENABLED": "false"
       },
       "volumes": [
         "uploads:/app/data/uploads"
@@ -137,7 +138,8 @@
         "INTERNAL_HTTP_TIMEOUT": "5s",
         "TZ": "Asia/Shanghai",
         "APP_INSTANCE_NAME": "app1"
-        ,"RABBITMQ_ENABLED": "false"
+        ,"RABBITMQ_ENABLED": "false",
+        "SEARCH_ENABLED": "false"
       },
       "volumes": [
         "uploads:/app/data/uploads"
@@ -182,7 +184,8 @@
         "INTERNAL_HTTP_TIMEOUT": "5s",
         "TZ": "Asia/Shanghai",
         "APP_INSTANCE_NAME": "app2"
-        ,"RABBITMQ_ENABLED": "false"
+        ,"RABBITMQ_ENABLED": "false",
+        "SEARCH_ENABLED": "false"
       },
       "volumes": [
         "uploads:/app/data/uploads"
@@ -215,7 +218,7 @@
         "127.0.0.1:${E2E_PORT:-18401}:80"
       ],
       "volumes": [
-        "./nginx/nginx.conf:/etc/nginx/nginx.conf:ro"
+        "./deploy/proxy/nginx.conf:/etc/nginx/nginx.conf:ro"
       ],
       "depends_on": [
         "app1",

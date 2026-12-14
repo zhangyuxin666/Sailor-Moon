@@ -1,9 +1,11 @@
+// 处理 QQ 群授权、群消息事件及活动通知业务。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
 import com.activityassistant.integration.AiClient;
 import com.activityassistant.integration.QqGatewayClient;
-import com.activityassistant.persistence.mapper.QqMapper;
+import com.activityassistant.mapper.QqMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,9 +46,13 @@ public class QqService {
         result.put("configured", properties.qqConfigured());
         result.put("gateway", Map.of("status", online ? "online" : "offline", "detail", online ? "Node.js Gateway 已连接" : "Gateway 未启动"));
         result.put("groups", groups);
-        result.put("binding_code", properties.qqConfigured() && canBindGroups(userId) ? bindingCode(userId) : null);
+        result.put("binding_code", managerBindingCode(userId));
         result.put("public_base_url", properties.publicBaseUrl().replaceAll("/$", ""));
         return result;
+    }
+
+    public String managerBindingCode(String userId) {
+        return properties.qqConfigured() && canBindGroups(userId) ? bindingCode(userId) : null;
     }
 
     public List<Map<String, Object>> authorizedGroups(String organizationId) {
@@ -70,7 +76,7 @@ public class QqService {
         if (matcher.find()) {
             String userId = bind(matcher.group(1), groupOpenid);
             return userId == null ? "绑定码无效或已过期，请回到活动管家网页获取新绑定码。"
-                    : "绑定成功！活动管家已连接此群，网页用户 " + userId + " 创建活动后会自动发布。";
+                    : "绑定成功！请返回活动管家的班级管理，刷新群列表后选中此群并保存。";
         }
         Map<String, Object> currentActivity = latestActivity(groupOpenid);
         String command = commandReply(content == null ? "" : content.trim(), currentActivity);

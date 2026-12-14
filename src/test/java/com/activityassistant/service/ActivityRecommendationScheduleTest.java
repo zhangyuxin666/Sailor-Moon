@@ -1,6 +1,8 @@
+// 验证定时推荐可以使用 Flink 兴趣得分。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.BehaviorMapper;
+import com.activityassistant.mapper.BehaviorMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Configuration;

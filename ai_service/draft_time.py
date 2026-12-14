@@ -1,3 +1,5 @@
+# 解析自然语言时间，处理模糊或备选日期。
+
 import re
 from datetime import datetime, timedelta
 from unicodedata import normalize
@@ -69,6 +71,7 @@ def model_time(value: object) -> str:
 
 
 def resolved_draft_time(text: str, now: datetime, generated: object) -> str:
+    # 检测到多个备选时间时留空，由用户确认后再生成日历或提醒。
     if has_alternative_times(text):
         return ""
     return request_time(text, now) or model_time(generated)

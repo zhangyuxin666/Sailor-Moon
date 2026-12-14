@@ -1,6 +1,8 @@
+// 维护组织业务模板并将模板应用为草案。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.TemplateMapper;
+import com.activityassistant.mapper.TemplateMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.Ids;

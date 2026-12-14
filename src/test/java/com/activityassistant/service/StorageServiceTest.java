@@ -1,3 +1,5 @@
+// 验证底层文件存储与读取规则。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

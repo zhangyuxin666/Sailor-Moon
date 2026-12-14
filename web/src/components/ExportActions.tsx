@@ -1,3 +1,5 @@
+// 显示 CSV 导出操作并发起下载。
+
 import {useRef,useState} from 'react';
 import {sessionRequired} from '../lib/session-policy';
 import {visibleOperationalError} from '../lib/activity-view';

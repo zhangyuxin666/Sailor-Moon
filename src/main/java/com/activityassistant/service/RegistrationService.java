@@ -1,6 +1,9 @@
+// 处理公开报名、名额检查、重复请求回执与取消，兼容旧报名记录。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.RegistrationMapper;
+import com.activityassistant.entity.NewRegistration;
+import com.activityassistant.mapper.RegistrationMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -20,6 +23,7 @@ public class RegistrationService {
         this.gate = gate;
         this.registrations = registrations;
     }
+    // 先锁活动再锁表单，与修改报名规则的操作使用同一加锁顺序。
     private Map<String,Object> form(String id) {
         Map<String,Object> ref=registrations.findFormActivity(id).orElseThrow(()->ApiException.notFound("报名表不存在"));
         gate.lock(String.valueOf(ref.get("activity_id")));
@@ -57,6 +61,7 @@ public class RegistrationService {
         if(cancelToken==null && !clientReceipt)cancelToken=UUID.randomUUID().toString()+UUID.randomUUID();
         if(cancelToken==null || !cancelToken.matches("[A-Za-z0-9-]{32,100}"))throw ApiException.badRequest("报名回执标识无效");
         String tokenHash=ActivityGate.hash(cancelToken);
+        // 先按请求标识查回执。报名关闭或名额已满后，相同请求仍可取回原记录。
         Map<String,Object> old=registrations.findReplay(formId,requestId).orElse(null);
         if(old!=null) {
             if(!name.equals(old.get("name")) || !contact.equals(old.get("contact")) || !gate.parse(old.get("extra_json")).equals(gate.tree(answers)) || !tokenHash.equals(old.get("cancel_token_hash")))
@@ -67,11 +72,12 @@ public class RegistrationService {
         if(!"open".equals(f.get("registration_status")))throw ApiException.badRequest("报名已关闭");
         if(f.get("registration_deadline")!=null && !gate.time(String.valueOf(f.get("registration_deadline"))).isAfter(Instant.now()))throw ApiException.badRequest("报名已截止");
         String identity=ActivityGate.identity(name,contact);
+        // 旧记录可能缺少身份散列，因此还要用原始姓名和联系方式检测重复报名。
         boolean historicalDuplicate=registrations.listLegacyIdentities(formId).stream()
                 .anyMatch(r->identity.equals(ActivityGate.identity(String.valueOf(r.get("name")),String.valueOf(r.get("contact")))));
         if(historicalDuplicate || registrations.findActiveIdentity(formId,identity).isPresent())throw new ApiException(HttpStatus.CONFLICT,"该姓名和联系方式已报名，请勿重复提交");
         if(f.get("capacity")!=null && count(formId)>=((Number)f.get("capacity")).longValue())throw new ApiException(HttpStatus.CONFLICT,"报名名额已满");
-        long id = registrations.insert(new RegistrationMapper.NewRegistration(formId, name, contact,
+        long id = registrations.insert(new NewRegistration(formId, name, contact,
                 gate.json(answers), LocalDateTime.now().toString(), identity, requestId, tokenHash));
         gate.audit(activityId,null,"registration.create","registration",String.valueOf(id),Map.of("form_id",formId));
         return Map.of("registration_id",id,"form_id",formId,"status","active","cancellation_token",cancelToken);

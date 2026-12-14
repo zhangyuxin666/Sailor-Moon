@@ -1,8 +1,12 @@
+// 处理班级、名册、成员、待办作业、提交和权限。
+
 package com.activityassistant.service;
 
-import com.activityassistant.api.ApiModels;
+import com.activityassistant.dto.ApiModels;
+import com.activityassistant.entity.SubmissionFile;
+import com.activityassistant.mapper.ClassroomSubmissionMapper;
 import com.activityassistant.config.AppProperties;
-import com.activityassistant.persistence.mapper.ClassroomMapper;
+import com.activityassistant.mapper.ClassroomMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.Ids;
@@ -37,15 +41,17 @@ public class ClassroomService {
             ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".zip", ".png", ".jpg", ".jpeg");
 
     private final ClassroomMapper classroomData;
+    private final ClassroomSubmissionMapper submissions;
     private final AuthService auth;
     private final AuditService audits;
     private final StorageService storage;
     private final QqService qq;
     private final AppProperties properties;
 
-    public ClassroomService(ClassroomMapper classroomData, AuthService auth, AuditService audits, StorageService storage,
-                            QqService qq, AppProperties properties) {
+    public ClassroomService(ClassroomMapper classroomData, ClassroomSubmissionMapper submissions,
+                            AuthService auth, AuditService audits, StorageService storage, QqService qq, AppProperties properties) {
         this.classroomData = classroomData;
+        this.submissions = submissions;
         this.auth = auth;
         this.audits = audits;
         this.storage = storage;
@@ -54,18 +60,17 @@ public class ClassroomService {
     }
 
     @Transactional
-    public Map<String, Object> createClass(AccountPrincipal account, String name) {
+    public Map<String, Object> createClass(AccountPrincipal account, String name, String groupOpenid) {
         requireManager(account);
         String now = LocalDateTime.now().toString();
         String organizationId = ensureOrganization(account);
-        // A class is bound explicitly after creation; never inherit a global or arbitrary group.
-        String group = null;
+        String group = authorizedClassGroup(organizationId, groupOpenid);
         String id = Ids.shortId();
         classroomData.insertClass(id, name.trim(), account.id(), group, now);
         classroomData.linkOrganization(id, organizationId);
         audits.write("class.create", account.id(), organizationId, "class", id, Map.of("name", name.trim()));
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("id", id); result.put("name", name); result.put("qq_group_bound", group != null);
+        result.put("id", id); result.put("name", name.trim()); result.put("qq_group_bound", group != null);
         return result;
     }
 
@@ -80,13 +85,28 @@ public class ClassroomService {
         return result;
     }
 
+    @Transactional
+    public Map<String, Object> newClassQqBindings(AccountPrincipal account) {
+        requireManager(account);
+        String organizationId = properties.qqConfigured()
+                ? ensureOrganization(account) : auth.organizationOf(account.id());
+        return qqBindingOptions(account, organizationId);
+    }
+
+    private Map<String, Object> qqBindingOptions(AccountPrincipal account, String organizationId) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("groups", qq.authorizedGroups(organizationId));
+        result.put("qq_configured", properties.qqConfigured());
+        result.put("binding_code", organizationId == null ? null : qq.managerBindingCode(account.username()));
+        return result;
+    }
+
     public Map<String, Object> classQqBindings(AccountPrincipal account, String classId) {
         Map<String, Object> classroom = requireClassManager(classId, account);
         String organizationId = String.valueOf(classroom.get("organization_id"));
         Object current = classroom.get("qq_group_openid");
         boolean valid = current != null && qq.isGroupAuthorized(organizationId, String.valueOf(current));
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("groups", qq.authorizedGroups(organizationId));
+        Map<String, Object> result = qqBindingOptions(account, organizationId);
         result.put("group_openid", valid ? current : null);
         result.put("qq_group_bound", valid);
         result.put("binding_needs_update", current != null && !valid);
@@ -97,10 +117,7 @@ public class ClassroomService {
     public Map<String, Object> bindClassGroup(AccountPrincipal account, String classId, String groupOpenid) {
         Map<String, Object> classroom = requireClassManager(classId, account);
         String organizationId = String.valueOf(classroom.get("organization_id"));
-        String group = groupOpenid == null || groupOpenid.isBlank() ? null : groupOpenid.trim();
-        if (group != null && (group.length() > 255 || !qq.isGroupAuthorized(organizationId, group))) {
-            throw ApiException.forbidden("只能选择本组织管理者已授权的 QQ 群");
-        }
+        String group = authorizedClassGroup(organizationId, groupOpenid);
         classroomData.updateGroup(group, classId);
         audits.write("class.qq_binding_update", account.id(), organizationId, "class", classId,
                 Map.of("previous_group", classroom.get("qq_group_openid") == null ? "" : classroom.get("qq_group_openid"),
@@ -110,6 +127,14 @@ public class ClassroomService {
         result.put("group_openid", group);
         result.put("qq_group_bound", group != null);
         return result;
+    }
+
+    private String authorizedClassGroup(String organizationId, String groupOpenid) {
+        if (groupOpenid == null || groupOpenid.isBlank()) return null;
+        String group = groupOpenid.trim();
+        if (group.length() > 255 || !qq.isGroupAuthorized(organizationId, group))
+            throw ApiException.forbidden("只能选择本组织管理者已授权的 QQ 群");
+        return group;
     }
 
     @Transactional
@@ -277,6 +302,20 @@ public class ClassroomService {
         return Map.of("todo", todo, "assignment", assignment);
     }
 
+    public SubmissionDownload downloadSubmission(AccountPrincipal account, String todoId, String accountId) {
+        todoDetail(account, todoId);
+        if (!account.isManager() && !account.id().equals(accountId)) {
+            throw ApiException.forbidden("只能下载自己的提交文件");
+        }
+        SubmissionFile file = submissions.findLatestFile(todoId, accountId)
+                .orElseThrow(() -> ApiException.notFound("该成员没有上传文件"));
+        byte[] content = storage.read(file.storageKey());
+        String contentType = file.contentType() == null ? "application/octet-stream" : file.contentType();
+        return new SubmissionDownload(file.originalFilename(), contentType, content);
+    }
+
+    public record SubmissionDownload(String filename, String contentType, byte[] content) {}
+
     @Transactional
     public Map<String, Object> submit(AccountPrincipal account, String todoId, String note, String filename, byte[] content) {
         if (account.isManager()) throw ApiException.forbidden("只有参与者可以提交待办");
@@ -382,6 +421,9 @@ public class ClassroomService {
         String organization = auth.organizationOf(account.id());
         if (organization != null) return organization;
         if (!account.isManager()) throw ApiException.forbidden("账号尚未加入组织");
+        classroomData.lockAccount(account.username()).orElseThrow(() -> ApiException.forbidden("管理者账号不可用"));
+        organization = auth.organizationOf(account.id());
+        if (organization != null) return organization;
         String id = Ids.shortId();
         String now = LocalDateTime.now().toString();
         classroomData.insertOrganization(id, account.username() + " 的组织", account.id(), now);

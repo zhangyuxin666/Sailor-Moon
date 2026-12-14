@@ -1,16 +1,18 @@
+// 注册班级群聊 WebSocket，校验会话与班级权限，并向该班级的连接推送更新信号。
+
 package com.activityassistant.config;
 
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.service.AuthService;
 import com.activityassistant.service.ClassChatService;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketHandler;
@@ -49,6 +51,7 @@ public class ClassChatSocketConfig implements WebSocketConfigurer {
                     response.setStatusCode(HttpStatus.BAD_REQUEST);
                     return false;
                 }
+                // 建立实时连接前，先确认当前账号有权限进入这个班的群聊。
                 if (!(request.getPrincipal() instanceof Authentication auth)
                         || !(auth.getPrincipal() instanceof AccountPrincipal account)
                         || !(auth.getCredentials() instanceof String token)
@@ -105,7 +108,7 @@ class ClassChatSocket extends TextWebSocketHandler {
     }
 
     // 消息保存成功后，提醒正在查看同一班级群聊的窗口。
-    @TransactionalEventListener
+    @EventListener
     public void messagesChanged(ClassChatService.MessagesChanged event) {
         for (var connection : connections.values()) {
             if (connection.classId().equals(event.classId())) notifyClient(connection);
@@ -114,6 +117,7 @@ class ClassChatSocket extends TextWebSocketHandler {
 
     private void notifyClient(Connection connection) {
         try {
+            // 连接存续期间账号可能退出、被要求改密或失去班级权限，推送前重新检查。
             var account = auth.findByRawToken(connection.token()).orElse(null);
             if (account == null || account.forcePasswordChange() > 0 || !chat.canEnter(connection.classId(), account)) {
                 close(connection, CloseStatus.POLICY_VIOLATION);

@@ -1,3 +1,5 @@
+// 启动 QQ 网关，接收 QQ 连接与入站事件。
+
 import { QQBot, mentionGate } from "@tencent-connect/qqbot-nodejs";
 import { createGatewayServer } from "./gateway-http.mjs";
 import { PersistentDeliveryJournal } from "./persistent-delivery.mjs";

@@ -1,3 +1,5 @@
+// 将内部失败转换为可向用户返回的错误。
+
 package com.activityassistant.support;
 
 /** Public run errors are categories, never transport responses, SQL or credentials. */

@@ -1,3 +1,5 @@
+# 验证 Tomcat 轮询分流并可选演示故障切换。
+
 [CmdletBinding()]
 param(
     [switch]$Failover

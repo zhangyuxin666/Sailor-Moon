@@ -1,6 +1,8 @@
+// 保存并检查后台任务的领取令牌、租约版本和执行期限。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.BackgroundJobMapper;
+import com.activityassistant.mapper.BackgroundJobMapper;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.util.Map;
 

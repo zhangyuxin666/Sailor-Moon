@@ -1,6 +1,8 @@
+// 处理任务新建、依赖、状态、指派和改派。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.TaskManagementMapper;
+import com.activityassistant.mapper.TaskManagementMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.*;
 import com.fasterxml.jackson.databind.JsonNode;

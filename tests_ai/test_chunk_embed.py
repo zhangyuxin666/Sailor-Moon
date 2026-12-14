@@ -1,3 +1,5 @@
+# 验证知识切分和生成分片嵌入的接口。
+
 from fastapi.testclient import TestClient
 
 from ai_service.chunker import split_document

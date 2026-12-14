@@ -1,3 +1,5 @@
+# 配置 Spring Boot 数据源、Flyway、服务地址、会话、上传与运行环境。
+
 server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: framework
@@ -13,6 +15,7 @@ spring:
       max-request-size: 128MB
   application:
     name: activity-assistant-business
+  # 主数据源负责写入、事务内查询以及 Flyway 迁移。
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:55432/activity}
     username: ${SPRING_DATASOURCE_USERNAME:activity}
@@ -37,8 +40,6 @@ spring:
         missing-queues-fatal: false
   flyway:
     enabled: true
-    baseline-on-migrate: true
-    baseline-version: 0
   jackson:
     property-naming-strategy: SNAKE_CASE
   mvc:
@@ -64,6 +65,7 @@ mybatis:
 app:
   messaging:
     rabbit-enabled: ${RABBITMQ_ENABLED:true}
+  # 只读库仅用于业务代码显式选择的查询，默认关闭。
   database:
     read-enabled: ${DB_READ_ENABLED:false}
     read-url: ${DB_READ_URL:jdbc:postgresql://postgres-replica:5432/activity?connectTimeout=2&socketTimeout=4}
@@ -87,6 +89,16 @@ app:
   timezone: ${TIMEZONE:Asia/Shanghai}
   ai-base-url: ${AI_SERVICE_URL:http://127.0.0.1:8002}
   ai-internal-token: ${AI_INTERNAL_TOKEN:change-this-local-ai-token}
+  search:
+    enabled: ${SEARCH_ENABLED:true}
+    elasticsearch-url: ${ELASTICSEARCH_URL:http://127.0.0.1:9200}
+    index-name: ${SEARCH_INDEX_NAME:activity-search-v1}
+    deep-index-name: ${SEARCH_DEEP_INDEX_NAME:activity-search-deep-v1}
+    # dual-write: immediate application write plus outbox repair; canal: outbox-only CDC relay.
+    sync-mode: ${SEARCH_SYNC_MODE:dual-write}
+    sync-batch-size: ${SEARCH_SYNC_BATCH_SIZE:100}
+    sync-poll-millis: ${SEARCH_SYNC_POLL_MILLIS:2000}
+    request-timeout: ${SEARCH_REQUEST_TIMEOUT:15s}
   qq-gateway-base-url: ${QQ_GATEWAY_URL:http://127.0.0.1:3000}
   qq-gateway-token: ${QQ_GATEWAY_TOKEN:change-this-local-token}
   qq-bot-app-id: ${QQ_BOT_APP_ID:}

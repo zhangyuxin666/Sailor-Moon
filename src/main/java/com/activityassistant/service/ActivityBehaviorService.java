@@ -1,6 +1,8 @@
+// 校验和记录行为事件、生成兴趣概况及定时推荐。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.BehaviorMapper;
+import com.activityassistant.mapper.BehaviorMapper;
 import com.activityassistant.support.ApiException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;

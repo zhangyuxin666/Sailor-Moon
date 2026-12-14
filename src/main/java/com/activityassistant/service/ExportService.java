@@ -1,6 +1,8 @@
+// 按授权范围提取报名、作业或参与数据并生成 CSV。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.ExportMapper;
+import com.activityassistant.mapper.ExportMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.CsvExport;

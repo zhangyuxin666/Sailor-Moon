@@ -1,7 +1,9 @@
+// 查询权限范围内的变更记录、通知及管理信息。
+
 package com.activityassistant.service;
 
 import com.activityassistant.persistence.ReplicaReads;
-import com.activityassistant.persistence.mapper.ManagementMapper;
+import com.activityassistant.mapper.ManagementMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

@@ -1,12 +1,18 @@
+# 将非构建输入排除在 Docker 构建上下文之外。
+
 .git
 .env
+.env.*
+!.env.example
+!.env.production.example
 .venv
 __pycache__/
 *.pyc
 .pytest_cache/
 *.db
-node_modules/
 **/node_modules/
+web/dist/
+**/*.tsbuildinfo
 data/uploads/
 target/
 backups/

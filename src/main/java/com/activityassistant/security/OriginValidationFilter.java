@@ -1,3 +1,5 @@
+// 检查带会话且含 Origin 的写请求来源。
+
 package com.activityassistant.security;
 
 import com.activityassistant.config.AppProperties;

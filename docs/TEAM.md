@@ -24,7 +24,7 @@
 
 - 主责：统一协议和状态机、编排顺序、输入等待与恢复、取消、步骤记录、后台队列、心跳与超时、提醒、复盘数据快照与保存。
 - 主责：Flyway、PostgreSQL/pgvector 部署、Compose、Nginx/Tomcat、Caddy、健康检查、备份恢复和运行验收。
-- 代码入口：`orchestration/`、`AgentRunService`、`RunLifecycleService`、`BackgroundJobService`、`JobScheduler`、`ActivityService` 的编排门面与复盘方法，以及迁移、部署和脚本。
+- 代码入口：`service/orchestration/`、`AgentRunService`、`RunLifecycleService`、`BackgroundJobService`、`JobScheduler`、`ActivityService` 的编排门面与复盘方法，以及迁移、部署和脚本。
 
 ## 公共安全与跨模块协作
 

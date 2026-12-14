@@ -1,7 +1,9 @@
+// 处理短信或微信登录与绑定、验证码及 OAuth 状态等业务规则。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.LoginMethodProperties;
-import com.activityassistant.persistence.mapper.LoginMethodMapper;
+import com.activityassistant.mapper.LoginMethodMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.security.PasswordHasher;
 import com.activityassistant.support.ApiException;

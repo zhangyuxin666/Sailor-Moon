@@ -1,3 +1,5 @@
+// 发布大屏事件，RabbitMQ 不可用时触发本机刷新。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.RabbitEventConfig;

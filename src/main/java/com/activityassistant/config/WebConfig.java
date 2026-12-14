@@ -1,3 +1,5 @@
+// 配置 `/static/**` 路径对应的 classpath 静态资源。
+
 package com.activityassistant.config;
 
 import org.springframework.context.annotation.Configuration;

@@ -1,3 +1,5 @@
+// 用幂等键执行外部投递并处理不确定结果。
+
 package com.activityassistant.service;
 
 import com.activityassistant.integration.QqGatewayClient;
@@ -16,6 +18,7 @@ public class OutboundDeliveryService {
         if(!Boolean.TRUE.equals(intent.get("send"))) {
             // Querying is safe; absence after a restart does not prove QQ never accepted it.
             var remote=gateway.delivery(key);
+            // 仅在内容摘要一致时采纳网关的投递结果，确保回执对应本次消息。
             if("sent".equals(remote.get("status")) && intent.get("payload_hash").equals(remote.get("payload_hash"))) {
                 store.complete(key,"sent",(String)remote.get("external_id"),null);return sent(remote.get("external_id"));
             }

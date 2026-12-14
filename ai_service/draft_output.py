@@ -1,3 +1,5 @@
+# 整理和校验模型生成的草案字段。
+
 import re
 from unicodedata import normalize
 

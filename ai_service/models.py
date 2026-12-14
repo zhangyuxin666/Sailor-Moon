@@ -1,3 +1,5 @@
+# 定义 Pydantic 请求、输出和规划相关校验。
+
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -90,10 +92,16 @@ class WorkDraft(BaseModel):
         return value or ""
 
 
+class ReferenceDocument(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+    content: str = Field(min_length=1, max_length=20_000)
+
+
 class PlanRequest(BaseModel):
     raw_input: str
     available_assignees: list[AssigneeCandidate] = Field(default_factory=list)
     organization_id: str = ""
+    reference_document: ReferenceDocument | None = None
 
 
 class WorkRequest(BaseModel):

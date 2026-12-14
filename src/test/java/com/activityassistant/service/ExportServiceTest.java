@@ -1,6 +1,8 @@
+// 验证数据导出范围与生成结果。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.ExportMapper;
+import com.activityassistant.mapper.ExportMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.ObjectMapper;

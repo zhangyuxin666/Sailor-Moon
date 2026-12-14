@@ -1,6 +1,8 @@
+// 验证活动管理请求、字段及规则校验。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.ActivityGateMapper;
+import com.activityassistant.mapper.ActivityGateMapper;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;

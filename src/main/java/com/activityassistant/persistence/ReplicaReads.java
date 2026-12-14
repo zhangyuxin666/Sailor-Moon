@@ -1,13 +1,15 @@
+// 管理只读连接池、WAL 同步屏障、从库回退和分流计数。
+
 package com.activityassistant.persistence;
 
 import com.zaxxer.hikari.HikariConfig;
-import com.activityassistant.persistence.mapper.ReplicationMapper;
+import com.activityassistant.mapper.ReplicationMapper;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import com.zaxxer.hikari.HikariDataSource;
-import com.activityassistant.persistence.mapper.ManagementMapper;
-import com.activityassistant.persistence.mapper.ActivityManagementMapper;
-import com.activityassistant.persistence.mapper.ActivityMapper;
+import com.activityassistant.mapper.ManagementMapper;
+import com.activityassistant.mapper.ActivityManagementMapper;
+import com.activityassistant.mapper.ActivityMapper;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
@@ -97,6 +99,7 @@ public class ReplicaReads {
             return primaryRead.get();
         // Sample AFTER authorization. Check replay and read on one connection at READ COMMITTED;
         // its business query snapshot cannot predate this check. Lag falls back immediately.
+        // 记录主库的 WAL 位置，从库在同一个只读事务中确认已回放到该位置再查询。
         String fence = primary.currentPosition();
         try {
             List<Map<String, Object>> rows = replicaTransaction.execute(status -> {

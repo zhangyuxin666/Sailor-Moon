@@ -1,7 +1,9 @@
+// 处理点赞、收藏和个人收藏查询。
+
 package com.activityassistant.service;
 
-import com.activityassistant.persistence.mapper.ActivityReactionMapper;
-import com.activityassistant.persistence.mapper.BehaviorMapper;
+import com.activityassistant.mapper.ActivityReactionMapper;
+import com.activityassistant.mapper.BehaviorMapper;
 import com.activityassistant.support.ApiException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

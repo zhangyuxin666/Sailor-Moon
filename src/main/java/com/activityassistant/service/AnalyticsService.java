@@ -1,8 +1,10 @@
+// 检查管理者组织范围并计算大屏指标。
+
 package com.activityassistant.service;
 
 import com.activityassistant.support.ApiException;
-import com.activityassistant.persistence.mapper.AnalyticsMapper;
-import com.activityassistant.persistence.mapper.AnalyticsMapper.Scope;
+import com.activityassistant.mapper.AnalyticsMapper;
+import com.activityassistant.mapper.AnalyticsMapper.Scope;
 import com.activityassistant.security.AccountPrincipal;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

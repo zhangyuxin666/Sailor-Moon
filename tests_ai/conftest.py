@@ -1,3 +1,5 @@
+# 提供 AI pytest 共用环境和测试准备。
+
 """All AI tests use local fixtures, never real model, embedding or database services."""
 import httpx
 import psycopg

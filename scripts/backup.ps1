@@ -22,6 +22,8 @@ param(
     [string]$OutputDirectory = '',
     [switch]$IncludeQq
 )
+# 备份数据库及持久化数据。
+
 . (Join-Path $PSScriptRoot 'backup-common.ps1')
 $context = Get-BackupContext $ComposeFile $EnvFile $ProjectName
 $containers = @(Get-BackupContainers $context)
@@ -67,6 +69,7 @@ try {
     $remote = ''
     $null = Assert-BackupChild $stage $backupRoot
     $null = Assert-BackupChild $target $backupRoot
+    # 校验清单和产物后再发布备份目录，正式名称只用于完整备份。
     Move-Item -LiteralPath $stage -Destination $target
     Write-Output "Backup complete: $target"
 } catch {

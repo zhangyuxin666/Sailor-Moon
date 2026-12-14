@@ -1,4 +1,4 @@
-/* 工作台总览：桌面双栏，窄屏按阅读顺序单栏排列。 */
+/* 工作台总览 */
 .portal-screen {
   min-width: 0;
 }
@@ -15,43 +15,6 @@
 .portal-screen > .ws-metrics .ws-metric {
   min-height: 0;
   padding: 12px 14px;
-}
-
-.portal-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 16px;
-}
-
-.portal-primary,
-.portal-secondary {
-  display: grid;
-  min-width: 0;
-  gap: 16px;
-}
-
-.portal-columns .ws-panel {
-  min-width: 0;
-  margin-bottom: 0;
-  overflow-wrap: anywhere;
-}
-
-.portal-secondary .ws-list {
-  max-height: 18rem;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
-.portal-secondary .ws-panel-title {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-@media (max-width: 1000px) {
-  .portal-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* ===== 登录页（账号界面）：整屏一页，不出现滚动条 ===== */

@@ -1,9 +1,11 @@
+// 调度后台任务和提醒，负责工作线程、续约及回收。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
-import com.activityassistant.orchestration.ActivityOrchestrator;
-import com.activityassistant.persistence.mapper.JobSchedulerMapper;
-import com.activityassistant.persistence.mapper.BackgroundJobMapper;
+import com.activityassistant.service.orchestration.ActivityOrchestrator;
+import com.activityassistant.mapper.JobSchedulerMapper;
+import com.activityassistant.mapper.BackgroundJobMapper;
 import com.activityassistant.support.Times;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

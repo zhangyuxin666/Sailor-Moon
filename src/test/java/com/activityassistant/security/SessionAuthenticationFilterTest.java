@@ -1,3 +1,5 @@
+// 验证强制改密期间的公开及认证路由准入。
+
 package com.activityassistant.security;
 
 import com.activityassistant.service.AuthService;

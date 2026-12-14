@@ -1,3 +1,5 @@
+# 验证分片边界、重叠及输入处理。
+
 import pytest
 
 from ai_service.chunker import split_document

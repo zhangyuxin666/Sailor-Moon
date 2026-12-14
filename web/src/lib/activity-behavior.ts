@@ -1,3 +1,5 @@
+// 发送活动浏览、停留和分享等行为事件。
+
 import { useEffect } from 'react';
 
 export function trackActivity(activityId: string, eventType: 'view' | 'dwell' | 'share_clicked', durationMs?: number) {

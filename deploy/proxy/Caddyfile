@@ -1,0 +1,15 @@
+# 定义生产反向代理与访问入口。
+
+{$DOMAIN} {
+    encode zstd gzip
+    reverse_proxy api:8080 {
+        header_up -Forwarded
+    }
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        -Server
+    }
+    request_body {
+        max_size 25MB
+    }
+}

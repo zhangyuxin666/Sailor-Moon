@@ -1,3 +1,5 @@
+// 帮助 Node 测试加载 TypeScript 源码。
+
 import { readFile } from 'node:fs/promises';
 import ts from '../node_modules/typescript/lib/typescript.js';
 

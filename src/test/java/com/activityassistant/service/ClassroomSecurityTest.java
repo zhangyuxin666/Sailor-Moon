@@ -1,8 +1,11 @@
+// 验证跨组织成员导入、班级及 QQ 权限边界。
+
 package com.activityassistant.service;
 
-import com.activityassistant.api.ApiModels;
+import com.activityassistant.dto.ApiModels;
 import com.activityassistant.config.AppProperties;
-import com.activityassistant.persistence.mapper.ClassroomMapper;
+import com.activityassistant.mapper.ClassroomMapper;
+import com.activityassistant.mapper.ClassroomSubmissionMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,8 +29,9 @@ class ClassroomSecurityTest {
     private final AuthService auth = mock(AuthService.class);
     private final AuditService audits = mock(AuditService.class);
     private final QqService qq = mock(QqService.class);
+    private final AppProperties properties = mock(AppProperties.class);
     private final ClassroomService service = new ClassroomService(
-            db, auth, audits, mock(StorageService.class), qq, mock(AppProperties.class));
+            db, mock(ClassroomSubmissionMapper.class), auth, audits, mock(StorageService.class), qq, properties);
     private final AccountPrincipal manager = new AccountPrincipal(
             "manager-id", "manager", "Manager", "", "manager", "active", "2026-10-25", 0);
     private Map<String, Object> classroom;
@@ -44,13 +48,62 @@ class ClassroomSecurityTest {
     }
 
     @Test
+    void firstClassFormOffersBindingCodeBeforeAnyClassExists() {
+        when(properties.qqConfigured()).thenReturn(true);
+        when(db.lockAccount(manager.username())).thenReturn(Optional.of(Map.of("id", manager.id())));
+        when(qq.managerBindingCode(manager.username())).thenReturn("123456");
+
+        assertThat(service.newClassQqBindings(manager))
+                .containsEntry("qq_configured", true).containsEntry("binding_code", "123456");
+
+        var order = inOrder(db, qq);
+        order.verify(db).insertOrganization(anyString(), anyString(), eq(manager.id()), anyString());
+        order.verify(db).addOrganizationOwner(anyString(), eq(manager.id()), anyString());
+        order.verify(qq).managerBindingCode(manager.username());
+        verify(db, never()).insertClass(anyString(), anyString(), anyString(), any(), anyString());
+    }
+
+    @Test
+    void firstClassFormReportsWhenTheQqBotIsUnconfigured() {
+        assertThat(service.newClassQqBindings(manager))
+                .containsEntry("qq_configured", false).containsEntry("binding_code", null);
+
+        verifyNoInteractions(db);
+        verify(qq, never()).managerBindingCode(anyString());
+    }
+
+    @Test
     void newClassDoesNotInheritAnyQqGroup() {
         when(auth.organizationOf(manager.id())).thenReturn("org-id");
 
-        Map<String, Object> result = service.createClass(manager, "New class");
+        Map<String, Object> result = service.createClass(manager, "New class", null);
 
         assertThat(result).containsEntry("qq_group_bound", false);
         verifyNoInteractions(qq);
+    }
+
+    @Test
+    void newClassesSaveTheirOwnAuthorizedQqGroup() {
+        when(auth.organizationOf(manager.id())).thenReturn("org-id");
+        when(qq.isGroupAuthorized("org-id", "group-a")).thenReturn(true);
+        when(qq.isGroupAuthorized("org-id", "group-b")).thenReturn(true);
+
+        var first = service.createClass(manager, "Class A", "group-a");
+        var second = service.createClass(manager, "Class B", "group-b");
+
+        assertThat(first).containsEntry("qq_group_bound", true);
+        assertThat(second).containsEntry("qq_group_bound", true);
+        verify(db).insertClass(eq(first.get("id").toString()), eq("Class A"), eq(manager.id()), eq("group-a"), anyString());
+        verify(db).insertClass(eq(second.get("id").toString()), eq("Class B"), eq(manager.id()), eq("group-b"), anyString());
+    }
+
+    @Test
+    void rejectsUnauthorizedQqGroupBeforeCreatingTheClass() {
+        when(auth.organizationOf(manager.id())).thenReturn("org-id");
+
+        assertThatThrownBy(() -> service.createClass(manager, "Class A", "foreign-group"))
+                .isInstanceOf(ApiException.class).hasMessageContaining("本组织");
+        verifyNoInteractions(db);
     }
 
     @Test
