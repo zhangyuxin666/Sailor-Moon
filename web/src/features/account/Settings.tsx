@@ -9,6 +9,7 @@ import { useAuth } from '../../lib/auth';
 import { passwordChangeRequired } from '../../lib/auth-policy';
 import { useToast } from '../../components/Toast';
 import DataState from '../../components/DataState';
+import PrivateContact from './PrivateContact';
 import LoginMethodSettings from './LoginMethodSettings';
 import ValleyCharacterEditor, { storedAppearance, type CharacterAppearance } from '../../components/ValleyCharacterEditor';
 import { formatDate } from '../../lib/utils';
@@ -167,6 +168,7 @@ export default function Settings() {
         </section>}
 
         {showAccount && !mustChangePassword && <LoginMethodSettings />}
+        {showAccount && !mustChangePassword && <PrivateContact />}
 
         {section.key === 'avatar' && account && <AvatarSettings key={account.username} username={account.username}
           name={account.display_name} role={isManager ? '管理者' : '参与者'} />}

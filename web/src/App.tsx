@@ -25,6 +25,7 @@ const ParticipantTasks = lazy(() => import('./features/classroom/ParticipantTask
 const Notifications = lazy(() => import('./features/dashboard/Notifications'));
 const Favorites = lazy(() => import('./features/dashboard/Favorites'));
 const Members = lazy(() => import('./features/classroom/Members'));
+const Workspace = lazy(() => import('./features/account/Workspace'));
 const Settings = lazy(() => import('./features/account/Settings'));
 const ActivityList = lazy(() => import('./features/activity/ActivityList'));
 const ActivityDetail = lazy(() => import('./features/activity/ActivityDetail'));
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="/chat" element={<ClassChat />} />
         <Route path="/assignments" element={<Assignments />} />
         <Route path="/participation" element={<Participation />} />
+        <Route path="/workspace" element={<Workspace />} />
         <Route path="/settings" element={<Settings />} />
         <Route element={<ParticipantPages />}>
           <Route path="/activity-tasks" element={<ParticipantTasks />} />

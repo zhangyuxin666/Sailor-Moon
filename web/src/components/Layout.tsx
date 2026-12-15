@@ -4,6 +4,8 @@
  */
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom';
+import { api, useApi } from '../lib/api';
+import type { Scope } from '../features/account/Workspace';
 import { useAuth } from '../lib/auth';
 import { passwordChangeRequired } from '../lib/auth-policy';
 import ValleyIcon from './ValleyIcon';
@@ -11,26 +13,7 @@ import WorkspacePet from './WorkspacePet';
 import { CharacterSprite, storedAppearance } from './ValleyCharacterEditor';
 
 const settingsItem = { to: '/settings', label: '设置', icon: '⚙' };
-const chatItem = { to: '/chat', label: '班级群聊', icon: '◉' };
-const managerNav = [
-  { to: '/analytics', label: '总览', icon: '◈' },
-  { to: '/activity', label: '任务管理', icon: '▣' },
-  { to: '/search', label: '全局搜索', icon: '⌕' },
-  { to: '/logs', label: '日志中心', icon: '≣' },
-  { to: '/members', label: '班级管理', icon: '◉' },
-  chatItem,
-  settingsItem,
-];
-const participantNav = [
-  { to: '/portal', label: '总览', icon: '◈' },
-  { to: '/assignments', label: '作业与待办', icon: '▤' },
-  { to: '/activity-tasks', label: '活动任务', icon: '▣' },
-  { to: '/my-notifications', label: '变更通知', icon: '☰' },
-  { to: '/favorites', label: '我的收藏', icon: '✦' },
-  { to: '/participation', label: '签到与反馈', icon: '✓' },
-  chatItem,
-  settingsItem,
-];
+type Navigation = { menus: typeof settingsItem[]; scopes: Scope[] };
 
 export default function Layout() {
   const { account, logout } = useAuth();
@@ -38,7 +21,8 @@ export default function Layout() {
   const isChat = useMatch('/chat');
   const isManager = account?.role === 'manager';
   const mustChangePassword = passwordChangeRequired(account);
-  const navItems = mustChangePassword ? [settingsItem] : isManager ? managerNav : participantNav;
+  const nav = useApi(async () => mustChangePassword ? null : api<Navigation>('/auth/workspace'), [account, mustChangePassword]);
+  const navItems = nav.data?.menus ?? [settingsItem];
   const [appearance, setAppearance] = useState(() => storedAppearance(account?.username));
 
   useEffect(() => {
@@ -65,7 +49,8 @@ export default function Layout() {
           </span>
         </NavLink>
 
-        <nav className={navItems === participantNav ? 'ws-nav participant-nav' : 'ws-nav'} aria-label="工作台导航">
+        <nav className={!isManager ? 'ws-nav participant-nav' : 'ws-nav'} aria-label="工作台导航">
+          {nav.error && <button className="ws-button light" onClick={nav.reload}>重新加载菜单</button>}
           {navItems.map((item) => (
             <NavLink key={item.to} to={item.to}>
               <span><ValleyIcon glyph={item.icon} /></span>
@@ -101,7 +86,7 @@ export default function Layout() {
           <span><img src="/assets/stardew/chicken.png" alt="" />今天也有新的收获</span>
         </div>
         <Suspense fallback={<div className="page-loading" role="status">页面加载中…</div>}>
-          <Outlet />
+          <Outlet context={nav} />
         </Suspense>
       </main>
       {!isChat && <WorkspacePet username={account?.username} displayName={account?.display_name} />}

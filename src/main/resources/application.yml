@@ -5,6 +5,14 @@ server:
   forward-headers-strategy: framework
 
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      timeout: 1s
+      connect-timeout: 1s
+      repositories:
+        enabled: false
   threads:
     virtual:
       enabled: true
@@ -47,6 +55,9 @@ spring:
       enabled: false
 
 management:
+  health:
+    redis:
+      enabled: ${REDIS_ENABLED:false}
   endpoints:
     web:
       exposure:

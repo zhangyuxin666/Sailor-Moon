@@ -71,6 +71,7 @@
         "io.sailor-moon.offline-test": "true"
       },
       "environment": {
+        "KEY_DIRECTORY": "/run/activity-keys",
         "SPRING_DATASOURCE_URL": "jdbc:postgresql://postgres:5432/e2etest",
         "SPRING_DATASOURCE_USERNAME": "e2etest",
         "SPRING_DATASOURCE_PASSWORD": "offline-e2e-db",
@@ -93,6 +94,7 @@
         "SEARCH_ENABLED": "false"
       },
       "volumes": [
+        "activity_keys:/run/activity-keys",
         "uploads:/app/data/uploads"
       ],
       "depends_on": {
@@ -120,6 +122,7 @@
         "io.sailor-moon.offline-test": "true"
       },
       "environment": {
+        "KEY_DIRECTORY": "/run/activity-keys",
         "SPRING_DATASOURCE_URL": "jdbc:postgresql://postgres:5432/e2etest",
         "SPRING_DATASOURCE_USERNAME": "e2etest",
         "SPRING_DATASOURCE_PASSWORD": "offline-e2e-db",
@@ -142,6 +145,7 @@
         "SEARCH_ENABLED": "false"
       },
       "volumes": [
+        "activity_keys:/run/activity-keys",
         "uploads:/app/data/uploads"
       ],
       "depends_on": {
@@ -166,6 +170,7 @@
         "io.sailor-moon.offline-test": "true"
       },
       "environment": {
+        "KEY_DIRECTORY": "/run/activity-keys",
         "SPRING_DATASOURCE_URL": "jdbc:postgresql://postgres:5432/e2etest",
         "SPRING_DATASOURCE_USERNAME": "e2etest",
         "SPRING_DATASOURCE_PASSWORD": "offline-e2e-db",
@@ -188,6 +193,7 @@
         "SEARCH_ENABLED": "false"
       },
       "volumes": [
+        "activity_keys:/run/activity-keys",
         "uploads:/app/data/uploads"
       ],
       "depends_on": {
@@ -249,6 +255,7 @@
         "io.sailor-moon.offline-test": "true"
       }
     },
+    "activity_keys": { "labels": { "io.sailor-moon.offline-test": "true" } },
     "uploads": {
       "labels": {
         "io.sailor-moon.offline-test": "true"
