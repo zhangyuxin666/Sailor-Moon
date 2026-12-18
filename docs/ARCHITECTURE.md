@@ -7,7 +7,7 @@
 - 浏览器只访问 Spring Boot 公网业务 API，React 构建文件同源托管。Spring 负责会话、权限、组织/班级、事务、持久化、工具副作用和审计。
 - FastAPI 位于 `ai_service/`，只提供内部 AI、嵌入和 RAG 检索；使用 `X-Internal-Token`。它不鉴权浏览器账号，不创建业务实体，也不发送 QQ。
 - Node.js QQ Gateway 负责 QQ WebSocket 和群消息 HTTP 传输；使用 `X-Gateway-Token` 与 `Idempotency-Key`。业务归属和权限由 Spring 校验。
-- PostgreSQL 16 + pgvector 是唯一运行时数据库。Flyway `src/main/resources/db/migration/` 管理结构；SQLite 仅保留为迁移源。
+- PostgreSQL 16 + pgvector 是项目数据库。Flyway `src/main/resources/db/migration/` 管理结构。
 - 文件在 `/app/data/uploads`；开发/集群模式绑定宿主目录，生产模式使用 `uploads_data` 命名卷。
 - `AI_INTERNAL_TOKEN` 与 `QQ_GATEWAY_TOKEN` 为不同内部令牌。文档、测试证据不得复制真实密钥或完整联系方式。
 
@@ -47,7 +47,7 @@
 - `src/main/java/.../mapper`：MyBatis DAO；`entity`：持久化记录；`dto`：接口请求模型。见 [项目结构图](diagrams/spring-boot-project-structure.png)。
 - `service/orchestration/`：统一协议、状态、固定编排和执行日志。
 - `ai_service/`、`qq-gateway/`：分别为 AI 服务与消息网关。
-- `docs/DESIGN.md` 说明模块、权限、关键时序、事务和恢复设计，并保留视觉规范；数据库关系与 V1–V8 见 `docs/DATABASE.md`。
+- `docs/DESIGN.md` 说明模块、权限、关键时序、事务和恢复设计，并保留视觉规范；数据库关系与 V19 建库基线 见 `docs/DATABASE.md`。
 
 角色按 [TEAM.md](TEAM.md) 分工，不能把全部 Java 业务或全部前端页面视为一个角色的工作。
 

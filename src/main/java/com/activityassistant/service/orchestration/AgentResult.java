@@ -1,3 +1,5 @@
+// 定义编排结束返回的执行结果。
+
 package com.activityassistant.service.orchestration;
 
 import java.util.Collections;

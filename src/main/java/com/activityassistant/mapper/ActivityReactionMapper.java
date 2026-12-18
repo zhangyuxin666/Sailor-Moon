@@ -1,3 +1,5 @@
+// 点赞、收藏和反应统计 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.*;

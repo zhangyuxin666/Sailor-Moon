@@ -1,5 +1,8 @@
+// 转发 React 页面路由，提供健康和就绪检查。
+
 package com.activityassistant.controller;
 
+import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.service.DatabaseHealthService;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.CacheControl;
@@ -23,6 +26,11 @@ import java.util.Map;
  */
 @Controller
 public class PageController {
+    private static final ClassPathResource INDEX_HTML = new ClassPathResource("static/index.html");
+    // 桌面大屏会用这张侧栏背景图，提前把它的地址和下载优先级告诉浏览器。
+    private static final String ANALYTICS_IMAGE_PRELOAD =
+            "</assets/stardew/divider.png>; rel=preload; as=image; media=\"(width > 980px)\"; fetchpriority=high";
+
     private final DatabaseHealthService database;
 
     public PageController(DatabaseHealthService database) {
@@ -38,9 +46,19 @@ public class PageController {
 
     @GetMapping({"/login", "/portal", "/agent", "/assignments", "/members",
             "/activity-tasks", "/my-notifications", "/favorites", "/my-files", "/discover", "/my-tasks",
-            "/settings", "/activity", "/participation", "/templates", "/knowledge", "/analytics", "/privacy"})
+            "/settings", "/chat", "/search", "/logs", "/activity", "/participation", "/templates", "/knowledge", "/privacy"})
     ResponseEntity<ClassPathResource> spaPage() {
         return indexHtml();
+    }
+
+    @GetMapping("/analytics")
+    ResponseEntity<ClassPathResource> analyticsPage(Authentication authentication) {
+        var response = indexHeaders();
+        if (authentication != null && authentication.getPrincipal() instanceof AccountPrincipal account && account.isManager()) {
+            // 随大屏 HTML 返回 Link，浏览器可以先请求图片，再从 CSS 复用它。
+            response.header(HttpHeaders.LINK, ANALYTICS_IMAGE_PRELOAD);
+        }
+        return response.body(INDEX_HTML);
     }
 
     /** 活动详情深层路径，如 /activity/123 */
@@ -72,12 +90,15 @@ public class PageController {
 
     /** 返回 SPA 构建产物 index.html，不缓存以确保每次拿到最新版本 */
     private ResponseEntity<ClassPathResource> indexHtml() {
+        return indexHeaders().body(INDEX_HTML);
+    }
+
+    private ResponseEntity.BodyBuilder indexHeaders() {
         return ResponseEntity.ok()
                 .contentType(MediaType.TEXT_HTML)
                 .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.PRAGMA, "no-cache")
-                .header(HttpHeaders.VARY, "Cookie")
-                .body(new ClassPathResource("static/index.html"));
+                .header(HttpHeaders.VARY, "Cookie");
     }
 
     private ResponseEntity<Void> redirect(String path) {

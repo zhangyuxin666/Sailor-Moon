@@ -1,3 +1,5 @@
+// 查询待发布行为事件并写入 Flink 兴趣窗口 SQL。
+
 package com.activityassistant.mapper;
 
 import com.activityassistant.entity.InterestWindow;

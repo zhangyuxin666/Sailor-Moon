@@ -1,3 +1,5 @@
+// 分析并保存可编辑草案，校验并发布人工确认的执行计划。
+
 package com.activityassistant.service;
 
 import com.activityassistant.dto.ApiModels;
@@ -218,6 +220,7 @@ public class AgentDraftService {
         JsonNode draft = (JsonNode) current.get("draft");
         ConfirmedPlans.validateDraft(draft);
         try {
+            // 使用加锁后读取的草案校验用户已确认内容，再根据草案意图执行发布。
             PublishOutcome result = execute(account, current, draft);
             drafts.publish(result.type(), result.id(), LocalDateTime.now().toString(), id);
             audits.write("agent.draft_publish", account.id(), String.valueOf(current.get("organization_id")), result.type(), result.id(), Map.of("draft_id", id));

@@ -1,3 +1,5 @@
+# 定义 Pydantic 请求、输出和规划相关校验。
+
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator

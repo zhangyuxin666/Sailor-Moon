@@ -1,3 +1,5 @@
+// 显示组织大屏图表，处理 SSE 与出错后的轮询。
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import DataState from '../../components/DataState';
 import { api } from '../../lib/api';

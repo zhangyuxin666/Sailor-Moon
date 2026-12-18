@@ -1,3 +1,5 @@
+// 验证改密清 Cookie、重新认证及管理员密码重置范围。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.dto.ApiModels;

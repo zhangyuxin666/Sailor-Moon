@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id": { "type": "keyword" },
+      "record_id": { "type": "keyword" },
+
+      "title": {
+        "type": "text",
+        "fields": {
+          "keyword": { "type": "keyword", "ignore_above": 512 },
+          "suggest": { "type": "search_as_you_type" }
+        }
+      },
+      "source": {
+        "type": "text",
+        "fields": {
+          "keyword": { "type": "keyword", "ignore_above": 512 },
+          "suggest": { "type": "search_as_you_type" }
+        }
+      },
+
+      "content": { "type": "text" },
+      "type": { "type": "keyword" },
+      "parent_id": { "type": "keyword" },
+      "organization_id": { "type": "keyword" },
+      "access_scope": { "type": "keyword" },
+      "owner_id": { "type": "keyword" },
+      "chunk_index": { "type": "integer" },
+      "version": { "type": "long" },
+      "updated_at": { "type": "date" },
+
+      "semantic_vector": {
+        "type": "dense_vector",
+        "dims": 1536,
+        "index": true,
+        "similarity": "cosine"
+      }
+    }
+  }
+}

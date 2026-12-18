@@ -1,3 +1,5 @@
+// 用数据库验证注册的持久化行为。
+
 package com.activityassistant.service;
 
 import com.activityassistant.dto.ApiModels;

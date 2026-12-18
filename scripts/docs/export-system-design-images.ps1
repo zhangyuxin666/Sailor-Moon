@@ -3,6 +3,8 @@
     [string]$OutDir = "docs/diagrams/system-design"
 )
 
+# 导出设计文档配套图片。
+
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 $vsdxPath = Join-Path $root $Vsdx

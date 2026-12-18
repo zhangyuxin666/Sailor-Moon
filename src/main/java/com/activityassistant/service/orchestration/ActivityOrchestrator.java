@@ -1,3 +1,5 @@
+// 执行活动的规划、表单、任务、日历及消息步骤，并通过步骤日志支持恢复。
+
 package com.activityassistant.service.orchestration;
 
 import com.activityassistant.config.AppProperties;
@@ -122,6 +124,7 @@ public class ActivityOrchestrator {
         return null;
         });
 
+        // 只有仍需活动时间的运行才暂停，补齐后可沿用已保存的计划继续执行。
         if(plan.path("event_time").asText().isBlank() && (plan.path("requires_event_time").asBoolean(false)||flag(workflow,"create_calendar",false)||flag(workflow,"schedule_reminder",false))) {
             guarded(activityId,false,()->{workflowData.markWaiting(activityId);agentRuns.waiting(activityId);return null;});
             return Map.of("activity_id",activityId,"status","waiting_input");
@@ -354,6 +357,7 @@ public class ActivityOrchestrator {
     JsonNode normalizeTaskIdentities(String activityId, JsonNode plan,
                                      List<Map<String, Object>> candidates, boolean storedPlan) {
         if (!plan.path("tasks").isArray()) return plan;
+        // 按当前班级的账号 ID 核对负责人，显示名称取自成员名单。
         Map<String, String> namesById = new LinkedHashMap<>();
         candidates.forEach(member -> namesById.put(
                 String.valueOf(member.get("account_id")), String.valueOf(member.get("display_name"))));

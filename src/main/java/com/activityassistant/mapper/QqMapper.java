@@ -1,3 +1,5 @@
+// QQ 群、绑定码及权限关联数据 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Delete;

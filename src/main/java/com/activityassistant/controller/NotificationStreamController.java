@@ -1,3 +1,5 @@
+// 提供个人站内消息 SSE 订阅接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.NotificationStreamService;

@@ -1,3 +1,5 @@
+// 定义生成来源、引用和生成元数据类型。
+
 export interface Generation {
   mode?: string;
   fallback_reason?: string;

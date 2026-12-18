@@ -1,3 +1,5 @@
+// 将网关投递记录持久化以供重启后查询。
+
 import { mkdirSync, readFileSync, openSync, writeSync, fsyncSync, closeSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -7,6 +9,7 @@ export class PersistentDeliveryJournal {
   file(key){return join(this.directory,createHash('sha256').update(key).digest('hex')+'.json');}
   read(key){try{return JSON.parse(readFileSync(this.file(key),'utf8'));}catch(e){if(e.code==='ENOENT')return null;throw e;}}
   write(key,value){
+    // 先写入专用临时文件，再原子替换正式记录，避免读取半写入的数据。
     const temp=this.file(key)+'.'+randomUUID()+'.tmp';const fd=openSync(temp,'wx',0o600);
     try{writeSync(fd,JSON.stringify(value));fsyncSync(fd);}finally{closeSync(fd);}
     renameSync(temp,this.file(key));
@@ -20,6 +23,7 @@ export class PersistentDeliveryJournal {
     const saved=this.read(key);
     if(saved&&saved.payload_hash!==hash)throw Object.assign(new Error('payload conflict'),{outcome:'conflict'});
     if(saved?.status==='sent')return {result:{id:saved.external_id},repeated:true};
+    // 磁盘记录若停留在发送中或结果未知，可能已投递成功，停止自动重发。
     if(saved&&saved.status!=='failed')throw Object.assign(new Error('delivery outcome unknown'),{outcome:'unknown'});
     const promise=(async()=>{
       this.write(key,{status:'sending',payload_hash:hash,updated_at:new Date().toISOString()});

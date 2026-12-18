@@ -1,3 +1,5 @@
+// 显示生成来源、依据和需用户确认的信息。
+
 import { Link } from 'react-router-dom';
 import type { Generation } from '../../types/generation';
 

@@ -1,23 +1,17 @@
 # 数据库与迁移脚本说明
 
-当前唯一运行时数据库为 PostgreSQL 16 + pgvector，连接和 Flyway 配置见 [application.yml](../src/main/resources/application.yml)。SQLite 仅作为历史迁移来源。服务端通过 MyBatis Mapper 访问数据库，模型不能直接写业务数据。
+项目数据库为 PostgreSQL 16 + pgvector，连接和 Flyway 配置见 [application.yml](../src/main/resources/application.yml)。服务端通过 MyBatis Mapper 访问数据库，模型不能直接写业务数据。
 
 ## 1. 结构初始化与版本管理
 
-Spring 启动时由 Flyway 按版本执行 `src/main/resources/db/migration/`，历史记录在 `flyway_schema_history`；当前配置启用迁移，基线版本为 0。首次需能创建 `vector` 扩展，使用仓库 pgvector 镜像可提供该扩展。数据库账号权限和目标数据库须事先就绪。
+Spring 启动时由 Flyway 管理迁移，历史记录在 `flyway_schema_history`。首次需能创建 `vector` 扩展，仓库使用的 pgvector 镜像已提供该扩展。数据库账号权限和目标数据库须事先就绪。
 
-不要手工逐个重复执行增量 SQL，也不要修改已在团队或部署环境执行过的迁移来修复字段。部分后续语句没有重复执行保护，应由 Flyway 管理；新增结构使用新版本。升级前备份数据，失败时保留原始错误与迁移记录，不能随意删除历史或清库。
+## 2. V19 建库基线
 
-## 2. V1–V8 迁移索引
-
-1. [V1__business_schema.sql](../src/main/resources/db/migration/V1__business_schema.sql)：建立业务基础表、组织/班级/账号、作业/文件、活动/任务/表单/提醒、消息/QQ、审计、幂等及 `rag_documents`；启用 `vector`，向量为 1536 维，使用 HNSW 余弦索引。
-2. [V2__agent_reliability.sql](../src/main/resources/db/migration/V2__agent_reliability.sql)：队列重试/心跳字段、步骤输入输出与幂等索引、`agent_runs`、知识内容哈希及范围内去重。
-3. [V3__run_protocol.sql](../src/main/resources/db/migration/V3__run_protocol.sql)：统一运行状态，增加 context/resolution/cancelled 字段，并迁移旧运行状态。
-4. [V4__run_input.sql](../src/main/resources/db/migration/V4__run_input.sql)：为等待补充的运行保存 `input_json`。
-5. [V5__activity_management.sql](../src/main/resources/db/migration/V5__activity_management.sql)：容量/截止/关闭、报名状态/身份/回执、活动与任务版本、依赖、按账号消息和持久变更队列。历史报名规范化身份的回填保留已有数据。
-6. [V6__reliable_execution.sql](../src/main/resources/db/migration/V6__reliable_execution.sql)：Worker/租约版本/期限、在途旧任务恢复边界、`outbound_deliveries` 及投递逻辑键和错误字段。
-7. [V7__knowledge_and_recaps.sql](../src/main/resources/db/migration/V7__knowledge_and_recaps.sql)：资料版本、时间和 embedding_profile；建立带请求标识、版本、统计快照、正文与生成状态的 `activity_recaps`。旧向量标记 `legacy_unknown`，不会默认当作新向量来源。
-8. [V8__participation_and_templates.sql](../src/main/resources/db/migration/V8__participation_and_templates.sql)：参与设置、追加式成员快照、签到、反馈、参与操作重放记录、业务模板及应用去重记录。
+- **新库**由 Flyway 一次执行 [B19__business_schema.sql](../src/main/resources/db/migration/B19__business_schema.sql)，建立截至 V19 的表、索引、约束、触发器和向量扩展。
+- **已有 Flyway 历史的库**由 [DatabaseMigrationConfig.java](../src/main/java/com/activityassistant/config/DatabaseMigrationConfig.java) 从基线恢复原迁移资源，供 Flyway 保留原文件名、校验和及版本顺序。已完成的迁移继续保留历史记录，尚未执行的版本照常补齐。
+- 现有非空架构需要有效的 Flyway 历史。升级前备份数据，保留原始错误和迁移记录。本地从旧源码更新后先执行 `mvn clean`，清除旧的编译资源副本。
+- 下一次结构变更用 `V20__描述.sql`。保留已发布的基线和其中的历史 SQL 内容，使旧库继续通过校验。
 
 ## 3. 核心实体关系
 
@@ -41,7 +35,7 @@ Spring 启动时由 Flyway 按版本执行 `src/main/resources/db/migration/`，
 
 RAG SQL 过滤组织/公共资料及 embedding_profile；仅配置相同维度不代表向量空间兼容。时间字段存在历史 VARCHAR 和新增 TIMESTAMPTZ，客户端新写入使用明确时区；旧无偏移时间按系统 TIMEZONE 解释。
 
-## 5. 运维查看与历史导入
+## 5. 迁移记录与备份恢复
 
 可在正确数据库中查看迁移版本，例如：
 
@@ -49,8 +43,6 @@ RAG SQL 过滤组织/公共资料及 embedding_profile；仅配置相同维度�
 SELECT installed_rank, version, description, success
 FROM flyway_schema_history ORDER BY installed_rank;
 ```
-
-使用 [scripts/migrate_sqlite_to_postgres.py](../scripts/migrate_sqlite_to_postgres.py) 前，先启动 Java 服务完成目标建表。脚本按共有列非覆盖复制并使用 `ON CONFLICT DO NOTHING`，不会自动修复历史账号、组织和向量语义；保留源库，核对记录和旧上传文件后再归档。命令示例见 README。
 
 备份和恢复须一起保存数据库、附件以及 QQ 网关持久日志；镜像和 SQL 结构不能代替这些数据。[backup.ps1](../scripts/backup.ps1) 与 [restore.ps1](../scripts/restore.ps1) 要求显式项目名并先停止除 PostgreSQL 外的所有服务；恢复只接受新隔离项目的空数据库和空附件/日志存储，不先运行 Flyway，也不覆盖已有数据。完整命令及校验边界见 [DEPLOYMENT.md](DEPLOYMENT.md)。恢复到独立环境后需实际核对数据、文件下载、组织权限和投递状态，本文件不表示恢复已经验收完成。
 

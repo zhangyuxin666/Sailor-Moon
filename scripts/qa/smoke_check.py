@@ -1,3 +1,5 @@
+# 对已运行服务做基本 HTTP 冒烟检查。
+
 """Read-only smoke check for a running Spring Boot business backend."""
 
 from __future__ import annotations

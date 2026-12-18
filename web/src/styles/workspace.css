@@ -1,3 +1,5 @@
+/* 工作台及其内容区域布局样式。 */
+
 .ws-user .ws-avatar {
   position: relative;
   flex-shrink: 0;

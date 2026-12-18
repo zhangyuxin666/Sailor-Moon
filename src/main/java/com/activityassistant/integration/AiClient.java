@@ -1,3 +1,5 @@
+// 封装 Java 对 FastAPI 内部接口的调用。
+
 package com.activityassistant.integration;
 
 import com.activityassistant.config.AppProperties;

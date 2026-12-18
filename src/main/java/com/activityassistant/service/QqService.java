@@ -1,3 +1,5 @@
+// 处理 QQ 群授权、群消息事件及活动通知业务。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

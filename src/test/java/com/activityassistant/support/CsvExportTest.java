@@ -1,3 +1,5 @@
+// 验证 CSV 转义、编码或安全输出行为。
+
 package com.activityassistant.support;
 
 import org.junit.jupiter.api.Test;

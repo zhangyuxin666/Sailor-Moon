@@ -1,3 +1,5 @@
+// 验证会话失效和权限拒绝的区分。
+
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadTypeScript } from './load-typescript.mjs';

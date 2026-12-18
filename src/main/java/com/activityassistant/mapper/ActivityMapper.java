@@ -1,3 +1,5 @@
+// 活动、任务、提醒、表单等活动基础 SQL。
+
 package com.activityassistant.mapper;
 
 import com.activityassistant.entity.Activity;

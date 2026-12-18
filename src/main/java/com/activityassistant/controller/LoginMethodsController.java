@@ -1,3 +1,5 @@
+// 提供微信扫码、手机号验证码及绑定和解绑接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.config.AppProperties;

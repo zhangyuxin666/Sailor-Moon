@@ -1,4 +1,6 @@
 @echo off
+rem Run the PowerShell launcher from the repository root and return its exit code.
+
 setlocal
 cd /d "%~dp0"
 

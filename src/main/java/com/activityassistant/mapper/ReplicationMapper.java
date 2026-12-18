@@ -1,3 +1,5 @@
+// 读取 PostgreSQL 主从复制及 WAL 状态。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Mapper;

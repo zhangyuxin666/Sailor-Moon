@@ -1,3 +1,5 @@
+// 提供管理者的签到反馈开关及统计面板。
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, useApi } from '../../lib/api';
 import { formatDate } from '../../lib/utils';

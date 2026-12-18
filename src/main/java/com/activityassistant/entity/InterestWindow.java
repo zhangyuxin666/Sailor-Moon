@@ -1,3 +1,5 @@
+// 定义行为兴趣统计窗口的数据结构。
+
 package com.activityassistant.entity;
 
 import java.time.LocalDateTime;

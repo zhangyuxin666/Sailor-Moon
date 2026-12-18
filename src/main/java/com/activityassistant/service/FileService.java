@@ -1,3 +1,5 @@
+// 处理分片上传会话、分片校验、合并结果和文件访问规则。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
@@ -118,6 +120,7 @@ public class FileService {
         int totalChunks = ((Number) session.get("total_chunks")).intValue();
         if (index < 0 || index >= totalChunks) throw ApiException.badRequest("分片序号超出范围");
 
+        // 按分片偏移计算应收字节数，允许最后一片短于标准分片。
         long expectedSize = Math.min(chunkSize, size - (long) index * chunkSize);
         if (content == null || content.length != expectedSize) {
             throw ApiException.badRequest("分片 " + index + " 大小不正确，期望 " + expectedSize + " 字节");
@@ -145,6 +148,7 @@ public class FileService {
     @Transactional
     public Map<String, Object> complete(AccountPrincipal account, String uploadId) {
         Map<String, Object> session = lockedSession(account, uploadId);
+        // 完成请求重试时返回原文件记录，避免再次合并和创建资产。
         if ("done".equals(session.get("status"))) {
             Map<String, Object> asset = fileAssets.findCompletedAsset(uploadId, account.id()).orElseThrow(() -> ApiException.notFound("上传结果不存在"));
             return Map.of("file_id", asset.get("id"), "filename", asset.get("original_filename"),
@@ -193,6 +197,7 @@ public class FileService {
         fileAssets.insertChunkedAsset(fileId, account.id(), key, filename, session.get("content_type"), size,
                 Instant.now().toString(), digest, uploadId);
         fileAssets.markDone(Instant.now().toString(), uploadId);
+        // 提交后清理临时分片。如果数据库提交失败，则撤掉合并文件并保留分片供重试。
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override public void afterCommit() { storage.deleteUpload(uploadId); }

@@ -1,3 +1,5 @@
+// 调度器发现待发送提醒等调度相关 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

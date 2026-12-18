@@ -1,3 +1,5 @@
+# 启动 Kafka/Flink 栈并部署真实业务 Flink SQL 作业。
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $compose = @('compose', '-p', 'sm-flink-demo', '-f', (Join-Path $root 'compose.flink.yml'))

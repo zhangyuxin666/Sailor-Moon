@@ -1,3 +1,5 @@
+// 验证活动管理请求、字段及规则校验。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.ActivityGateMapper;

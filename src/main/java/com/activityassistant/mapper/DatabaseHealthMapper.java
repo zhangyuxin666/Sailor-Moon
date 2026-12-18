@@ -1,3 +1,5 @@
+// 数据库可用性探测 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Mapper;

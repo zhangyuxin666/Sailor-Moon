@@ -1,3 +1,5 @@
+// 向 Kafka 发布待发送行为事件并消费 Flink 窗口结果入库。
+
 package com.activityassistant.service;
 
 import com.activityassistant.entity.InterestWindow;

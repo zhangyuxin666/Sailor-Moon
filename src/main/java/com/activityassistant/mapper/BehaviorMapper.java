@@ -1,3 +1,5 @@
+// 记录行为事件、查询本地兴趣画像和保存推荐相关 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.*;

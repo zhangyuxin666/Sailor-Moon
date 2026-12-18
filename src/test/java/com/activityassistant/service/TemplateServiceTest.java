@@ -1,3 +1,5 @@
+// 验证模板来源、合法结构及应用草案行为。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

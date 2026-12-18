@@ -1,3 +1,5 @@
+// 提供运行状态展示、错误脱敏与问卷字段处理。
+
 /** Presentation rules shared by activity pages. No transport or browser state. */
 export interface RunView {
   id?: string;

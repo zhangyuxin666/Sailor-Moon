@@ -1,3 +1,5 @@
+// 编辑活动字段、问题及生成的活动草案。
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import DataState from '../../components/DataState';

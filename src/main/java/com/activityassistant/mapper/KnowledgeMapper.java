@@ -1,3 +1,5 @@
+// 文档与分片、向量版本、去重和索引数据 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Delete;

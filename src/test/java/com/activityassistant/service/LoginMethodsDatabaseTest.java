@@ -1,3 +1,5 @@
+// 验证验证码单次使用、用途区分、扫码浏览器绑定等数据库行为。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

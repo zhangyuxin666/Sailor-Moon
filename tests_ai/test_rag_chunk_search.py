@@ -1,3 +1,5 @@
+# 验证知识分片的检索范围和结果处理。
+
 from ai_service.rag import RagStore
 
 

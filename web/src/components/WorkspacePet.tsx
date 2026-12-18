@@ -1,3 +1,5 @@
+// 工作台像素宠物的展示与交互。
+
 import { useEffect, useRef, useState } from 'react';
 import { CharacterSprite, DEFAULT_APPEARANCE, readAppearance, type CharacterAppearance } from './ValleyCharacterEditor';
 

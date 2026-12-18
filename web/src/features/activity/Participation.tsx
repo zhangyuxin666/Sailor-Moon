@@ -1,3 +1,5 @@
+// 提供参与者签到和反馈页面。
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';

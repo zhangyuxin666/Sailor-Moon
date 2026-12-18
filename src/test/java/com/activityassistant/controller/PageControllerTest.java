@@ -1,3 +1,5 @@
+// 验证首页跳转、缓存策略及登录页面 HTML 响应。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.DatabaseHealthService;

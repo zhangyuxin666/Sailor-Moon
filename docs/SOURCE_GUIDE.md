@@ -62,7 +62,7 @@ AI 不创建业务实体，网关不代替组织权限校验，业务副作用�
 
 ## 5. 数据、测试与修改约定
 
-[数据库脚本说明](DATABASE.md) 解释 V1–V8，SQL 为字段/约束的准确信息。Java 测试位于 `src/test/java`，AI 测试位于 `tests_ai`，前端测试位于 `web/tests`，网关测试由其 `package.json` 指定。命令统一见 [DEVELOPMENT.md](DEVELOPMENT.md)，本文不重复测试数量或声称全部通过。
+[数据库脚本说明](DATABASE.md) 解释 V19 建库基线及历史升级，SQL 为字段/约束的准确信息。Java 测试位于 `src/test/java`，AI 测试位于 `tests_ai`，前端测试位于 `web/tests`，网关测试由其 `package.json` 指定。命令统一见 [DEVELOPMENT.md](DEVELOPMENT.md)，本文不重复测试数量或声称全部通过。
 
 修改业务时从功能主责出发，联动 Controller、服务、前端类型/页面、API 文档及必要测试；结构变化增加 Flyway 迁移，不改已执行的历史脚本。真实密钥、业务附件、临时截图和个人任务记录不属于共享源码交付。
 

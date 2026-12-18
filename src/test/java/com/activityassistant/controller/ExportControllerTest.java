@@ -1,3 +1,5 @@
+// 验证 CSV 导出接口及下载响应。
+
 package com.activityassistant.controller;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.service.ExportService;

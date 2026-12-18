@@ -1,3 +1,5 @@
+# 验证备份恢复流程的安全边界和前置条件。
+
 # Pure safety-contract checks; this script never calls Docker.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

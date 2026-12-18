@@ -1,3 +1,5 @@
+// 处理改期、取消和活动变更相关规则。
+
 package com.activityassistant.service;
 
 import com.activityassistant.persistence.ReplicaReads;

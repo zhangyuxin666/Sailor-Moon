@@ -1,3 +1,5 @@
+// 参与者快照、签到、反馈、开放状态及统计 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

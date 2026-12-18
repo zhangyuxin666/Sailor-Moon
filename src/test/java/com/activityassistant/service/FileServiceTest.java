@@ -1,3 +1,5 @@
+// 验证文件服务上传、校验或权限相关规则。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

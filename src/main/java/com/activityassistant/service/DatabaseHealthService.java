@@ -1,3 +1,5 @@
+// 查询数据库可用性，为应用就绪检查提供结果。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.DatabaseHealthMapper;

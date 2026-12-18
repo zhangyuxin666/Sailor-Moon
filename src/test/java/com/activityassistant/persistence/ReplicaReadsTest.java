@@ -1,3 +1,5 @@
+// 验证事务使用主库、从库不可用时回退和相关计数。
+
 package com.activityassistant.persistence;
 
 import com.activityassistant.mapper.ActivityMapper;

@@ -1,3 +1,5 @@
+// 集中读取应用参数，包括会话、存储、AI 和 QQ 配置。
+
 package com.activityassistant.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;

@@ -1,3 +1,5 @@
+-- 定义真实业务流的 Flink 去重、窗口聚合及 Kafka 输出。
+
 -- Application topic and output topic are provisioned by scripts/flink/app.ps1.
 SET 'table.local-time-zone' = 'UTC';
 SET 'table.dml-sync' = 'false';
@@ -13,6 +15,7 @@ CREATE TABLE activity_behavior (
     duration_ms INT,
     event_time_ms BIGINT,
     event_time AS TO_TIMESTAMP_LTZ(event_time_ms, 3),
+    -- 按客户端上报的事件时间聚合，并用十秒水位线容纳乱序到达的事件。
     WATERMARK FOR event_time AS event_time - INTERVAL '10' SECOND
 ) WITH (
     'connector' = 'kafka',
@@ -53,6 +56,7 @@ WHERE row_num = 1;
 
 -- 按用户、类别和一分钟窗口计算完整聚合结果。
 -- 注意：当前流计算未包含点击事件，应用内画像为点击加一分。
+-- 按账号和类别汇总行为，撤销点赞或收藏时扣回对应分值。
 INSERT INTO app_interest_output
 SELECT account_id, category, window_start, window_end,
        SUM(CAST(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END AS BIGINT)),

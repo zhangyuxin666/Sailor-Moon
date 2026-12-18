@@ -1,3 +1,5 @@
+// 提供活动创建、详情、运行、公开表单、任务状态与日历等接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.dto.ApiModels;

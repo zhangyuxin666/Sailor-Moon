@@ -1,3 +1,5 @@
+// 提供改期、取消、报名规则、任务与变更记录的管理操作。
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, useApi } from '../../lib/api';
 import { isoToLocal, localToISO, formatDate } from '../../lib/utils';

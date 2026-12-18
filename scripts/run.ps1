@@ -9,6 +9,8 @@ param(
     [switch]$ReadWriteSplit
 )
 
+# 解析启动模式、运行 Compose 并等待服务就绪。
+
 $ErrorActionPreference = "Stop"
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $envFile = Join-Path $projectRoot ".env"

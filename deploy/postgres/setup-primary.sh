@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# 初始化主库复制账号及其所需权限。
+
 set -Eeuo pipefail
 : "${REPLICATION_PASSWORD:?}" "${READER_PASSWORD:?}" "${PGUSER:?}"
 psql --no-psqlrc --set=ON_ERROR_STOP=1 \

@@ -1,3 +1,5 @@
+// 验证重复报名请求的重放处理。
+
 package com.activityassistant.service;
 import com.activityassistant.mapper.ActivityGateMapper;
 import com.activityassistant.mapper.RegistrationMapper;

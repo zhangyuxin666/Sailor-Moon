@@ -1,3 +1,5 @@
+# 使开发 API 可接入 Kafka 和 Flink 兴趣画像链路。
+
 # Overlay for the local app. Start the isolated Flink stack first.
 services:
   api:

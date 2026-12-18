@@ -1,3 +1,5 @@
+// 呈现运行步骤、缺失信息、补充与恢复操作。
+
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../lib/api';
 import { isoToLocal, localToISO } from '../../lib/utils';

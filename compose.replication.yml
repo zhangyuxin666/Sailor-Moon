@@ -1,3 +1,5 @@
+# 叠加 PostgreSQL 主从物理流复制和应用只读连接。
+
 # Overlay: docker compose -f compose.cluster.yml -f compose.replication.yml up -d --build
 # Also supports compose.yml and compose.prod.yml. Keep postgres_data; replica has its own volume.
 services:

@@ -1,3 +1,5 @@
+// 提供知识资料列表、编辑和重索引交互。
+
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {api,useApi} from '../../lib/api';

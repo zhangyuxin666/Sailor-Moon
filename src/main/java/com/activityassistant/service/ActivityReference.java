@@ -1,3 +1,5 @@
+// 读取生成活动草案时上传的 PDF、DOCX、TXT 或 Markdown 参考文档并提取文字。
+
 package com.activityassistant.service;
 
 import com.activityassistant.support.ApiException;

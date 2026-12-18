@@ -1,3 +1,5 @@
+// 账号管理、所属组织与账号变更 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Delete;

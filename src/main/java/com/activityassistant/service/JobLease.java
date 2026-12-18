@@ -1,3 +1,5 @@
+// 保存并检查后台任务的领取令牌、租约版本和执行期限。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.BackgroundJobMapper;

@@ -1,3 +1,5 @@
+// 提供大屏概览查询与 SSE 订阅接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.AnalyticsService;

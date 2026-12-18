@@ -1,3 +1,5 @@
+# 定义生产反向代理与访问入口。
+
 {$DOMAIN} {
     encode zstd gzip
     reverse_proxy api:8080 {

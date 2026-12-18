@@ -1,0 +1,4227 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "活动管家 API",
+    "description": "由源码自动生成，认证方式：Cookie activity_session（先调用 /auth/login）",
+    "version": "2.0.0"
+  },
+  "servers": [
+    {
+      "description": "集群模式（start.bat 默认）",
+      "url": "http://127.0.0.1:18080"
+    },
+    {
+      "description": "单实例模式（start.bat -Single）",
+      "url": "http://127.0.0.1:8080"
+    }
+  ],
+  "security": [
+    {
+      "cookieAuth": []
+    }
+  ],
+  "tags": [],
+  "paths": {
+    "/behavior/events": {
+      "post": {
+        "tags": [
+          "ActivityBehavior"
+        ],
+        "summary": "record",
+        "operationId": "ActivityBehavior_record_POST__behavior_events",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/behavior/overview": {
+      "get": {
+        "tags": [
+          "ActivityBehavior"
+        ],
+        "summary": "overview",
+        "operationId": "ActivityBehavior_overview_GET__behavior_overview",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/activities": {
+      "post": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "create",
+        "operationId": "Activity_create_POST__activities",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityCreateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/activities": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "list",
+        "operationId": "Activity_list_GET__portal_activities",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/integrations/qq/status": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "qqStatus",
+        "operationId": "Activity_qqStatus_GET__integrations_qq_status",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/messages": {
+      "post": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "message",
+        "operationId": "Activity_message_POST__activities__activityId__messages",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityMessageRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/forms/{formId}": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "publicForm",
+        "operationId": "Activity_publicForm_GET__public_forms__formId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/forms/{formId}/registrations": {
+      "post": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "register",
+        "operationId": "Activity_register_POST__forms__formId__registrations",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{runId}": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "run",
+        "operationId": "Activity_run_GET__runs__runId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/runs/{runId}/input": {
+      "post": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "input",
+        "operationId": "Activity_input_POST__runs__runId__input",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunInputRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{runId}/resume": {
+      "post": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "resume",
+        "operationId": "Activity_resume_POST__runs__runId__resume",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{activityId}": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "activity",
+        "operationId": "Activity_activity_GET__activities__activityId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{activityId}/form-stats": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "stats",
+        "operationId": "Activity_stats_GET__activities__activityId__form_stats",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/reminders/{reminderId}/cancel": {
+      "post": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "cancel",
+        "operationId": "Activity_cancel_POST__reminders__reminderId__cancel",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "reminderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tasks/{taskId}": {
+      "patch": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "updateTask",
+        "operationId": "Activity_updateTask_PATCH__tasks__taskId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskUpdateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/reactions": {
+      "get": {
+        "tags": [
+          "ActivityReaction"
+        ],
+        "summary": "status",
+        "operationId": "ActivityReaction_status_GET__activities__id__reactions",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/reactions/{kind}": {
+      "put": {
+        "tags": [
+          "ActivityReaction"
+        ],
+        "summary": "add",
+        "operationId": "ActivityReaction_add_PUT__activities__id__reactions__kind_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "ActivityReaction"
+        ],
+        "summary": "remove",
+        "operationId": "ActivityReaction_remove_DELETE__activities__id__reactions__kind_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/me/favorites": {
+      "get": {
+        "tags": [
+          "ActivityReaction"
+        ],
+        "summary": "favorites",
+        "operationId": "ActivityReaction_favorites_GET__me_favorites",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/agent/drafts": {
+      "post": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "create",
+        "operationId": "Agent_create_POST__agent_drafts",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "list",
+        "operationId": "Agent_list_GET__agent_drafts",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/agent/drafts/activities/generate": {
+      "post": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "generateActivityWithDocument",
+        "operationId": "Agent_generateActivityWithDocument_POST__agent_drafts_activities_generate",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "$ref": "#/components/schemas/MultipartFile",
+                "javaType": "MultipartFile"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "/agent/drafts/activities": {
+      "post": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "createManualActivity",
+        "operationId": "Agent_createManualActivity_POST__agent_drafts_activities",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualActivityDraftRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "activityDrafts",
+        "operationId": "Agent_activityDrafts_GET__agent_drafts_activities",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/agent/drafts/{id}": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "get",
+        "operationId": "Agent_get_GET__agent_drafts__id_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "update",
+        "operationId": "Agent_update_PUT__agent_drafts__id_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDraftUpdateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/drafts/{id}/publish": {
+      "post": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "publish",
+        "operationId": "Agent_publish_POST__agent_drafts__id__publish",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/analytics/overview": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "overview",
+        "operationId": "Analytics_overview_GET__analytics_overview",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "defaultValue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/analytics/stream": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "stream",
+        "operationId": "Analytics_stream_GET__analytics_stream",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "defaultValue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/status": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "status",
+        "operationId": "Auth_status_GET__auth_status",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "security": []
+      }
+    },
+    "/auth/bootstrap": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "bootstrap",
+        "operationId": "Auth_bootstrap_POST__auth_bootstrap",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "login",
+        "operationId": "Auth_login_POST__auth_login",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "register",
+        "operationId": "Auth_register_POST__auth_register",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "logout",
+        "operationId": "Auth_logout_POST__auth_logout",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/auth/change-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "changePassword",
+        "operationId": "Auth_changePassword_POST__auth_change_password",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{accountId}/reset-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "resetPassword",
+        "operationId": "Auth_resetPassword_POST__accounts__accountId__reset_password",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/privacy/consent": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "privacy",
+        "operationId": "Auth_privacy_POST__privacy_consent",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyConsentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit-logs": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "auditLogs",
+        "operationId": "Auth_auditLogs_GET__audit_logs",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "defaultValue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/account/export": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "export",
+        "operationId": "Auth_export_GET__account_export",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/account": {
+      "delete": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "deleteAccount",
+        "operationId": "Auth_deleteAccount_DELETE__account",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/chat/rooms": {
+      "get": {
+        "tags": [
+          "ClassChat"
+        ],
+        "summary": "rooms",
+        "operationId": "ClassChat_rooms_GET__api_chat_rooms",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/chat/rooms/{classId}/messages": {
+      "get": {
+        "tags": [
+          "ClassChat"
+        ],
+        "summary": "messages",
+        "operationId": "ClassChat_messages_GET__api_chat_rooms__classId__messages",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "required",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "required",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "ClassChat"
+        ],
+        "summary": "send",
+        "operationId": "ClassChat_send_POST__api_chat_rooms__classId__messages",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/dashboard": {
+      "get": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "dashboard",
+        "operationId": "Classroom_dashboard_GET__portal_dashboard",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/classes": {
+      "post": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "createClass",
+        "operationId": "Classroom_createClass_POST__classes",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassCreateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/classes/qq-bindings": {
+      "get": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "newClassQqBindings",
+        "operationId": "Classroom_newClassQqBindings_GET__classes_qq_bindings",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/classes/{classId}/qq-bindings": {
+      "get": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "qqBindings",
+        "operationId": "Classroom_qqBindings_GET__classes__classId__qq_bindings",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/classes/{classId}/qq-binding": {
+      "put": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "bindQqGroup",
+        "operationId": "Classroom_bindQqGroup_PUT__classes__classId__qq_binding",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassQqBindingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/classes/{classId}/members": {
+      "post": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "importMembers",
+        "operationId": "Classroom_importMembers_POST__classes__classId__members",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RosterImportRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "members",
+        "operationId": "Classroom_members_GET__classes__classId__members",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/classes/member-template.xlsx": {
+      "get": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "memberTemplate",
+        "operationId": "Classroom_memberTemplate_GET__classes_member_template_xlsx",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/classes/{classId}/members/import-excel": {
+      "post": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "importExcel",
+        "operationId": "Classroom_importExcel_POST__classes__classId__members_import_excel",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {},
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/classes/{classId}/todos": {
+      "post": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "createTodo",
+        "operationId": "Classroom_createTodo_POST__classes__classId__todos",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoCreateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/todos/{todoId}": {
+      "get": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "todo",
+        "operationId": "Classroom_todo_GET__todos__todoId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "todoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/todos/{todoId}/submit": {
+      "post": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "submit",
+        "operationId": "Classroom_submit_POST__todos__todoId__submit",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "todoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "defaultValue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {},
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/todos/{todoId}/remind": {
+      "post": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "remind",
+        "operationId": "Classroom_remind_POST__todos__todoId__remind",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "todoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/todos/{todoId}/reminders": {
+      "post": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "schedule",
+        "operationId": "Classroom_schedule_POST__todos__todoId__reminders",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "todoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoReminderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/todos/{todoId}/submissions/{accountId}/file": {
+      "get": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "download",
+        "operationId": "Classroom_download_GET__todos__todoId__submissions__accountId__file",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "todoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/cluster/node": {
+      "get": {
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "node",
+        "operationId": "Cluster_node_GET__cluster_node",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/cluster/database": {
+      "get": {
+        "tags": [
+          "DatabaseRouting"
+        ],
+        "summary": "database",
+        "operationId": "DatabaseRouting_database_GET__cluster_database",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/activities/{id}/deliveries/{deliveryId}/check": {
+      "post": {
+        "tags": [
+          "DeliveryRecovery"
+        ],
+        "summary": "check",
+        "operationId": "DeliveryRecovery_check_POST__activities__id__deliveries__deliveryId__check",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deliveryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/reminders/{reminderId}/retry": {
+      "post": {
+        "tags": [
+          "DeliveryRecovery"
+        ],
+        "summary": "retryReminder",
+        "operationId": "DeliveryRecovery_retryReminder_POST__activities__id__reminders__reminderId__retry",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reminderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/exports/registrations.csv": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "registrations",
+        "operationId": "Export_registrations_GET__activities__id__exports_registrations_csv",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/exports/tasks.csv": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "tasks",
+        "operationId": "Export_tasks_GET__activities__id__exports_tasks_csv",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/todos/{id}/exports/missing.csv": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "missing",
+        "operationId": "Export_missing_GET__todos__id__exports_missing_csv",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/files/uploads": {
+      "post": {
+        "tags": [
+          "File"
+        ],
+        "summary": "init",
+        "operationId": "File_init_POST__files_uploads",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadInitRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/uploads/{uploadId}": {
+      "get": {
+        "tags": [
+          "File"
+        ],
+        "summary": "status",
+        "operationId": "File_status_GET__files_uploads__uploadId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "uploadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "File"
+        ],
+        "summary": "abort",
+        "operationId": "File_abort_DELETE__files_uploads__uploadId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "uploadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/files/uploads/{uploadId}/chunks/{index}": {
+      "put": {
+        "tags": [
+          "File"
+        ],
+        "summary": "putChunk",
+        "operationId": "File_putChunk_PUT__files_uploads__uploadId__chunks__index_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "uploadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/files/uploads/{uploadId}/complete": {
+      "post": {
+        "tags": [
+          "File"
+        ],
+        "summary": "complete",
+        "operationId": "File_complete_POST__files_uploads__uploadId__complete",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "uploadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/files/batch": {
+      "post": {
+        "tags": [
+          "File"
+        ],
+        "summary": "batch",
+        "operationId": "File_batch_POST__files_batch",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "files",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "$ref": "#/components/schemas/MultipartFile",
+                "javaType": "MultipartFile"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "/files/mine": {
+      "get": {
+        "tags": [
+          "File"
+        ],
+        "summary": "list",
+        "operationId": "File_list_GET__files_mine",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/files/{fileId}": {
+      "delete": {
+        "tags": [
+          "File"
+        ],
+        "summary": "delete",
+        "operationId": "File_delete_DELETE__files__fileId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/files/{fileId}/download": {
+      "get": {
+        "tags": [
+          "File"
+        ],
+        "summary": "download",
+        "operationId": "File_download_GET__files__fileId__download",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/qq/events": {
+      "post": {
+        "tags": [
+          "InternalQq"
+        ],
+        "summary": "inbound",
+        "operationId": "InternalQq_inbound_POST__internal_qq_events",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QqInboundRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge/documents": {
+      "post": {
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "add",
+        "operationId": "Knowledge_add_POST__knowledge_documents",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeDocumentRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "list",
+        "operationId": "Knowledge_list_GET__knowledge_documents",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/knowledge/search": {
+      "post": {
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "search",
+        "operationId": "Knowledge_search_POST__knowledge_search",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeSearchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge/documents/{id}": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "get",
+        "operationId": "Knowledge_get_GET__knowledge_documents__id_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "update",
+        "operationId": "Knowledge_update_PUT__knowledge_documents__id_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "delete",
+        "operationId": "Knowledge_delete_DELETE__knowledge_documents__id_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/knowledge/documents/{id}/reindex": {
+      "post": {
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "reindex",
+        "operationId": "Knowledge_reindex_POST__knowledge_documents__id__reindex",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/login-methods": {
+      "get": {
+        "tags": [
+          "LoginMethods"
+        ],
+        "summary": "availability",
+        "operationId": "LoginMethods_availability_GET__auth_login_methods",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/account/login-methods": {
+      "get": {
+        "tags": [
+          "LoginMethods"
+        ],
+        "summary": "bindings",
+        "operationId": "LoginMethods_bindings_GET__account_login_methods",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "LoginMethods"
+        ],
+        "summary": "remove",
+        "operationId": "LoginMethods_remove_DELETE__account_login_methods",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Password"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/phone/code": {
+      "post": {
+        "tags": [
+          "LoginMethods"
+        ],
+        "summary": "sendPhone",
+        "operationId": "LoginMethods_sendPhone_POST__auth_phone_code",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Phone"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/phone/login": {
+      "post": {
+        "tags": [
+          "LoginMethods"
+        ],
+        "summary": "loginPhone",
+        "operationId": "LoginMethods_loginPhone_POST__auth_phone_login",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneCode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/login-methods/phone/code": {
+      "post": {
+        "tags": [
+          "LoginMethods"
+        ],
+        "summary": "sendBindingCode",
+        "operationId": "LoginMethods_sendBindingCode_POST__account_login_methods_phone_code",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneBinding"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/login-methods/phone": {
+      "post": {
+        "tags": [
+          "LoginMethods"
+        ],
+        "summary": "bindPhone",
+        "operationId": "LoginMethods_bindPhone_POST__account_login_methods_phone",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneCode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/wechat/start": {
+      "post": {
+        "tags": [
+          "LoginMethods"
+        ],
+        "summary": "startWechat",
+        "operationId": "LoginMethods_startWechat_POST__auth_wechat_start",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/account/login-methods/wechat": {
+      "post": {
+        "tags": [
+          "LoginMethods"
+        ],
+        "summary": "bindWechat",
+        "operationId": "LoginMethods_bindWechat_POST__account_login_methods_wechat",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Password"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "notifications",
+        "operationId": "Management_notifications_GET__notifications",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/activities/{id}/registration-settings": {
+      "put": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "settings",
+        "operationId": "Management_settings_PUT__activities__id__registration_settings",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/forms/{formId}/registrations/{registrationId}/receipt": {
+      "post": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "receipt",
+        "operationId": "Management_receipt_POST__forms__formId__registrations__registrationId__receipt",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "registrationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/registrations/{registrationId}/cancel": {
+      "post": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "cancelRegistration",
+        "operationId": "Management_cancelRegistration_POST__activities__id__registrations__registrationId__cancel",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "registrationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/forms/{formId}/registrations/{registrationId}/cancel": {
+      "post": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "withdraw",
+        "operationId": "Management_withdraw_POST__forms__formId__registrations__registrationId__cancel",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "registrationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "cancel",
+        "operationId": "Management_cancel_POST__activities__id__cancel",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{runId}/cancel": {
+      "post": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "cancelRun",
+        "operationId": "Management_cancelRun_POST__runs__runId__cancel",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/reschedule": {
+      "post": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "reschedule",
+        "operationId": "Management_reschedule_POST__activities__id__reschedule",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/changes": {
+      "get": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "changes",
+        "operationId": "Management_changes_GET__activities__id__changes",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/changes/{changeId}/retry": {
+      "post": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "retry",
+        "operationId": "Management_retry_POST__activities__id__changes__changeId__retry",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "changeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/task-management": {
+      "get": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "taskView",
+        "operationId": "Management_taskView_GET__activities__id__task_management",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/tasks": {
+      "post": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "createTask",
+        "operationId": "Management_createTask_POST__activities__id__tasks",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/tasks/{taskId}": {
+      "put": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "editTask",
+        "operationId": "Management_editTask_PUT__activities__id__tasks__taskId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/stream": {
+      "get": {
+        "tags": [
+          "NotificationStream"
+        ],
+        "summary": "stream",
+        "operationId": "NotificationStream_stream_GET__notifications_stream",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "tags": [
+          "Page"
+        ],
+        "summary": "root",
+        "operationId": "Page_root_GET__",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/activity/{activityId}": {
+      "get": {
+        "tags": [
+          "Page"
+        ],
+        "summary": "activityDetail",
+        "operationId": "Page_activityDetail_GET__activity__activityId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/forms/{formId}": {
+      "get": {
+        "tags": [
+          "Page"
+        ],
+        "summary": "publicForm",
+        "operationId": "Page_publicForm_GET__forms__formId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Page"
+        ],
+        "summary": "health",
+        "operationId": "Page_health_GET__health",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "security": []
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Page"
+        ],
+        "summary": "ready",
+        "operationId": "Page_ready_GET__health_ready",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "security": []
+      }
+    },
+    "/participation/activities": {
+      "get": {
+        "tags": [
+          "Participation"
+        ],
+        "summary": "activities",
+        "operationId": "Participation_activities_GET__participation_activities",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/activities/{id}/participation": {
+      "get": {
+        "tags": [
+          "Participation"
+        ],
+        "summary": "management",
+        "operationId": "Participation_management_GET__activities__id__participation",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/participation/me": {
+      "get": {
+        "tags": [
+          "Participation"
+        ],
+        "summary": "mine",
+        "operationId": "Participation_mine_GET__activities__id__participation_me",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/participation/settings": {
+      "put": {
+        "tags": [
+          "Participation"
+        ],
+        "summary": "settings",
+        "operationId": "Participation_settings_PUT__activities__id__participation_settings",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/check-ins": {
+      "post": {
+        "tags": [
+          "Participation"
+        ],
+        "summary": "checkIn",
+        "operationId": "Participation_checkIn_POST__activities__id__check_ins",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/feedback": {
+      "post": {
+        "tags": [
+          "Participation"
+        ],
+        "summary": "feedback",
+        "operationId": "Participation_feedback_POST__activities__id__feedback",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/recap": {
+      "post": {
+        "tags": [
+          "Recap"
+        ],
+        "summary": "generate",
+        "operationId": "Recap_generate_POST__activities__id__recap",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/recaps": {
+      "get": {
+        "tags": [
+          "Recap"
+        ],
+        "summary": "list",
+        "operationId": "Recap_list_GET__activities__id__recaps",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/recaps/{recapId}": {
+      "get": {
+        "tags": [
+          "Recap"
+        ],
+        "summary": "get",
+        "operationId": "Recap_get_GET__activities__id__recaps__recapId_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "recapId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/activities/{id}/finish": {
+      "post": {
+        "tags": [
+          "Recap"
+        ],
+        "summary": "finish",
+        "operationId": "Recap_finish_POST__activities__id__finish",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/business-templates": {
+      "get": {
+        "tags": [
+          "Template"
+        ],
+        "summary": "list",
+        "operationId": "Template_list_GET__business_templates",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Template"
+        ],
+        "summary": "create",
+        "operationId": "Template_create_POST__business_templates",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/business-templates/sources": {
+      "get": {
+        "tags": [
+          "Template"
+        ],
+        "summary": "sources",
+        "operationId": "Template_sources_GET__business_templates_sources",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/business-templates/{id}": {
+      "get": {
+        "tags": [
+          "Template"
+        ],
+        "summary": "get",
+        "operationId": "Template_get_GET__business_templates__id_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Template"
+        ],
+        "summary": "update",
+        "operationId": "Template_update_PUT__business_templates__id_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Template"
+        ],
+        "summary": "delete",
+        "operationId": "Template_delete_DELETE__business_templates__id_",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/business-templates/{id}/apply": {
+      "post": {
+        "tags": [
+          "Template"
+        ],
+        "summary": "apply",
+        "operationId": "Template_apply_POST__business_templates__id__apply",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "activity_session"
+      }
+    },
+    "schemas": {
+      "AppProperties": {
+        "type": "object",
+        "properties": {
+          "publicBaseUrl": {
+            "type": "string"
+          },
+          "cookieSecure": {
+            "type": "boolean"
+          },
+          "sessionDays": {
+            "type": "integer"
+          },
+          "uploadMaxMb": {
+            "type": "integer"
+          },
+          "userStorageQuotaMb": {
+            "type": "integer"
+          },
+          "storageLocalPath": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "aiBaseUrl": {
+            "type": "string"
+          },
+          "aiInternalToken": {
+            "type": "string"
+          },
+          "qqGatewayBaseUrl": {
+            "type": "string"
+          },
+          "qqGatewayToken": {
+            "type": "string"
+          },
+          "qqBotAppId": {
+            "type": "string"
+          },
+          "qqBotAppSecret": {
+            "type": "string"
+          },
+          "httpTimeout": {
+            "type": "object",
+            "$ref": "#/components/schemas/Duration",
+            "javaType": "Duration"
+          }
+        }
+      },
+      "Connection": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "session": {
+            "type": "object",
+            "$ref": "#/components/schemas/WebSocketSession",
+            "javaType": "WebSocketSession"
+          }
+        }
+      },
+      "LoginMethodProperties": {
+        "type": "object",
+        "properties": {
+          "wechatAppId": {
+            "type": "string"
+          },
+          "wechatAppSecret": {
+            "type": "string"
+          },
+          "smsAccessKeyId": {
+            "type": "string"
+          },
+          "smsAccessKeySecret": {
+            "type": "string"
+          },
+          "smsSignName": {
+            "type": "string"
+          },
+          "smsTemplateCode": {
+            "type": "string"
+          },
+          "smsSchemeName": {
+            "type": "string"
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "integer"
+          }
+        }
+      },
+      "MessageRequest": {
+        "type": "object",
+        "properties": {
+          "clientMessageId": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientMessageId",
+          "body"
+        ]
+      },
+      "ClassQqBindingRequest": {
+        "type": "object",
+        "properties": {
+          "groupOpenid": {
+            "type": "string"
+          }
+        }
+      },
+      "UploadInitRequest": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "chunkSize": {
+            "type": "integer"
+          }
+        }
+      },
+      "Phone": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "PhoneBinding": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "password"
+        ]
+      },
+      "PhoneCode": {
+        "type": "object",
+        "properties": {
+          "challengeId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "challengeId",
+          "code"
+        ]
+      },
+      "Password": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "BootstrapRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "acceptPrivacy": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "username",
+          "displayName",
+          "password",
+          "organizationName"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "acceptPrivacy": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "username",
+          "displayName",
+          "password",
+          "role"
+        ]
+      },
+      "PasswordChangeRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "properties": {
+          "newPassword": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPassword"
+        ]
+      },
+      "PrivacyConsentRequest": {
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClassCreateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "groupOpenid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "RosterMember": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "studentNo": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "displayName",
+          "password"
+        ]
+      },
+      "RosterImportRequest": {
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "$ref": "#/components/schemas/RosterMember",
+              "javaType": "RosterMember"
+            }
+          }
+        },
+        "required": [
+          "members"
+        ]
+      },
+      "TodoCreateRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "deadline"
+        ]
+      },
+      "TodoReminderRequest": {
+        "type": "object",
+        "properties": {
+          "remindAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "remindAt"
+        ]
+      },
+      "AgentRequest": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "classId"
+        ]
+      },
+      "AgentDraftUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "draft": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "draft"
+        ]
+      },
+      "ManualActivityDraftRequest": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "draft": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "classId",
+          "draft"
+        ]
+      },
+      "ActivityCreateRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "publishToQq": {
+            "type": "boolean"
+          },
+          "classId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "RegistrationRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "extra": {
+            "type": "object"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "cancellationToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "contact"
+        ]
+      },
+      "ActivityMessageRequest": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "requestId"
+        ]
+      },
+      "RunInputRequest": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "input"
+        ]
+      },
+      "TaskUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "QqInboundRequest": {
+        "type": "object",
+        "properties": {
+          "eventType": {
+            "type": "string"
+          },
+          "groupOpenid": {
+            "type": "string"
+          },
+          "senderOpenid": {
+            "type": "string"
+          },
+          "senderName": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "groupOpenid",
+          "content",
+          "messageId"
+        ]
+      },
+      "KnowledgeDocumentRequest": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "source",
+          "content"
+        ]
+      },
+      "KnowledgeSearchRequest": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "topK": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "Activity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "rawInput": {
+            "type": "string"
+          },
+          "planJson": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "cancelledAt": {
+            "type": "string"
+          },
+          "cancelReason": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "detailJson": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      },
+      "ExecutionStepData": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "inputJson": {
+            "type": "string"
+          },
+          "outputJson": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "InterestWindow": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "views": {
+            "type": "integer"
+          },
+          "dwellMs": {
+            "type": "integer"
+          },
+          "shareClicks": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "integer"
+          }
+        }
+      },
+      "NewRegistration": {
+        "type": "object",
+        "properties": {
+          "formId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "extraJson": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "identityKey": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "cancelTokenHash": {
+            "type": "string"
+          }
+        }
+      },
+      "SubmissionFile": {
+        "type": "object",
+        "properties": {
+          "storageKey": {
+            "type": "string"
+          },
+          "originalFilename": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          }
+        }
+      },
+      "Scope": {
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          }
+        }
+      },
+      "AccountPrincipal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "studentNo": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "forcePasswordChange": {
+            "type": "integer"
+          }
+        }
+      },
+      "PublishOutcome": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runStatus": {
+            "type": "string"
+          },
+          "missingInformation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Subscription": {
+        "type": "object",
+        "properties": {
+          "emitter": {
+            "type": "object",
+            "$ref": "#/components/schemas/SseEmitter",
+            "javaType": "SseEmitter"
+          },
+          "actor": {
+            "type": "object",
+            "$ref": "#/components/schemas/AccountPrincipal",
+            "javaType": "AccountPrincipal"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "classId": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginResult": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "object",
+            "$ref": "#/components/schemas/AccountPrincipal",
+            "javaType": "AccountPrincipal"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "MessagesChanged": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          }
+        }
+      },
+      "SubmissionDownload": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object",
+            "$ref": "#/components/schemas/byte[]",
+            "javaType": "byte[]"
+          }
+        }
+      },
+      "Limit": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "integer"
+          },
+          "seconds": {
+            "type": "integer"
+          }
+        }
+      },
+      "Binding": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "sessionHash": {
+            "type": "string"
+          }
+        }
+      },
+      "WechatStart": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "browser": {
+            "type": "string"
+          }
+        }
+      },
+      "WechatResult": {
+        "type": "object",
+        "properties": {
+          "binding": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "login": {
+            "type": "object",
+            "$ref": "#/components/schemas/AuthService.LoginResult",
+            "javaType": "AuthService.LoginResult"
+          }
+        }
+      },
+      "Flow": {
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "workflow": {
+            "type": "object"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "assignees": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "plan": {
+            "type": "object"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentContext": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "object",
+            "$ref": "#/components/schemas/RunStatus",
+            "javaType": "RunStatus"
+          },
+          "data": {
+            "type": "object"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nextActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

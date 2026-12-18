@@ -1,3 +1,5 @@
+// 封装微信和短信服务商调用。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

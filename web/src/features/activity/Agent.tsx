@@ -1,3 +1,5 @@
+// 管理自然语言需求、草案列表、编辑与发布页面。
+
 import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
@@ -207,6 +209,7 @@ export default function Agent() {
     }
     actionInFlight.current = true; setPublishing(true);
     try {
+      // 先保存当前页面上的编辑，再发布服务端保存的草案。
       const saved = await persistDraft();
       const result = await api<PublishResult>(`/agent/drafts/${saved.id}/publish`, { method: 'POST' });
       if (!mounted.current) return;

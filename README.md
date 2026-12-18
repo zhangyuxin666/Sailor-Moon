@@ -49,9 +49,18 @@ Java、前端、AI 和网关测试分别位于 `src/test/`、`web/tests/`、`tes
 - **FastAPI**：仅提供带内部令牌的 AI、Agent 推理和 RAG 接口，不承载浏览器业务 API，也不产生业务副作用。
 - **Node.js QQ Gateway**：单个可选的 QQ WebSocket 网关，可供单机或双 Tomcat 共用，持久日志跨重启保留。
 - **PostgreSQL + pgvector**：唯一数据库。Flyway 创建业务表和 `rag_documents` 向量表。
+- **Elasticsearch 8.15**：全文检索、联想、纠错高亮、语义 kNN 和千万级深分页演示。
 - **React 前端**：Vite + React + TypeScript 单页应用，源码位于 `web/`，构建产物 `web/dist` 由 Spring Boot 打包托管（同源，原接口路径不变）。
 
 服务间调用使用 `AI_INTERNAL_TOKEN` 和 `QQ_GATEWAY_TOKEN`。模型未配置时，AI 服务使用确定性的离线规则；未配置嵌入模型时，RAG 使用本地哈希向量作为开发降级方案。
+
+## 搜索与日志
+
+管理者侧边栏提供“全局搜索”和“日志中心”：支持全文、联想、纠错高亮、语义 kNN、
+千万级 `search_after` 深分页，以及操作、错误、登录、业务审计和用户行为日志。
+
+- 搜索设计与演示：[Elasticsearch 搜索说明](docs/ELASTICSEARCH.md)
+- 异常与日志设计：[日志与行为分析](docs/LOGGING.md)
 
 ## 快速启动
 
@@ -166,17 +175,6 @@ Invoke-RestMethod http://127.0.0.1:8080/knowledge/documents -Method Post -WebSes
 
 生产环境应配置真正的嵌入服务（`EMBEDDING_BASE_URL`、`EMBEDDING_API_KEY`），并确保维度与迁移中的 `vector(1536)` 一致。
 
-## 从旧 SQLite 迁移
-
-旧的 `activity.db` 不会被删除。先启动新服务让 Flyway 建表，再执行一次非覆盖式迁移：
-
-```powershell
-python scripts/migrate_sqlite_to_postgres.py activity.db postgresql://activity:activity@127.0.0.1:55432/activity
-```
-
-脚本使用 `ON CONFLICT DO NOTHING`，不会覆盖 PostgreSQL 中已存在的记录。确认数据无误后再自行归档 SQLite 文件。
-本地 Compose 将原有的 `data/uploads` 直接挂载给 Spring Boot，因此旧文件的 `storage_key` 仍可继续读取；生产命名卷迁移需另外复制该目录内容。
-
 ## 生产部署
 
 ```powershell
@@ -185,6 +183,8 @@ docker compose --env-file .env.production -p activity-prod -f compose.prod.yml u
 ```
 
 Caddy 只反向代理 Spring Boot。FastAPI、QQ Gateway 和 PostgreSQL 均不直接暴露公网端口。备份须先停止所选项目除 PostgreSQL 外的所有服务，显式传入 Compose 文件和真实项目名；恢复只允许新隔离项目的空数据库与空附件/日志卷。可复制的停写、备份和恢复流程见 [部署说明](docs/DEPLOYMENT.md#6-持久化升级与恢复)，默认备份位于仓库外且不归档 `.env`。
+
+本地 Compose 将 `data/uploads` 直接挂载给 Spring Boot。从本地切换到生产部署时，附件需要单独迁移到生产的 `uploads_data` 命名卷。
 
 统一检查使用 `pwsh -File scripts/check.ps1 -WithE2E`，无 Docker 时传 `-SkipDocker`；运行环境、离线边界和测试项目清理说明见 [开发规范](docs/DEVELOPMENT.md#统一检查入口)。
 

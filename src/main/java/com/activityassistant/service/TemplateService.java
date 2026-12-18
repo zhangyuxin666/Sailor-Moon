@@ -1,3 +1,5 @@
+// 维护组织业务模板并将模板应用为草案。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.TemplateMapper;

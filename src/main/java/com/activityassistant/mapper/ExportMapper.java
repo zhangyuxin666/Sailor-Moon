@@ -1,3 +1,5 @@
+// 按业务范围提取 CSV 所需数据的 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Mapper;

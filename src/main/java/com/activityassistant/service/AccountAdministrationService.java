@@ -1,3 +1,5 @@
+// 处理账号管理，包括受组织权限约束的密码重置。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.AccountAdministrationMapper;

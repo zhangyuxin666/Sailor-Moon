@@ -1,3 +1,5 @@
+# 约束验收镜像的构建上下文。
+
 **
 !target/
 !target/activity-assistant-2.0.0.war

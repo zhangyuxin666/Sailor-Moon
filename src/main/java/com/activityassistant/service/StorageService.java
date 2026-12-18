@@ -1,3 +1,5 @@
+// 管理文件在磁盘上的写入和读取、文件标识与访问。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;

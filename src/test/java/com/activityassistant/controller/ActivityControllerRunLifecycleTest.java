@@ -1,3 +1,5 @@
+// 验证补充运行输入与恢复接口正确委派给业务层。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.dto.ApiModels;

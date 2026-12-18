@@ -1,3 +1,5 @@
+// 大屏统计、趋势、参与度和组织班级范围 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Mapper;

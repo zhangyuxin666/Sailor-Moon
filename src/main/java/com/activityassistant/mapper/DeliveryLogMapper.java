@@ -1,3 +1,5 @@
+// 外部投递日志查询和写入 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

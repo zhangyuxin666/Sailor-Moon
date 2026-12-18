@@ -1,3 +1,5 @@
+// 外部投递的幂等键、锁定与状态持久化 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;

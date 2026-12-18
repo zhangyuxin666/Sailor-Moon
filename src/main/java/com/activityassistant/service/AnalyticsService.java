@@ -1,3 +1,5 @@
+// 检查管理者组织范围并计算大屏指标。
+
 package com.activityassistant.service;
 
 import com.activityassistant.support.ApiException;

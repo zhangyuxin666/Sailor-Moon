@@ -1,3 +1,5 @@
+// 生成 CSV，处理字段转义及公式注入防护。
+
 package com.activityassistant.support;
 
 import java.nio.charset.StandardCharsets;

@@ -1,3 +1,5 @@
+// 处理活动变更的后台通知投递、结果记录及重试。
+
 package com.activityassistant.service;
 
 import com.activityassistant.service.orchestration.ActivityOrchestrator;

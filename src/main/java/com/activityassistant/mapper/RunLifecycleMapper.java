@@ -1,3 +1,5 @@
+// 运行补充输入、活动及运行锁和状态转换 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Mapper;

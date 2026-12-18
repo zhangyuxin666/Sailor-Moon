@@ -1,3 +1,5 @@
+// 保存可信统计快照、复盘版本及状态。
+
 package com.activityassistant.service;
 
 import com.activityassistant.mapper.RecapMapper;

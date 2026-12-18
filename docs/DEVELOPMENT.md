@@ -12,8 +12,6 @@
 | 前端 | React 18、TypeScript、Vite、React Router |
 | 数据库 | PostgreSQL 16 + pgvector（唯一数据库） |
 
-SQLite 只作为旧数据迁移源，不再支持作为运行时数据库。
-
 ## 模块边界
 
 ```text

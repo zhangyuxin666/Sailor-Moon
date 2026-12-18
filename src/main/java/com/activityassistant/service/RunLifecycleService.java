@@ -1,3 +1,5 @@
+// 管理运行补充信息、恢复、取消和状态转换。
+
 package com.activityassistant.service;
 
 import com.activityassistant.service.orchestration.AgentResult;
@@ -89,6 +91,7 @@ public class RunLifecycleService {
             List<String> missing = remainingMissing(run, plan, input);
             if (!missing.isEmpty())
                 throw ApiException.badRequest("仍需补充信息：" + String.join("；", missing));
+            // 补充信息通过校验后，同时更新活动和运行的计划，随后才能重新排队。
             lifecycle.saveActivityPlan(plan.path("title").asText(), plan.toString(), activityId);
             lifecycle.saveRunPlan(plan.toString(), LocalDateTime.now().toString(), runId);
         }

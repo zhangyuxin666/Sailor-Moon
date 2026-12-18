@@ -1,3 +1,5 @@
+// 验证账号注册逻辑、输入及约束。
+
 package com.activityassistant.service;
 
 import com.activityassistant.dto.ApiModels;

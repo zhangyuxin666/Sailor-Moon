@@ -1,3 +1,5 @@
+// 提供草案生成、创建、列表、编辑和发布接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.dto.ApiModels;

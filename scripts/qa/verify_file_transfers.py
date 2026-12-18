@@ -1,3 +1,5 @@
+# 验收文件断点传输并记录结果。
+
 """独立PostgreSQL+独立端口验收文件传输；不连接现有业务库。"""
 from __future__ import annotations
 import argparse

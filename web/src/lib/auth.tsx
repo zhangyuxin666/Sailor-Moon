@@ -1,3 +1,5 @@
+// 管理登录态上下文、会话恢复和认证操作。
+
 import { createContext, useContext, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { api } from './api';
 import type { Account, AuthStatus } from '../types';

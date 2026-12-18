@@ -1,3 +1,5 @@
+# 验证真实 PostgreSQL 复制、从库分流、回退与恢复。
+
 """Disposable real PostgreSQL/Java read-routing acceptance. Never uses the normal project or .env."""
 import argparse
 import http.cookiejar

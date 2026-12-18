@@ -1,3 +1,5 @@
+// 展示班级作业，支持提交或管理作业。
+
 import Notifications from '../dashboard/Notifications';
 import AssignmentAttachment, { attachmentKey } from '../../components/AssignmentAttachment';
 import ExportActions from '../../components/ExportActions';

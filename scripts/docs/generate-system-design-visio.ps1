@@ -3,6 +3,8 @@
     [string]$VisioFile = "docs/diagrams/ActivityAssistant-SystemDesign.vsdx"
 )
 
+# 生成系统设计 Visio 图稿。
+
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 $output = Join-Path $root $OutputDirectory

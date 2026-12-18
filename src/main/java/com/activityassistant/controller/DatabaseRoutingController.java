@@ -1,3 +1,5 @@
+// 提供仅管理者可查看的数据库分流状态。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.DatabaseHealthService;

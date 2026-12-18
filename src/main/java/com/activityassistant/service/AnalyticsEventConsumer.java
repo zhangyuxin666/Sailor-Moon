@@ -1,3 +1,5 @@
+// 消费大屏刷新事件，触发当前实例 SSE 广播。
+
 package com.activityassistant.service;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;

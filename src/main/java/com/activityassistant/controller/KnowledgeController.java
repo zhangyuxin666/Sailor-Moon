@@ -1,3 +1,5 @@
+// 提供知识资料维护和重索引接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.dto.ApiModels;

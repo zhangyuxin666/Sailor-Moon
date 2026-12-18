@@ -1,3 +1,5 @@
+// 验证瞬时失败重试和永久失败停止条件。
+
 package com.activityassistant.support;
 
 import org.junit.jupiter.api.Test;

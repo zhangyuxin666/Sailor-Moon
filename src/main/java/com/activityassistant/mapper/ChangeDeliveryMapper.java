@@ -1,3 +1,5 @@
+// 读取变更通知任务及更新投递结果 SQL。
+
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Mapper;

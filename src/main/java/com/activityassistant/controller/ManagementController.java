@@ -1,3 +1,5 @@
+// 提供报名设置、取消、改期、任务管理、变更记录和站内通知接口。
+
 package com.activityassistant.controller;
 
 import com.activityassistant.service.*;

@@ -1,3 +1,5 @@
+// 整理并校验已确认计划、工作流、题目和执行输入。
+
 package com.activityassistant.service;
 
 import com.activityassistant.support.ApiException;

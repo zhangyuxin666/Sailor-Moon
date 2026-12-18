@@ -1,3 +1,5 @@
+# 生成文件传输演示的旁白音轨及相关素材。
+
 """为验收WebM附加Windows本地合成讲解音轨。需要完整FFmpeg（非Playwright裁剪版）。"""
 import argparse
 import json

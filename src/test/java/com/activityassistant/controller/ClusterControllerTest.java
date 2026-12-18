@@ -1,3 +1,5 @@
+// 验证返回节点实例名和本地端口。
+
 package com.activityassistant.controller;
 
 import jakarta.servlet.http.HttpServletRequest;

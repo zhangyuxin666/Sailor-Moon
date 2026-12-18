@@ -1,3 +1,5 @@
+// 展示当前账号收藏的活动。
+
 import { Link } from 'react-router-dom';
 import DataState from '../../components/DataState';
 import { api, useApi } from '../../lib/api';

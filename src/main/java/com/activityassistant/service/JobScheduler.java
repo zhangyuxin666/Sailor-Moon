@@ -1,3 +1,5 @@
+// 调度后台任务和提醒，负责工作线程、续约及回收。
+
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
