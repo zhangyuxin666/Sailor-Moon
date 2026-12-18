@@ -18,7 +18,8 @@ public interface FileAssetMapper {
     @Select("""
             SELECT id, original_filename, size_bytes, sha256
             FROM file_assets
-            WHERE account_id=#{accountId} AND sha256=#{sha256} AND size_bytes=#{size}
+            WHERE account_id=#{accountId} AND sha256=#{sha256} AND size_bytes=#{size} AND todo_id IS NULL
+            ORDER BY created_at DESC LIMIT 1
             """)
     Map<String, Object> findDuplicateRow(@Param("accountId") String accountId, @Param("sha256") String sha256, @Param("size") Object size);
 
@@ -115,6 +116,9 @@ public interface FileAssetMapper {
             WHERE id=#{fileId}
             """)
     Map<String, Object> findAssetRow(@Param("fileId") String fileId);
+
+    @Select("SELECT * FROM file_assets WHERE id=#{fileId} FOR UPDATE")
+    Map<String, Object> lockAssetForDeletion(@Param("fileId") String fileId);
 
     default Optional<Map<String, Object>> findAsset(String fileId) {
         return Optional.ofNullable(findAssetRow(fileId));

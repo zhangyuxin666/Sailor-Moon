@@ -25,6 +25,7 @@ public class RabbitEventConfig {
      * Every API instance gets its own temporary queue. This is intentional: every
      * instance must notify the SSE clients connected to that instance.
      */
+    // 每个 API 实例使用独立队列，让每个实例都能收到通知并更新自己的 SSE 客户端。
     @Bean
     Queue analyticsEventsQueue() {
         return new AnonymousQueue();

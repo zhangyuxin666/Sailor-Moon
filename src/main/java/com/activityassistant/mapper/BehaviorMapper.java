@@ -9,6 +9,13 @@ import java.util.Map;
 
 @Mapper
 public interface BehaviorMapper {
+    // 发现页仅返回活动展示字段，不暴露计划中的分工、联系方式或管理配置。
+    String DISCOVERY_COLUMNS = """
+            a.id, a.title, a.status, a.created_at,
+            a.plan_json::jsonb ->> 'description' AS description,
+            a.plan_json::jsonb ->> 'event_time' AS event_time,
+            a.plan_json::jsonb ->> 'location' AS location,
+            """;
     String VISIBLE = """
             (a.user_id = u.username OR EXISTS (
                 SELECT 1 FROM activity_classes ac
@@ -18,6 +25,7 @@ public interface BehaviorMapper {
                 WHERE ac.activity_id = a.id
             ))
             """;
+    // 通过标题关键词识别活动类别，用于兴趣画像聚合。
     String CATEGORY = """
             CASE WHEN lower(a.title) ~ '技术|编程|人工智能|ai' THEN 'technology'
                  WHEN a.title ~ '运动|体育|篮球|足球' THEN 'sports'
@@ -25,6 +33,7 @@ public interface BehaviorMapper {
                  ELSE 'general' END
             """;
 
+    // 普通模式读应用特征，流模式汇总最近七天已结算窗口。
     String FEATURE_SCORES = """
             WITH feature_scores AS (
                 SELECT account_id, category, views, dwell_ms, share_clicks, score
@@ -42,6 +51,16 @@ public interface BehaviorMapper {
             + " WHERE a.id = #{activityId} AND u.status = 'active' AND " + VISIBLE)
     String visibleCategory(@Param("accountId") String accountId, @Param("activityId") String activityId);
 
+    @Select("SELECT " + DISCOVERY_COLUMNS + CATEGORY + " AS category FROM activities a JOIN accounts u ON u.id=#{accountId} "
+            + "WHERE u.status='active' AND a.status IN ('ready','finished') AND " + VISIBLE
+            + " ORDER BY CASE WHEN a.status='ready' THEN 0 ELSE 1 END, a.created_at DESC, a.id LIMIT 200")
+    List<Map<String, Object>> discoveryActivities(@Param("accountId") String accountId);
+
+    @Select("SELECT " + DISCOVERY_COLUMNS + CATEGORY + " AS category FROM activities a JOIN accounts u ON u.id=#{accountId} "
+            + "WHERE u.status='active' AND a.id=#{activityId} AND a.status IN ('ready','finished','cancelled') AND " + VISIBLE)
+    Map<String, Object> discoveryActivity(@Param("accountId") String accountId, @Param("activityId") String activityId);
+
+    // 原始明细可用于重算，唯一约束避免相同事件重复写入。
     @Insert("""
             INSERT INTO behavior_events (account_id, event_id, activity_id, event_type, category, duration_ms)
             VALUES (#{accountId}, CAST(#{eventId} AS uuid), #{activityId}, #{type}, #{category}, #{duration})
@@ -51,6 +70,7 @@ public interface BehaviorMapper {
                @Param("activityId") String activityId, @Param("type") String type,
                @Param("category") String category, @Param("duration") int duration);
 
+    // 按用户和类别原子累加，避免并发更新相互覆盖。
     @Insert("""
             INSERT INTO user_interest_features (account_id, category, views, dwell_ms, share_clicks, score)
             VALUES (#{accountId}, #{category}, #{views}, #{duration}, #{shares}, #{score})
@@ -108,4 +128,48 @@ public interface BehaviorMapper {
             WHERE u.status = 'active' AND a.status = 'ready' AND
             """ + VISIBLE + " ORDER BY score DESC, a.created_at DESC, a.id LIMIT 5")
     List<Map<String, Object>> previewRecommendations(@Param("accountId") String accountId, @Param("stream") boolean stream);
+
+    /** 画像对账任务：最近 10 分钟产生过行为事件的账号。 */
+    @Select("SELECT DISTINCT account_id FROM behavior_events WHERE occurred_at >= CURRENT_TIMESTAMP - INTERVAL '10 minutes'")
+    List<String> recentlyActiveAccounts();
+
+    /** 画像对账任务的多实例互斥：事务级 advisory lock，事务结束自动释放。 */
+    @Select("SELECT pg_try_advisory_xact_lock(18490119)")
+    boolean tryRecomputeLock();
+
+    @Delete("DELETE FROM user_interest_features WHERE account_id = #{accountId}")
+    void resetFeatures(@Param("accountId") String accountId);
+
+    /** 用近 30 天原始事件整份重算某个账号的画像（与请求内增量的口径保持一致）。 */
+    @Select("""
+            SELECT category,
+                   count(*) FILTER (WHERE event_type = 'view')::bigint AS views,
+                   COALESCE(sum(duration_ms) FILTER (WHERE event_type = 'dwell'), 0)::bigint AS dwell_ms,
+                   count(*) FILTER (WHERE event_type = 'share_clicked')::bigint AS share_clicks,
+                   COALESCE(sum(CASE event_type
+                       WHEN 'view' THEN 1
+                       WHEN 'click' THEN 1
+                       WHEN 'dwell' THEN CASE WHEN duration_ms >= 30000 THEN 2 ELSE 0 END
+                       WHEN 'share_clicked' THEN 3
+                       WHEN 'like' THEN 3
+                       WHEN 'like_removed' THEN -3
+                       WHEN 'favorite' THEN 5
+                       WHEN 'favorite_removed' THEN -5
+                       ELSE 0 END), 0)::bigint AS score
+            FROM behavior_events
+            WHERE account_id = #{accountId} AND occurred_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'
+            GROUP BY category
+            """)
+    List<Map<String, Object>> recomputeFeatures(@Param("accountId") String accountId);
+
+    @Insert("""
+            INSERT INTO user_interest_features (account_id, category, views, dwell_ms, share_clicks, score)
+            VALUES (#{accountId}, #{category}, #{views}, #{dwellMs}, #{shareClicks}, #{score})
+            ON CONFLICT (account_id, category) DO UPDATE SET
+               views = EXCLUDED.views, dwell_ms = EXCLUDED.dwell_ms,
+               share_clicks = EXCLUDED.share_clicks, score = EXCLUDED.score
+            """)
+    void overwriteFeatures(@Param("accountId") String accountId, @Param("category") String category,
+                           @Param("views") int views, @Param("dwellMs") int dwellMs,
+                           @Param("shareClicks") int shareClicks, @Param("score") int score);
 }

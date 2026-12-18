@@ -13,6 +13,7 @@ if (!(Test-Path (Join-Path $root 'target/flink-demo/flink-sql-connector-kafka.ja
     throw 'Run scripts/flink/demo.ps1 to obtain the Kafka connector first.'
 }
 Invoke-StreamCompose up -d --wait --wait-timeout 120
+# 创建业务输入与输出主题，随后提交业务计算作业。
 foreach ($topic in @('activity-behavior', 'activity-interest-windows')) {
     Invoke-StreamCompose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic $topic --partitions 1 --replication-factor 1
 }

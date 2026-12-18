@@ -9,7 +9,7 @@
  * - / 重定向到 /portal（已登录）或 /login（未登录）
  */
 import { lazy } from 'react';
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import { useAuth } from './lib/auth';
 import { RequireAuth, RequireManager } from './components/ProtectedRoute';
@@ -21,7 +21,9 @@ const PublicForm = lazy(() => import('./features/activity/PublicForm'));
 const Privacy = lazy(() => import('./features/account/Privacy'));
 const Agent = lazy(() => import('./features/activity/Agent'));
 const Assignments = lazy(() => import('./features/classroom/Assignments'));
-const ParticipantTasks = lazy(() => import('./features/classroom/ParticipantTasks'));
+const MyTasks = lazy(() => import('./features/classroom/MyTasks'));
+const Discover = lazy(() => import('./features/activity/Discover'));
+const Files = lazy(() => import('./features/dashboard/Files'));
 const Notifications = lazy(() => import('./features/dashboard/Notifications'));
 const Favorites = lazy(() => import('./features/dashboard/Favorites'));
 const Members = lazy(() => import('./features/classroom/Members'));
@@ -48,6 +50,17 @@ function ParticipantPages() {
   return account?.role === 'participant' ? <Outlet /> : <Navigate to="/analytics" replace />;
 }
 
+function LegacyTaskLink({ tab }: { tab: 'assignments' | 'activities' }) {
+  const [params] = useSearchParams();
+  const next = new URLSearchParams(params); next.set('tab', tab);
+  return <Navigate to={`/my-tasks?${next.toString()}`} replace />;
+}
+
+function AssignmentsPage() {
+  const { account } = useAuth();
+  return account?.role === 'participant' ? <LegacyTaskLink tab="assignments" /> : <Assignments />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -60,12 +73,15 @@ export default function App() {
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route path="/portal" element={<Overview />} />
         <Route path="/chat" element={<ClassChat />} />
-        <Route path="/assignments" element={<Assignments />} />
+        <Route path="/assignments" element={<AssignmentsPage />} />
         <Route path="/participation" element={<Participation />} />
         <Route path="/workspace" element={<Workspace />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/my-files" element={<Files />} />
         <Route element={<ParticipantPages />}>
-          <Route path="/activity-tasks" element={<ParticipantTasks />} />
+          <Route path="/discover" element={<Discover />} />
+          <Route path="/my-tasks" element={<MyTasks />} />
+          <Route path="/activity-tasks" element={<LegacyTaskLink tab="activities" />} />
           <Route path="/my-notifications" element={<Notifications standalone />} />
           <Route path="/favorites" element={<Favorites />} />
         </Route>

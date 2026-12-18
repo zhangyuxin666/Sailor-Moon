@@ -14,6 +14,45 @@ import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface RegistrationMapper {
+    @Select("""
+            SELECT r.* FROM registrations r JOIN forms f ON f.id=r.form_id
+            WHERE f.activity_id=#{activityId} AND r.account_id=#{accountId} ORDER BY r.id DESC LIMIT 1
+            """)
+    Map<String, Object> findAccountRegistration(@Param("activityId") String activityId, @Param("accountId") String accountId);
+
+    @Update("UPDATE registrations SET account_id=#{accountId} WHERE id=#{id} AND account_id IS NULL")
+    int bindAccount(@Param("id") long id, @Param("accountId") String accountId);
+
+    @Select("SELECT count(*) FROM activity_check_ins WHERE activity_id=#{activityId} AND account_id=#{accountId}")
+    long accountCheckIns(@Param("activityId") String activityId, @Param("accountId") String accountId);
+
+    @Select("SELECT count(*) FROM activity_participants WHERE activity_id=#{activityId} AND account_id=#{accountId}")
+    long accountParticipants(@Param("activityId") String activityId, @Param("accountId") String accountId);
+
+    @Select("""
+            SELECT r.* FROM registrations r JOIN forms f ON f.id=r.form_id
+            WHERE r.id=#{id} AND f.activity_id=#{activityId} AND r.account_id=#{accountId}
+            """)
+    Map<String, Object> findOwnedAccountRegistration(@Param("id") long id, @Param("activityId") String activityId, @Param("accountId") String accountId);
+
+    @org.apache.ibatis.annotations.Insert("""
+            INSERT INTO activity_participants(activity_id,account_id,added_at)
+            SELECT f.activity_id,r.account_id,#{now} FROM registrations r JOIN forms f ON f.id=r.form_id
+            WHERE r.id=#{id} AND r.account_id IS NOT NULL AND r.status='active'
+            ON CONFLICT DO NOTHING
+            """)
+    void addRegisteredParticipant(@Param("id") long id, @Param("now") String now);
+
+    // 取消只移除无签到历史、无分工、无其他有效报名的成员，保护已有参与记录。
+    @org.apache.ibatis.annotations.Delete("""
+            DELETE FROM activity_participants p USING registrations r, forms f
+            WHERE r.id=#{id} AND r.form_id=f.id AND r.status='cancelled' AND r.account_id IS NOT NULL
+              AND p.activity_id=f.activity_id AND p.account_id=r.account_id
+              AND NOT EXISTS (SELECT 1 FROM activity_check_ins c WHERE c.activity_id=p.activity_id AND c.account_id=p.account_id)
+              AND NOT EXISTS (SELECT 1 FROM activity_task_assignees ata JOIN tasks t ON t.id=ata.task_id WHERE t.activity_id=p.activity_id AND ata.account_id=p.account_id)
+              AND NOT EXISTS (SELECT 1 FROM registrations other JOIN forms oform ON oform.id=other.form_id WHERE oform.activity_id=p.activity_id AND other.account_id=p.account_id AND other.status='active')
+            """)
+    void removeCancelledParticipant(@Param("id") long id);
     @Select(value = """
             INSERT INTO registrations
                 (form_id, name, contact, extra_json, created_at, identity_key, request_id, cancel_token_hash)
