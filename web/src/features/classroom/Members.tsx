@@ -331,6 +331,10 @@ export default function Members() {
                     >
                       {resettingAccount === m.id ? '正在重置…' : '设置新临时密码'}
                     </button>
+                    {selectedClass.organization_id && <Link className="ws-button light"
+                      to={'/workspace?' + new URLSearchParams({ org: selectedClass.organization_id, tab: 'members', account: m.id })}>
+                      分配角色
+                    </Link>}
                   </td>
                 </tr>
               ))}

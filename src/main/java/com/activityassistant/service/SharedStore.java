@@ -50,29 +50,64 @@ public class SharedStore {
         }
     }
 
+    // A slow former lock holder must never overwrite the newer holder's value.
+    private static final DefaultRedisScript<Long> PUBLISH = new DefaultRedisScript<>("""
+            if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+            redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3])
+            redis.call('DEL', KEYS[1])
+            return 1
+            """, Long.class);
+    private static final DefaultRedisScript<Long> RELEASE = new DefaultRedisScript<>("""
+            if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
+            return 0
+            """, Long.class);
+
     public List<Map<String,Object>> rows(String key, int seconds, Supplier<List<Map<String,Object>>> loader) {
         if (!enabled) return loader.get();
-        String name = "aa:v1:" + key;
+        String name = "aa:v2:{" + key + "}";
+        String lock = name + ":load";
+        String owner = UUID.randomUUID().toString();
+        boolean acquired = false;
         try {
-            for (int i = 0; i < 5; i++) {
+            for (int i = 0; i <= 10; i++) {
                 String hit = redis.opsForValue().get(name);
                 if (hit != null) return json.readValue(hit, new TypeReference<>() {});
-                if (Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(name + ":load", "1", Duration.ofSeconds(2)))) break;
+                acquired = Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(lock,owner,Duration.ofSeconds(3)));
+                if (acquired || i == 10) break;
                 Thread.sleep(20);
             }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            return loader.get();
-        } catch (org.springframework.dao.DataAccessException | java.io.IOException ex) {
-            return loader.get();
-        }
-        var rows = loader.get();
-        int ttl = rows.isEmpty() ? 15 : seconds + ThreadLocalRandom.current().nextInt(30);
-        try {
-            redis.opsForValue().set(name, json.writeValueAsString(rows), Duration.ofSeconds(ttl));
         } catch (org.springframework.dao.DataAccessException | java.io.IOException ignored) {
-            // A cache outage must not hide the database result.
+            // Cache unavailable or value unreadable. Read through without publishing.
         }
-        return rows;
+        if (!acquired) return loader.get();
+        boolean published = false;
+        try {
+            // The previous owner may have published between our first GET and SET NX.
+            try {
+                String hit = redis.opsForValue().get(name);
+                if (hit != null) return json.readValue(hit, new TypeReference<>() {});
+            } catch (org.springframework.dao.DataAccessException | java.io.IOException ignored) {
+                // Rebuild from the authoritative source.
+            }
+            var rows = loader.get();
+            int ttl = rows.isEmpty() ? 15 : seconds + ThreadLocalRandom.current().nextInt(30);
+            try {
+                published = Long.valueOf(1).equals(redis.execute(PUBLISH,List.of(lock,name),
+                        owner,json.writeValueAsString(rows),Integer.toString(ttl)));
+            } catch (org.springframework.dao.DataAccessException | java.io.IOException ignored) {
+                // A cache outage must not hide the database result.
+            }
+            return rows;
+        } finally {
+            if (!published) {
+                try {
+                    redis.execute(RELEASE,List.of(lock),owner);
+                } catch (org.springframework.dao.DataAccessException ignored) {
+                    // Bounded by the lock TTL even if the connection was lost.
+                }
+            }
+        }
     }
 }

@@ -112,7 +112,7 @@ public interface ClassroomMapper {
     void assignTodo(@Param("todoId") Object todoId, @Param("accountId") Object accountId, @Param("now") String now);
 
     @Select("""
-            SELECT c.*
+            SELECT c.*,co.organization_id
             FROM classes c JOIN class_organizations co ON co.class_id=c.id JOIN organization_members om ON om.organization_id=co.organization_id
             WHERE om.account_id=#{accountId} AND om.role IN ('owner','manager')
             ORDER BY c.created_at DESC

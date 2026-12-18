@@ -41,6 +41,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (sequence === authSequence.current) setLoading(false);
     }
   };
+  // Check the shared cookie again after switching tabs or returning from a locked screen.
+  // Leave mounted forms alone when the same session is still valid.
+  useEffect(() => {
+    if (!account || expired) return;
+    const controller = new AbortController();
+    let checking = false;
+    const check = async () => {
+      if (checking || document.hidden || controller.signal.aborted) return;
+      checking = true;
+      const sequence = authSequence.current;
+      try {
+        const status = await api<AuthStatus>('/auth/status', { signal: controller.signal, cache: 'no-store' });
+        if (controller.signal.aborted || sequence !== authSequence.current) return;
+        if (!status.account) setExpired(true);
+        else if (status.account.id !== account.id) window.location.reload();
+        else if (status.account.force_password_change !== account.force_password_change) setAccount(status.account);
+      } catch { /* A network interruption does not indicate a revoked login. */ }
+      finally { checking = false; }
+    };
+    const timer = window.setInterval(check, 60000);
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [account, expired]);
+
   const logout = async () => {
     authSequence.current += 1;
     setLoading(false);

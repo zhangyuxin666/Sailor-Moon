@@ -38,12 +38,19 @@ public final class SessionJwt {
         if (token == null || token.length() > 2048) return Optional.empty();
         try {
             var jwt = SignedJWT.parse(token);
-            if (!JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())
+            if (!JOSEObjectType.JWT.equals(jwt.getHeader().getType())
+                    || !JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())
                     || !jwt.verify(new MACVerifier(secret))) return Optional.empty();
             var claims = jwt.getJWTClaimsSet();
-            if (!ISSUER.equals(claims.getIssuer()) || claims.getExpirationTime() == null
-                    || !claims.getExpirationTime().after(new Date())) return Optional.empty();
-            return Optional.ofNullable(claims.getSubject());
+            Instant now = Instant.now();
+            if (!ISSUER.equals(claims.getIssuer()) || claims.getSubject() == null || claims.getSubject().isBlank()
+                    || claims.getJWTID() == null || claims.getJWTID().isBlank()
+                    || claims.getIssueTime() == null || claims.getIssueTime().toInstant().isAfter(now.plusSeconds(30))
+                    || claims.getExpirationTime() == null || !claims.getExpirationTime().after(claims.getIssueTime())
+                    || !claims.getExpirationTime().toInstant().isAfter(now)
+                    || (claims.getNotBeforeTime() != null && claims.getNotBeforeTime().toInstant().isAfter(now)))
+                return Optional.empty();
+            return Optional.of(claims.getSubject());
         } catch (java.text.ParseException | JOSEException | IllegalArgumentException ex) {
             return Optional.empty();
         }

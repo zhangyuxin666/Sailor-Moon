@@ -21,6 +21,7 @@ export interface AuthStatus {
 
 /** 班级信息 */
 export interface ClassInfo {
+  organization_id?: string;
   id: string;
   name: string;
   member_count?: number;
@@ -157,6 +158,7 @@ export interface ImportResult {
 
 /** 审计日志 */
 export interface AuditLog {
+  detail_json?: string;
   id?: string;
   action: string;
   resource_type?: string;

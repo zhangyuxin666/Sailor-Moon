@@ -89,6 +89,17 @@ public class ApiExceptionHandler {
                 "请求数据格式无效，请刷新页面后重试", exception, false, Map.of());
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    ResponseEntity<Map<String, Object>> denied(org.springframework.security.access.AccessDeniedException exception,
+                                               HttpServletRequest request) {
+        return failure(request, HttpStatus.FORBIDDEN, "FORBIDDEN", "没有该组织的操作权限", exception, false, Map.of());
+    }
+
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    ResponseEntity<Map<String, Object>> badParameter(Exception exception, HttpServletRequest request) {
+        return failure(request,HttpStatus.BAD_REQUEST,"BAD_REQUEST","请求参数格式无效",exception,false,Map.of());
+    }
+
     @ExceptionHandler(RuntimeException.class)
     ResponseEntity<Map<String, Object>> unexpected(RuntimeException exception, HttpServletRequest request) {
         return failure(request, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
@@ -114,12 +125,15 @@ public class ApiExceptionHandler {
         } catch (RuntimeException ignored) {
             // Logging is best effort and must not change the response.
         }
+        boolean privateForm = "/auth/workspace/contact".equals(request.getAttribute(
+                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE))
+                || String.valueOf(request.getRequestURI()).endsWith("/auth/workspace/contact");
         logs.recordError(traceId, organizationId, account == null ? null : account.id(),
                 account == null ? "anonymous" : account.username(), clientIp(request),
                 request.getMethod(), request.getRequestURI(), status.value(),
                 status.is5xxServerError() ? "ERROR" : "WARN", code, userMessage,
-                exception == null ? null : exception.getMessage(),
-                includeDiagnostics ? exception : null);
+                privateForm || exception == null ? null : exception.getMessage(),
+                !privateForm && includeDiagnostics ? exception : null);
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("detail", userMessage);

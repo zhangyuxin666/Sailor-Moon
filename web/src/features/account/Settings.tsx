@@ -15,6 +15,14 @@ import ValleyCharacterEditor, { storedAppearance, type CharacterAppearance } fro
 import { formatDate } from '../../lib/utils';
 import type { AuditLogResponse } from '../../types';
 
+function auditResult(detail?: string) {
+  if (!detail) return '';
+  try {
+    const value = JSON.parse(detail)?.result;
+    return value === 'success' ? '成功' : value === 'failure' ? '失败' : '';
+  } catch { return ''; }
+}
+
 const settingsItems = [
   { key: 'account', label: '账号' }, { key: 'avatar', label: '头像' },
   { key: 'privacy', label: '隐私与数据' },
@@ -226,7 +234,7 @@ export default function Settings() {
               <div key={log.id ?? i} className="ws-list-item">
                 <span className="ws-tag">{log.action}</span>
                 <span>
-                  <strong>{log.resource_type || '系统操作'}</strong>
+                  <strong>{log.resource_type || '系统操作'} {auditResult(log.detail_json)}</strong>
                   <small>{log.resource_id || ''}</small>
                 </span>
                 <small>{formatDate(log.created_at)}</small>

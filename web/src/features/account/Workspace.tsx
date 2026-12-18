@@ -1,135 +1,118 @@
 import { useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../components/Toast';
 import { api, useApi } from '../../lib/api';
+import { MemberGrants, RoleManagement, type Management } from './RoleManagement';
+import './workspace-access.css';
 
-export type Scope = { id: string; name: string; role: string; permissions: string[] };
-type Role = { id: string; name: string; permissions: string };
-type Member = { id: string; display_name: string; username: string; role_id?: string };
-type Entry = { code: string; label: string; enabled: boolean };
+type Page = { id: string; label: string; permission: string };
+export type Scope = { id: string; name: string; role: string; role_keys: string[]; permissions: string[]; pages: Page[] };
+type Entry = { version: string; code: string; label: string; enabled: boolean };
 type Activity = { id: string; title: string; status: string; created_at: string };
-type Roles = { roles: Role[]; members: Member[] };
-const permissionLabels = [
-  ['activity.read', '查看组织活动'], ['dictionary.read', '查看状态字典'], ['dictionary.write', '维护状态字典（含查看）'],
-];
-const emptyEntry = { code: '', label: '', enabled: true };
-const emptyRole = { id: '', name: '', permissions: '' };
+type Classroom = { id: string; name: string; member_count: number };
 
 export default function Workspace() {
   const nav = useOutletContext<{ data: { scopes: Scope[] } | null; loading: boolean; error: string | null }>();
-  const [selected, select] = useState('');
+  const [params, navigate] = useSearchParams();
   const scopes = nav.data?.scopes ?? [];
-  const scope = scopes.find(s => s.id === selected) ?? scopes[0];
-  if (!scope) return <p className="ws-panel" role="status">{nav.loading ? '正在获取权限…' : nav.error || '当前账号没有获授权的组织'}</p>;
-
-  return <div className="workspace-page">
-    <header className="ws-header workspace-heading"><h1>{scope.name} · {scope.role}</h1></header>
-    {scopes.length > 1 && <select className="ws-select" aria-label="切换组织" value={scope.id}
-      onChange={e => select(e.target.value)}>{scopes.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
-    <Organization key={scope.id} scope={scope} />
+  const scope = scopes.find(s => s.id === params.get('org')) ?? (params.has('org') ? undefined : scopes[0]);
+  if (!scope) return <p className="ws-panel" role="status">{nav.loading ? '正在获取权限…' : nav.error || '当前账号没有该组织的授权'}</p>;
+  const page = params.get('tab') || scope.pages[0]?.id;
+  return <div className="workspace-page rbac">
+    <header className="ws-header workspace-heading">
+      <h1>{scope.name}</h1><span>{scope.role}</span>
+      {scopes.length > 1 && <select className="ws-select" aria-label="切换组织" value={scope.id}
+        onChange={e => navigate({ org: e.target.value })}>
+        {scopes.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>}
+      <nav className="rbac-actions" aria-label="组织工作台">
+        {scope.pages.map(p => <button key={p.id} aria-pressed={page === p.id}
+          className={'ws-button' + (page === p.id ? '' : ' light')}
+          onClick={() => navigate({ org: scope.id, tab: p.id })}>{p.label}</button>)}
+      </nav>
+    </header>
+    {scope.pages.some(p => p.id === page && scope.permissions.includes(p.permission))
+      ? <Organization key={[scope.id, page, params.get('account')].join(':')} scope={scope} page={page} account={params.get('account')} />
+      : <p className="ws-panel">没有此页面的权限，请选择上方可用菜单。</p>}
   </div>;
 }
 
-function Organization({ scope }: { scope: Scope }) {
+function Organization({ scope, page, account }: { scope: Scope; page: string; account: string | null }) {
   const can = (code: string) => scope.permissions.includes(code);
   const base = '/auth/workspace/' + encodeURIComponent(scope.id);
-  const roles = useApi(async () => can('role.manage') ? api<Roles>(base + '/roles') : null, [scope]);
-  const dictionary = useApi(async () => can('dictionary.read') ? api<Entry[]>(base + '/dictionary') : null, [scope]);
-  const activities = useApi(async () => can('activity.read') ? api<Activity[]>(base + '/activities') : null, [scope]);
-  const [role, setRole] = useState(emptyRole);
-  const [entry, setEntry] = useState(emptyEntry);
+  const { data, error, loading, reload } = useApi(async () => {
+    switch (page) {
+      case 'roles': case 'members': return { management: await api<Management>(base + '/roles') };
+      case 'dictionary': return { dictionary: await api<Entry[]>(base + '/dictionary') };
+      case 'activities': return { activities: await api<Activity[]>(base + '/activities') };
+      case 'classes': return { classes: await api<Classroom[]>(base + '/classes') };
+      default: throw new Error('未知菜单');
+    }
+  }, [scope, page]);
+  const [lastMember, remember] = useState(account);
+  const [entry, setEntry] = useState<Entry | null>(null);
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
-  const codes = role.permissions.split(',').filter(Boolean);
 
-  async function change(path: string, body?: object) {
+  async function save(path: string, body?: object, method = body ? 'POST' : 'DELETE') {
     if (busy) return;
     setBusy(true);
     try {
-      await api(base + path, body ? { method: 'POST', body: JSON.stringify(body) } : { method: 'DELETE' });
-      if (path.startsWith('/dictionary')) {
-        dictionary.reload();
-        activities.reload();
-        setEntry(emptyEntry);
-      } else {
-        roles.reload();
-        setRole(emptyRole);
-      }
+      await api(base + path, { method, body: JSON.stringify(body) });
+      if (path === '/grant' && body && 'account' in body) remember(String(body.account));
+      reload();
+      setEntry(null);
       showToast('已保存');
     } catch (e) { showToast((e as Error).message, 'error'); }
     finally { setBusy(false); }
   }
 
-  return <>
-    {(roles.error || dictionary.error || activities.error) &&
-      <p className="ws-panel" role="alert">{roles.error || dictionary.error || activities.error}</p>}
-    {roles.data && <div className="ws-grid">
-      <section className="ws-panel">
-        <h2>{role.id ? '编辑角色' : '新增角色'}</h2>
-        <form className="ws-form" onSubmit={e => {
+  if (loading) return <p className="ws-panel" role="status">正在加载…</p>;
+  if (!data) return <p className="ws-panel" role="alert">{error} <button className="ws-button" onClick={reload}>重试</button></p>;
+  if (data.management) return page === 'roles'
+    ? <RoleManagement data={data.management} busy={busy} save={save} />
+    : <MemberGrants data={data.management} account={lastMember} busy={busy} save={save} />;
+  return <section className="ws-panel">
+    {data.dictionary && <>
+      <div className="ws-panel-title"><h2>活动状态字典</h2>
+        <button className="ws-button light" disabled={busy} onClick={() => { setEntry(null); reload(); }}>刷新字典</button>
+      </div>
+      {(entry ? can('system:dict:edit') : can('system:dict:add')) && <form className="ws-form" key={entry?.code || 'new'}
+        onSubmit={e => {
           e.preventDefault();
-          void change('/roles', { id: role.id || null, name: role.name, permissions: codes });
+          const form = new FormData(e.currentTarget);
+          void save('/dictionary', { version: entry?.version, code: form.get('code'), label: form.get('label'), enabled: form.has('enabled') }, entry ? 'PUT' : 'POST');
         }}>
-          <label>角色名称<input required maxLength={40} placeholder="例如：班委" value={role.name}
-            onChange={e => setRole({ ...role, name: e.target.value })} /></label>
-          {permissionLabels.map(([code, label]) => <label className="workspace-check" key={code}>
-            <input type="checkbox" checked={codes.includes(code)} onChange={e => setRole({ ...role,
-              permissions: (e.target.checked ? [...codes, code] : codes.filter(c => c !== code)).join(',') })} />{label}
-          </label>)}
-          <div><button className="ws-button" disabled={busy}>保存角色</button>
-            {role.id && <button type="button" className="ws-button light" onClick={() => setRole(emptyRole)}>取消</button>}</div>
-        </form>
-        <div className="ws-list">{roles.data.roles.map(r => <div key={r.id} className="ws-list-item workspace-row">
-          <strong>{r.name}</strong>
-          <button className="ws-button light" onClick={() => setRole(r)}>编辑</button>
-          <button className="ws-button light" disabled={busy}
-            onClick={() => confirm('删除角色并撤销全部关联授权？') && void change('/roles/' + r.id)}>删除</button>
-        </div>)}</div>
-      </section>
-      <section className="ws-panel ws-form" style={{ alignContent: 'start', maxHeight: 510, overflowY: 'auto' }}>
-        <h2>成员授权</h2>
-        <p>每人可分配一个组织角色。修改角色或授权后，受影响的成员需重新登录。</p>
-        {!roles.data.members.length && <p>请先在班级管理中添加成员。</p>}
-        {roles.data.members.map(m => <label key={m.id}>{m.display_name}（{m.username}）
-          <select disabled={busy} value={m.role_id ?? ''} onChange={e =>
-            void change('/grant', { account: m.id, role: e.target.value || null })}>
-            <option value="">无附加权限</option>
-            {roles.data?.roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select></label>)}
-      </section>
-    </div>}
-    {dictionary.data && <section className="ws-panel">
-      <h2>活动状态字典</h2>
-      {can('dictionary.write') && <form className="ws-form" onSubmit={e => {
-        e.preventDefault();
-        void change('/dictionary', entry);
-      }}>
         <div className="ws-form-row">
-          <label>状态码（相同则更新）<input required maxLength={40} placeholder="queued" value={entry.code}
-            onChange={e => setEntry({ ...entry, code: e.target.value })} /></label>
-          <label>显示名称<input required maxLength={60} placeholder="排队中" value={entry.label}
-            onChange={e => setEntry({ ...entry, label: e.target.value })} /></label>
+          <label>状态码<input name="code" required maxLength={40} readOnly={!!entry} placeholder="queued" defaultValue={entry?.code} /></label>
+          <label>显示名称<input name="label" required maxLength={60} placeholder="排队中" defaultValue={entry?.label} /></label>
         </div>
-        <label className="workspace-check"><input type="checkbox" checked={entry.enabled}
-          onChange={e => setEntry({ ...entry, enabled: e.target.checked })} />在活动列表启用</label>
-        <div><button className="ws-button" disabled={busy}>保存字典项</button></div>
+        <label className="workspace-check"><input type="checkbox" name="enabled" defaultChecked={entry?.enabled ?? true} />在活动列表启用</label>
+        <div className="rbac-actions"><button className="ws-button" disabled={busy}>{entry ? '保存修改' : '新增字典项'}</button>
+          {entry && <button type="button" className="ws-button light" onClick={() => setEntry(null)}>取消</button>}
+        </div>
       </form>}
-      {!dictionary.data.length && <p>尚未设置状态名称，活动列表将显示原始状态码。</p>}
-      {dictionary.data.map(d => <div className="ws-list-item workspace-row" key={d.code}>
+      {!data.dictionary.length && <p>尚未设置状态名称，活动列表将显示原始状态码。</p>}
+      {data.dictionary.map(d => <div className="ws-list-item workspace-row" key={d.code}>
         <span>{d.code} · {d.label}{!d.enabled && '（已停用）'}</span>
-        {can('dictionary.write') && <>
-          <button className="ws-button light" onClick={() => setEntry(d)}>编辑</button>
-          <button className="ws-button light" disabled={busy}
-            onClick={() => confirm('删除该字典项？') && void change('/dictionary/' + d.code)}>删除</button>
-        </>}
+        {can('system:dict:edit') && <button className="ws-button light" onClick={() => setEntry(d)}>编辑</button>}
+        {can('system:dict:remove') && <button className="ws-button light" disabled={busy}
+          onClick={() => confirm('删除该字典项？') && void save('/dictionary/' + d.code + '?version=' + d.version)}>删除</button>}
       </div>)}
-    </section>}
-    {activities.data && <section className="ws-panel">
-      <h2>组织活动 · 最近 100 条</h2>
-      {!activities.data.length && <p>暂无活动</p>}
-      {activities.data.map(a => <div className="ws-list-item workspace-row" key={a.id}>
+    </>}
+    {data.activities && <>
+      <div className="ws-panel-title"><h2>组织活动 · 最近 100 条</h2></div>
+      {!data.activities.length && <p>当前授权范围内暂无活动</p>}
+      {data.activities.map(a => <div className="ws-list-item workspace-row" key={a.id}>
         <strong>{a.title}</strong><span>{a.status}</span><time>{a.created_at.slice(0, 10)}</time>
       </div>)}
-    </section>}
-  </>;
+    </>}
+    {data.classes && <>
+      <div className="ws-panel-title"><h2>班级概览</h2></div>
+      {!data.classes.length && <p>当前授权范围内暂无班级</p>}
+      {data.classes.map(c => <div className="ws-list-item workspace-row" key={c.id}>
+        <strong>{c.name}</strong><span>{c.member_count} 名成员</span>
+      </div>)}
+    </>}
+  </section>;
 }

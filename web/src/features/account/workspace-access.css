@@ -1,0 +1,15 @@
+.rbac .ws-header nav { flex-basis: 100%; margin-top: 8px; }
+.rbac-columns { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
+.rbac-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rbac-scroll { max-height: 520px; overflow: auto; margin-top: 12px; }
+.rbac-row { display: grid; gap: 8px; padding: 14px 4px; border-bottom: 1px solid #ad763e; overflow-wrap: anywhere; }
+.rbac-tree { border: 1px solid #be9157; margin: 12px 0 0; padding: 10px 14px; min-width: 0; }
+.rbac-tree legend { color: #674326; font-size: 13px; padding: 0 6px; }
+.rbac-tree .rbac-actions:not(:empty) { margin: 8px 0 0 22px; }
+.rbac-tree > div + div { margin-top: 8px; }
+.rbac small, .rbac p { line-height: 1.65; }
+.rbac .ws-panel { overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .rbac-columns { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .rbac-scroll { max-height: 245px; }
+}

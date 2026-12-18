@@ -24,11 +24,11 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
+
 
 @Service
 public class AuthService {
@@ -49,7 +49,31 @@ public class AuthService {
         jwt = keys.jwt();
         shared = store;
     }
-    private final Map<String, List<Long>> loginAttempts = new ConcurrentHashMap<>();
+    private final LocalLoginWindow local = new LocalLoginWindow();
+
+    // Single-node fallback uses the same five-minute fixed window as Redis.
+    static final class LocalLoginWindow {
+        private record Window(long expires, int count) {}
+        private final LinkedHashMap<String,Window> attempts = new LinkedHashMap<>();
+
+        synchronized boolean limited(String key, long now) {
+            while (!attempts.isEmpty() && attempts.firstEntry().getValue().expires() <= now)
+                attempts.pollFirstEntry();
+            Window current = attempts.get(key);
+            if (current == null) {
+                if (attempts.size() >= 50_000) attempts.pollFirstEntry();
+                attempts.put(key,new Window(now + 300_000,1));
+            } else {
+                if (current.count() >= 5) return true;
+                attempts.put(key,new Window(current.expires(),current.count()+1));
+            }
+            return false;
+        }
+
+        synchronized void clear(String key) {
+            attempts.remove(key);
+        }
+    }
 
     // Spring 构造器注入：由容器提供这些服务，AuthController 不需要自己创建它们。
     public AuthService(AuthMapper accounts, PasswordHasher passwords, AppProperties properties, AuditService audits) {
@@ -134,10 +158,8 @@ public class AuthService {
     public LoginResult login(ApiModels.LoginRequest body, String remoteAddress, String userAgent) {
         // 1. 统计同一来源和用户名最近 5 分钟的失败次数。
         String key = sha256(remoteAddress + ":" + body.username());
-        long cutoff = System.currentTimeMillis() - 300_000;
-        List<Long> recent = new ArrayList<>(loginAttempts.getOrDefault(key, List.of()));
-        recent.removeIf(stamp -> stamp < cutoff);
-        if (recent.size() >= 5 || (shared != null && shared.limited(key))) {
+        boolean distributed = shared != null && shared.enabled();
+        if (distributed ? shared.limited(key) : local.limited(key,System.currentTimeMillis())) {
             if (loginLogs != null) loginLogs.failure(null, null, body.username(), remoteAddress, userAgent, "RATE_LIMITED");
             throw new ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS, "登录失败次数过多，请 5 分钟后再试");
         }
@@ -145,10 +167,6 @@ public class AuthService {
         // 2. 查询状态正常的账号；账号不存在和密码错误都返回同一个模糊提示。
         Map<String, Object> row = accounts.findLoginAccount(body.username()).orElse(null);
         if (row == null || !passwords.verify(body.password(), String.valueOf(row.get("password_hash")))) {
-            if (shared == null || !shared.enabled()) {
-                recent.add(System.currentTimeMillis());
-                loginAttempts.put(key, recent);
-            }
             if (loginLogs != null) {
                 String accountId = row == null ? null : String.valueOf(row.get("id"));
                 String organizationId = accountId == null ? null : organizationOf(accountId);
@@ -159,8 +177,8 @@ public class AuthService {
         }
 
         // 3. 成功后清除失败记录，创建会话并把不含密码摘要的账号主体返回 Controller。
-        if (shared != null) shared.clear(key);
-        loginAttempts.remove(key);
+        if (distributed) shared.clear(key);
+        else local.clear(key);
         AccountPrincipal principal = principal(row);
         if (loginLogs != null) {
             loginLogs.success(principal.id(), organizationOf(principal.id()), principal.username(),

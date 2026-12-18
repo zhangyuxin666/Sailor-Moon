@@ -36,7 +36,7 @@ public class SecurityKeys {
         dataKey = bytes.length == 0 ? null : new SecretKeySpec(bytes, "AES");
         if (signing.startsWith("ENC(") && signing.endsWith(")"))
             signing = open("JWT_SECRET", signing.substring(4, signing.length()-1));
-        if (!key.isBlank() && key.equals(signing)) throw new IllegalArgumentException("JWT_SECRET and DATA_KEY must differ");
+        if (bytes.length > 0 && MessageDigest.isEqual(bytes, Base64.getDecoder().decode(signing))) throw new IllegalArgumentException("JWT_SECRET and DATA_KEY must differ");
         jwt = new SessionJwt(signing);
     }
 
@@ -85,6 +85,7 @@ public class SecurityKeys {
     public String open(String context, String value) {
         try {
             byte[] encrypted = Base64.getDecoder().decode(value);
+            if (encrypted.length < 28) throw new IllegalArgumentException();
             var cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, dataKey, new GCMParameterSpec(128, encrypted, 0, 12));
             cipher.updateAAD(context.getBytes(UTF_8));
@@ -95,12 +96,13 @@ public class SecurityKeys {
     }
 
     // Only the encrypted PKCS#8 key is shared between Tomcat nodes.
-    private synchronized KeyPair formKeys() throws GeneralSecurityException {
+    private synchronized KeyPair formKeys(boolean create) throws GeneralSecurityException {
         if (!configured()) throw ApiException.forbidden("尚未配置 DATA_KEY");
         if (formKeys != null) return formKeys;
         String purpose = "contact-v1";
         var rows = db.queryForList("select ciphertext from workspace_keys where purpose=?", String.class, purpose);
         if (rows.isEmpty()) {
+            if (!create) throw ApiException.badRequest("请先刷新表单");
             var generator = KeyPairGenerator.getInstance("RSA");
             generator.initialize(3072);
             var generated = generator.generateKeyPair();
@@ -117,15 +119,15 @@ public class SecurityKeys {
     }
 
     public String publicKey() throws GeneralSecurityException {
-        return Base64.getEncoder().encodeToString(formKeys().getPublic().getEncoded());
+        return Base64.getEncoder().encodeToString(formKeys(true).getPublic().getEncoded());
     }
 
-    public String decrypt(String input) {
+    public String decrypt(String input, String label) {
         if (input == null || input.length() != 512) throw ApiException.badRequest("密文无效");
         try {
             var cipher = Cipher.getInstance("RSA/ECB/OAEPPadding");
-            cipher.init(Cipher.DECRYPT_MODE, formKeys().getPrivate(), new OAEPParameterSpec(
-                    "SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT));
+            cipher.init(Cipher.DECRYPT_MODE, formKeys(false).getPrivate(), new OAEPParameterSpec(
+                    "SHA-256", "MGF1", MGF1ParameterSpec.SHA256, new PSource.PSpecified(label.getBytes(UTF_8))));
             return new String(cipher.doFinal(Base64.getDecoder().decode(input)), UTF_8);
         } catch (GeneralSecurityException | IllegalArgumentException ex) {
             throw ApiException.badRequest("密文无效");

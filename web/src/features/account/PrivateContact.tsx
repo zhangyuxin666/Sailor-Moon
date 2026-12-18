@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, useApi } from '../../lib/api';
 
 const endpoint = '/auth/workspace/contact';
-type Contact = { configured: boolean; masked: string; key: string };
+type Contact = { configured: boolean; masked: string; key: string; version: number; label: string };
 
 export default function PrivateContact() {
   const { data, error, reload } = useApi(() => api<Contact>(endpoint));
@@ -19,13 +19,18 @@ export default function PrivateContact() {
       const algorithm = { name: 'RSA-OAEP', hash: 'SHA-256' };
       const key = await crypto.subtle.importKey('spki', Uint8Array.from(atob(data.key), c => c.charCodeAt(0)),
         algorithm, false, ['encrypt']);
-      const bytes = await crypto.subtle.encrypt(algorithm, key, new TextEncoder().encode(phone));
+      const encoder = new TextEncoder();
+      const bytes = await crypto.subtle.encrypt({ name: 'RSA-OAEP', label: encoder.encode(data.label) },
+        key, encoder.encode(phone));
       const encrypted = btoa(String.fromCharCode(...new Uint8Array(bytes)));
-      await api(endpoint, { method: 'POST', body: JSON.stringify({ encrypted }) });
+      await api(endpoint, { method: 'POST', body: JSON.stringify({ encrypted, version: data.version }) });
       setPhone('');
       setMessage('已加密保存');
       reload();
-    } catch (e) { setMessage((e as Error).message); }
+    } catch (e) {
+      setMessage((e as Error).message);
+      if ((e as { status?: number }).status === 409) reload();
+    }
     finally { setBusy(false); }
   }
 

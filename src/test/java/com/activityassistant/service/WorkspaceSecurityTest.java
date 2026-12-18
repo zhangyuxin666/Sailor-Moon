@@ -23,6 +23,42 @@ class WorkspaceSecurityTest {
         assertThat(jwt.issue("member", Instant.now().plusSeconds(60))).isNotEqualTo(valid);
     }
 
+    @Test void localThrottleReservesOnlyFiveSlotsAcrossParallelRequests() throws Exception {
+        var limiter = new AuthService.LocalLoginWindow();
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var tasks = java.util.stream.IntStream.range(0,40)
+                    .mapToObj(i -> executor.submit(() -> limiter.limited("same",100L))).toList();
+            int allowed = 0;
+            for (var task : tasks) if (!task.get()) allowed++;
+            assertThat(allowed).isEqualTo(5);
+        }
+        assertThat(limiter.limited("same",300099L)).isTrue();
+        assertThat(limiter.limited("same",300100L)).isFalse();
+        limiter.clear("same");
+        assertThat(limiter.limited("same",300101L)).isFalse();
+    }
+
+    @Test void rejectsTokensWithoutSessionClaimsEvenWithCorrectSignature() throws Exception {
+        byte[] key = new byte[32];
+        new java.security.SecureRandom().nextBytes(key);
+        var jwt = new SessionJwt(Base64.getEncoder().encodeToString(key));
+        var claims = new com.nimbusds.jwt.JWTClaimsSet.Builder().issuer("activity-assistant")
+                .subject("user").expirationTime(java.util.Date.from(Instant.now().plusSeconds(90))).build();
+        var header = new com.nimbusds.jose.JWSHeader.Builder(com.nimbusds.jose.JWSAlgorithm.HS256)
+                .type(com.nimbusds.jose.JOSEObjectType.JWT).build();
+        var incomplete = new com.nimbusds.jwt.SignedJWT(header,claims);
+        incomplete.sign(new com.nimbusds.jose.crypto.MACSigner(key));
+        assertThat(jwt.subject(incomplete.serialize())).isEmpty();
+    }
+
+    @Test void rejectsEquivalentBase64KeysAndTruncatedCiphertext(@TempDir Path dir) throws Exception {
+        String data = SecurityKeys.persistentSecret(dir,"data.key");
+        assertThatThrownBy(() -> new SecurityKeys(data,data.replace("=",""),"",null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new SecurityKeys(data,"ENC(YQ==)","",null))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
     @Test void simultaneousNodesShareKeys(@TempDir Path dir) throws Exception {
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             Callable<SecurityKeys> boot = () -> new SecurityKeys("","",dir.toString(),null);
