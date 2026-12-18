@@ -3,6 +3,8 @@ SET 'table.local-time-zone' = 'UTC';
 SET 'table.dml-sync' = 'false';
 SET 'execution.checkpointing.interval' = '10 s';
 
+-- 输入为后端事件，时间取数据库事件时间的毫秒值。
+-- 水位线允许十秒乱序，窗口随事件时间推进结算。
 CREATE TABLE activity_behavior (
     account_id STRING,
     event_id STRING,
@@ -37,6 +39,7 @@ CREATE TABLE app_interest_output (
     'format' = 'json'
 );
 
+-- 每个一分钟窗口内按用户和事件编号去重。
 CREATE VIEW unique_behavior AS
 SELECT account_id, category, event_type, duration_ms, window_time AS dedup_time
 FROM (
@@ -48,6 +51,8 @@ FROM (
 )
 WHERE row_num = 1;
 
+-- 按用户、类别和一分钟窗口计算完整聚合结果。
+-- 注意：当前流计算未包含点击事件，应用内画像为点击加一分。
 INSERT INTO app_interest_output
 SELECT account_id, category, window_start, window_end,
        SUM(CAST(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END AS BIGINT)),

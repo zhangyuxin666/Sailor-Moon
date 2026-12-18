@@ -29,6 +29,8 @@ public class BehaviorStreamBridge {
         this.json = json;
     }
 
+    // 定时发送数据库中的待发布事件，成功确认后标记。
+    // 发送后事务回滚可能重发，因此下游需要按事件编号去重。
     @Scheduled(fixedDelay = 5_000)
     @Transactional(rollbackFor = Exception.class)
     public void publish() throws Exception {
@@ -39,6 +41,7 @@ public class BehaviorStreamBridge {
             send(accountId, event);
             mapper.acknowledge(accountId, (String) event.get("event_id"));
         }
+        // 空闲时推进事件时间以结算窗口，该事件不参与兴趣评分。
         if (events.isEmpty()) {
             send("", Map.of("event_type", "watermark", "event_time_ms", Instant.now().toEpochMilli()));
         }
@@ -48,6 +51,7 @@ public class BehaviorStreamBridge {
         kafka.send("activity-behavior", key, json.writeValueAsString(event)).get(5, TimeUnit.SECONDS);
     }
 
+    // 消费完整窗口结果，按用户、类别和窗口时间覆盖写入。
     @KafkaListener(topics = "activity-interest-windows", groupId = "sailor-moon-interest-writeback")
     public void writeWindow(String payload) throws Exception {
         JsonNode row = json.readTree(payload);

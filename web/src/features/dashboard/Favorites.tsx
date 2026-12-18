@@ -16,7 +16,7 @@ export default function Favorites() {
         empty={!loading && !error && !data?.favorites.length} emptyText="暂无收藏活动" />
       <div className="ws-list">{data?.favorites.map((item) =>
         <Link className="ws-list-item workspace-row" key={item.id}
-          to={`/participation?activity=${encodeURIComponent(item.id)}`}>
+          to={`/discover?activity=${encodeURIComponent(item.id)}`}>
           <span><strong>{item.title}</strong></span><b aria-hidden="true">›</b>
         </Link>
       )}</div>

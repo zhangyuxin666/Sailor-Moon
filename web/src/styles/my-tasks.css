@@ -1,0 +1,6 @@
+.my-task-tabs{display:flex;gap:8px;margin:0 0 18px;padding:8px;border:2px solid #b98a51;background:#fff2cf;flex-wrap:wrap}
+.my-task-tabs>.ws-button[role=tab]{padding:11px 22px;min-height:42px;border:2px solid transparent;background:transparent;color:#765332;font:inherit;cursor:pointer}
+.my-task-tabs>.ws-button[aria-selected=true]{border-color:#a47b44;background:#e5edc7;color:#426335;box-shadow:0 2px 0 #b49b69}
+.my-task-tabs>[role=tab]:focus-visible{outline:3px solid #698b4a;outline-offset:2px}
+.my-task-panel[hidden]{display:none}
+@media(max-width:600px){.my-task-tabs>[role=tab]{flex:1;padding:10px 12px}}

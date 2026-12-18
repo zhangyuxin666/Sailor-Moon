@@ -19,8 +19,8 @@ const managerNav = [
 ];
 const participantNav = [
   { to: '/portal', label: '总览', icon: '◈' },
-  { to: '/assignments', label: '作业与待办', icon: '▤' },
-  { to: '/activity-tasks', label: '活动任务', icon: '▣' },
+  { to: '/my-tasks', label: '我的任务', icon: '▤' },
+  { to: '/discover', label: '发现活动', icon: '✧' },
   { to: '/my-notifications', label: '变更通知', icon: '☰' },
   { to: '/favorites', label: '我的收藏', icon: '✦' },
   { to: '/participation', label: '签到与反馈', icon: '✓' },
@@ -80,7 +80,7 @@ export default function Layout() {
           </span>
           <button
             className="ws-button light"
-            style={{ marginLeft: 'auto', padding: '5px 9px', minHeight: '28px', fontSize: '9px' }}
+            style={{ marginLeft: 'auto', padding: '5px 9px', minHeight: '30px', fontSize: '12px' }}
             onClick={handleLogout}
           >
             退出
@@ -90,9 +90,6 @@ export default function Layout() {
 
       {/* 主内容区 */}
       <main className="ws-main">
-        <div className="valley-workspace-bar">
-          <span><img src="/assets/stardew/chicken.png" alt="" />今天也有新的收获</span>
-        </div>
         <Outlet />
       </main>
       <WorkspacePet username={account?.username} displayName={account?.display_name} />

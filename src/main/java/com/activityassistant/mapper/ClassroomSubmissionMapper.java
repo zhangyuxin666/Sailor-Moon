@@ -9,11 +9,17 @@ import java.util.Optional;
 
 @Mapper
 public interface ClassroomSubmissionMapper {
+    @Select("SELECT * FROM file_assets WHERE id=#{id} FOR UPDATE")
+    java.util.Map<String, Object> lockAsset(@Param("id") String id);
+
+    @org.apache.ibatis.annotations.Update("UPDATE file_assets SET todo_id=#{todoId} WHERE id=#{id}")
+    void attach(@Param("id") String id, @Param("todoId") String todoId);
     @Select("""
-            SELECT storage_key, original_filename, content_type
-            FROM file_assets
-            WHERE todo_id = #{todoId} AND account_id = #{accountId}
-            ORDER BY created_at DESC
+            SELECT f.storage_key, f.original_filename, f.content_type
+            FROM file_assets f
+            JOIN todo_assignees a ON a.file_path=f.id AND a.todo_id=f.todo_id AND a.account_id=f.account_id
+            WHERE f.todo_id = #{todoId} AND f.account_id = #{accountId}
+            ORDER BY f.created_at DESC
             LIMIT 1
             """)
     SubmissionFile findLatestFileRow(

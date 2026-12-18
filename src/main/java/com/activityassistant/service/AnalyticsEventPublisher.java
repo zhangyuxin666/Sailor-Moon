@@ -25,7 +25,9 @@ public class AnalyticsEventPublisher {
         this.rabbitEnabled = rabbitEnabled;
     }
 
+    // 生产者：仅发布统计已变化的通知，不发送完整大屏数据；消费者收到后重新查询。
     public void publishChange(String sourceTable) {
+        // 未启用队列或发布失败时，只刷新本实例上的浏览器连接。
         if (!rabbitEnabled) {
             stream.requestBroadcast();
             return;

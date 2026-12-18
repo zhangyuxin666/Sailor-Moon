@@ -2,7 +2,9 @@
 services:
   api:
     environment:
+      # 开启后读取近七天窗口画像，原始事件仍先写数据库。
       APP_BEHAVIOR_STREAM_ENABLED: "true"
+      # Kafka 地址使用容器网络服务名。
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_KAFKA_CONSUMER_AUTO_OFFSET_RESET: earliest
       SPRING_KAFKA_PRODUCER_KEY_SERIALIZER: org.apache.kafka.common.serialization.StringSerializer

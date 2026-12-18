@@ -8,7 +8,7 @@
  * - /agent、/members、/activity、/activity/:id（需管理者）
  * - / 重定向到 /portal（已登录）或 /login（未登录）
  */
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import { useAuth } from './lib/auth';
 import { RequireAuth, RequireManager } from './components/ProtectedRoute';
@@ -16,9 +16,10 @@ import Login from './features/account/Login';
 import Portal from './features/dashboard/Portal';
 import Agent from './features/activity/Agent';
 import Assignments from './features/classroom/Assignments';
-import ParticipantTasks from './features/classroom/ParticipantTasks';
+import MyTasks from './features/classroom/MyTasks';
 import Notifications from './features/dashboard/Notifications';
 import Favorites from './features/dashboard/Favorites';
+import Discover from './features/activity/Discover';
 import Members from './features/classroom/Members';
 import Settings from './features/account/Settings';
 import ActivityList from './features/activity/ActivityList';
@@ -30,6 +31,7 @@ import Knowledge from './features/knowledge/Knowledge';
 import Participation from './features/activity/Participation';
 import Templates from './features/knowledge/Templates';
 import Analytics from './features/dashboard/Analytics';
+import Files from './features/dashboard/Files';
 
 function Overview() {
   const { account } = useAuth();
@@ -39,6 +41,17 @@ function Overview() {
 function ParticipantPages() {
   const { account } = useAuth();
   return account?.role === 'participant' ? <Outlet /> : <Navigate to="/analytics" replace />;
+}
+
+function LegacyTaskLink({ tab }: { tab: 'assignments' | 'activities' }) {
+  const [params] = useSearchParams();
+  const next = new URLSearchParams(params); next.set('tab', tab);
+  return <Navigate to={`/my-tasks?${next.toString()}`} replace />;
+}
+
+function AssignmentsPage() {
+  const { account } = useAuth();
+  return account?.role === 'participant' ? <LegacyTaskLink tab="assignments" /> : <Assignments />;
 }
 
 export default function App() {
@@ -52,11 +65,14 @@ export default function App() {
       {/* 需登录的工作台页面（共用 Layout 侧边栏） */}
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route path="/portal" element={<Overview />} />
-        <Route path="/assignments" element={<Assignments />} />
+        <Route path="/assignments" element={<AssignmentsPage />} />
         <Route path="/participation" element={<Participation />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/my-files" element={<Files />} />
         <Route element={<ParticipantPages />}>
-          <Route path="/activity-tasks" element={<ParticipantTasks />} />
+          <Route path="/discover" element={<Discover />} />
+          <Route path="/my-tasks" element={<MyTasks />} />
+          <Route path="/activity-tasks" element={<LegacyTaskLink tab="activities" />} />
           <Route path="/my-notifications" element={<Notifications standalone />} />
           <Route path="/favorites" element={<Favorites />} />
         </Route>

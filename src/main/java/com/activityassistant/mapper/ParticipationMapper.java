@@ -108,6 +108,9 @@ public interface ParticipationMapper {
             JOIN accounts a ON a.id=cm.account_id
             JOIN organization_members om ON om.organization_id=ac.organization_id AND om.account_id=a.id
             WHERE ac.activity_id=#{id} AND a.status='active'
+              AND (NOT EXISTS (SELECT 1 FROM forms f WHERE f.activity_id=ac.activity_id)
+                   OR EXISTS (SELECT 1 FROM registrations r JOIN forms f ON f.id=r.form_id WHERE f.activity_id=ac.activity_id AND r.account_id=a.id AND r.status='active')
+                   OR EXISTS (SELECT 1 FROM activity_task_assignees ata JOIN tasks t ON t.id=ata.task_id WHERE t.activity_id=ac.activity_id AND ata.account_id=a.id))
             ON CONFLICT DO NOTHING
             """)
     void snapshotRoster(@Param("createdAt") String createdAt, @Param("id") String id);
@@ -190,6 +193,9 @@ public interface ParticipationMapper {
             LEFT JOIN activity_check_ins ci ON ci.activity_id=a.id AND ci.account_id=cm.account_id
             LEFT JOIN activity_feedback f ON f.activity_id=a.id AND f.account_id=cm.account_id
             WHERE cm.account_id=#{accountId} AND a.status IN('ready','finished','cancelled')
+              AND (EXISTS (SELECT 1 FROM activity_participants ap WHERE ap.activity_id=a.id AND ap.account_id=cm.account_id)
+                   OR EXISTS (SELECT 1 FROM registrations r JOIN forms rf ON rf.id=r.form_id WHERE rf.activity_id=a.id AND r.account_id=cm.account_id AND r.status='active')
+                   OR EXISTS (SELECT 1 FROM activity_task_assignees ata JOIN tasks t ON t.id=ata.task_id WHERE t.activity_id=a.id AND ata.account_id=cm.account_id))
             ORDER BY a.id
             """)
     List<Map<String, Object>> listMine(@Param("accountId") String accountId);

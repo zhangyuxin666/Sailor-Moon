@@ -314,6 +314,26 @@ public class ClassroomService {
 
     public record SubmissionDownload(String filename, String contentType, byte[] content) {}
 
+    // 分片上传只创建个人文件；确认提交时才把本人文件绑定到分配给本人的作业。
+    @Transactional
+    public Map<String, Object> submitUploaded(AccountPrincipal account, String todoId, String note, String fileId) {
+        if (account.isManager()) throw ApiException.forbidden("只有参与者可以提交待办");
+        if (classroomData.hasAssignment(todoId, account.id()).isEmpty()) throw ApiException.forbidden("该待办未分配给你");
+        Map<String, Object> asset = submissions.lockAsset(fileId);
+        if (asset == null || !account.id().equals(String.valueOf(asset.get("account_id")))) throw ApiException.forbidden("只能提交本人上传的附件");
+        if (asset.get("todo_id") != null && !todoId.equals(String.valueOf(asset.get("todo_id")))) throw ApiException.badRequest("附件已用于其他作业，请重新上传");
+        String name = String.valueOf(asset.get("original_filename"));
+        String extension = name.contains(".") ? name.substring(name.lastIndexOf('.')).toLowerCase() : "";
+        if (!ALLOWED_EXTENSIONS.contains(extension)) throw ApiException.badRequest("不支持该附件类型");
+        if (!Files.isRegularFile(storage.pathOf(String.valueOf(asset.get("storage_key"))))) throw ApiException.notFound("附件文件不存在，请重新上传");
+        String now = LocalDateTime.now().toString();
+        submissions.attach(fileId, todoId);
+        classroomData.submitWithFile(note, fileId, name, now, now, todoId, account.id());
+        String org = String.valueOf(java.util.Objects.requireNonNull(classroomData.findTodoOrganization(todoId)).get("organization_id"));
+        audits.write("todo.submit", account.id(), org, "todo", todoId, Map.of("has_file", true));
+        return Map.of("todo_id", todoId, "status", "done", "submitted_at", now);
+    }
+
     @Transactional
     public Map<String, Object> submit(AccountPrincipal account, String todoId, String note, String filename, byte[] content) {
         if (account.isManager()) throw ApiException.forbidden("只有参与者可以提交待办");

@@ -1,12 +1,4 @@
 /* Stardew Valley art: ConcernedApe. Local asset sources: /assets/stardew/sources.json. */
-@font-face {
-  font-family: 'Valley Pixel';
-  src: url('/assets/stardew/zpix.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 :root {
   --ink: #552d20;
   --ink-soft: #70482d;
@@ -33,7 +25,7 @@
   --radius-lg: 4px;
   --shadow-sm: 0 4px 0 #773b2529;
   --shadow-lg: 0 8px 0 #482a2945, 0 18px 50px #263c4d35;
-  --font-sans: 'Valley Pixel', 'Microsoft YaHei', sans-serif;
+  --font-sans: 'SimHei', '黑体', 'Heiti SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
   --font-display: var(--font-sans);
   --font-mono: var(--font-sans);
   --valley-frame: url('/assets/stardew/menu-border.png');
@@ -43,8 +35,8 @@ html { background: #61b5d8; }
 body {
   background: #76c1e4 url('/assets/stardew/landscape.png') center / cover fixed no-repeat;
   font-family: var(--font-sans);
-  -webkit-font-smoothing: auto;
-  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 [hidden] { display: none !important; }
 ::selection { color: #fff8dc; background: #796b35; }
@@ -143,6 +135,14 @@ input[type=checkbox], input[type=radio] { accent-color: #64813d; }
 .account-dialog h2 { font-size: 24px; letter-spacing: 0; }
 .account-dialog p, .account-dialog li { font-size: 12px; line-height: 1.9; }
 .dialog-close { border: 2px solid #ac7641; border-radius: 0; color: #8d4c27; background: #f5d99d; }
+/* 可关闭弹窗统一采用独立标题栏，正文单独滚动，关闭按钮始终留在顶部。 */
+.account-dialog.scroll-dialog { padding: 0; overflow: hidden; max-height: 88vh; max-height: 88dvh; }
+.account-dialog.scroll-dialog[open] { display: flex; flex-direction: column; }
+.dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: 0 0 auto; padding: 12px 18px; border-bottom: 2px solid #ac7641; background: #fff2cd; }
+.dialog-header > strong { color: #704727; font-size: 15px; }
+.dialog-header > .dialog-close { position: static; flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; }
+.dialog-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px; scrollbar-gutter: stable; }
+@media (max-width: 600px) { .dialog-header { padding: 10px 14px; } .dialog-body { padding: 18px; } }
 dialog::backdrop { background: #132c3a88; backdrop-filter: blur(2px); }
 .ws-toast { border: 3px double #7c4d2a; border-radius: 0; color: #58371e; background: #fff1ba; font-size: 12px; }
 .ws-toast.error { color: #fff1ce; background: #9e4f33; border-color: #6c3623; }

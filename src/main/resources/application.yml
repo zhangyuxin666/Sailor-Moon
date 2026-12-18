@@ -44,6 +44,12 @@ spring:
   mvc:
     problemdetails:
       enabled: false
+  task:
+    scheduling:
+      # 默认调度线程只有 1 个；4 个定时任务（推荐/发件箱/心跳/画像对账）共用一个线程会互相排队
+      pool:
+        size: ${SCHEDULING_POOL_SIZE:4}
+      thread-name-prefix: scheduling-
 
 management:
   endpoints:
@@ -62,6 +68,15 @@ mybatis:
     local-cache-scope: STATEMENT
 
 app:
+  behavior:
+    # 是否把埋点事件送 Kafka + 用 Flink 窗口结果做画像（见 BehaviorStreamBridge）
+    # 关闭时读取应用内画像；开启时读取近七天窗口，需启动流处理服务。
+    stream-enabled: ${APP_BEHAVIOR_STREAM_ENABLED:false}
+    # 每日 8 点生成推荐的 cron（见 ActivityBehaviorService.generateDailyRecommendations）
+    recommendation-cron: "${BEHAVIOR_RECOMMENDATION_CRON:0 0 8 * * *}"
+    # 画像对账任务：默认每 60 秒跑一次，首次延迟 30 秒（见 InterestFeatureJob）
+    recompute-interval-ms: ${BEHAVIOR_RECOMPUTE_INTERVAL_MS:60000}
+    recompute-initial-delay-ms: ${BEHAVIOR_RECOMPUTE_INITIAL_DELAY_MS:30000}
   messaging:
     rabbit-enabled: ${RABBITMQ_ENABLED:true}
   database:

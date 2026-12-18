@@ -6,6 +6,7 @@ import type { Generation } from './generation';
 
 /** 登录账号信息 */
 export interface Account {
+  id: string;
   username: string;
   display_name: string;
   role: 'manager' | 'participant';
@@ -130,6 +131,9 @@ export interface TodoDetail {
   participants: TodoParticipant[];
   /** 参与者视角：我的提交记录 */
   assignment?: {
+    status?: 'pending' | 'done';
+    submitted_at?: string | null;
+    original_filename?: string;
     note?: string;
     file_url?: string;
   };

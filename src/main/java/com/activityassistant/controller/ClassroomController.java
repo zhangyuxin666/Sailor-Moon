@@ -104,7 +104,12 @@ public class ClassroomController {
     @PostMapping(value = "/todos/{todoId}/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     Map<String, Object> submit(Authentication authentication, @PathVariable String todoId,
                                @RequestParam(defaultValue = "") String note,
+                               @RequestParam(value = "file_id", required = false) String fileId,
                                @RequestPart(value = "file", required = false) MultipartFile file) throws IOException {
+        if (fileId != null && !fileId.isBlank()) {
+            if (file != null && !file.isEmpty()) throw com.activityassistant.support.ApiException.badRequest("请选择一种附件提交方式");
+            return classroom.submitUploaded(AuthController.required(authentication), todoId, note, fileId);
+        }
         return classroom.submit(AuthController.required(authentication), todoId, note,
                 file == null ? null : file.getOriginalFilename(), file == null || file.isEmpty() ? null : file.getBytes());
     }

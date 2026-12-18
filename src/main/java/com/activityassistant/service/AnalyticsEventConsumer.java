@@ -14,6 +14,7 @@ public class AnalyticsEventConsumer {
         this.stream = stream;
     }
 
+    // 消费者：收到刷新通知后请求重新统计，消息本身不用于累加指标。
     @RabbitListener(queues = "#{analyticsEventsQueue.name}")
     public void onAnalyticsChanged(String sourceTable) {
         stream.requestBroadcast();

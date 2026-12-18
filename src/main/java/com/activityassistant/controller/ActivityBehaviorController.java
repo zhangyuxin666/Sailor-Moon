@@ -23,6 +23,7 @@ public class ActivityBehaviorController {
                  @JsonAlias("eventType") String eventType,
                  @JsonAlias("durationMs") Integer durationMs) {}
 
+    // 接收前端事件，账号从认证上下文获取。
     @PostMapping("/events")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void record(Authentication auth, @RequestBody Event event) {
@@ -30,6 +31,7 @@ public class ActivityBehaviorController {
                 event.eventType(), event.durationMs());
     }
 
+    // 返回当前用户的兴趣特征与推荐结果。
     @GetMapping("/overview")
     Map<String, Object> overview(Authentication auth) {
         return behavior.overview(AuthController.required(auth).id());

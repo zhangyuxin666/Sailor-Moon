@@ -13,6 +13,7 @@ import './styles/stardew-home.css';
 import './styles/valley-character.css';
 import './styles/one-screen.css';
 import './styles/workspace.css';
+import './styles/typography.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

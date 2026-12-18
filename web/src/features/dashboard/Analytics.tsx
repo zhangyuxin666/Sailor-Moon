@@ -64,6 +64,7 @@ export default function Analytics() {
   const endpoint = useMemo(() => `/analytics/overview?days=${days}${classId ? `&class_id=${encodeURIComponent(classId)}` : ''}`,
     [days, classId]);
 
+  // 首次进入或切换筛选条件时请求统计快照；实时连接失败后也复用它轮询。
   const load = useCallback(async () => {
     try {
       setLoading(true);
@@ -85,6 +86,7 @@ export default function Analytics() {
     const query = `days=${days}${classId ? `&class_id=${encodeURIComponent(classId)}` : ''}`;
     const source = new EventSource(`/analytics/stream?${query}`, { withCredentials: true });
 
+    // snapshot 携带完整统计结果；更新 React 状态后，指标和图表自动重新渲染。
     source.addEventListener('snapshot', (event) => {
       try {
         setData(JSON.parse((event as MessageEvent).data) as AnalyticsOverview);

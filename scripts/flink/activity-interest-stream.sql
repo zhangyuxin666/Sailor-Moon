@@ -3,6 +3,7 @@ SET 'table.local-time-zone' = 'UTC';
 SET 'table.dml-sync' = 'false';
 SET 'execution.checkpointing.interval' = '10 s';
 
+-- 独立模拟演示使用，实际业务使用另一份业务 SQL。
 CREATE TABLE activity_behavior_demo (
     account_id STRING,
     category STRING,

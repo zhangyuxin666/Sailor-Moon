@@ -86,6 +86,7 @@ public class RegistrationService {
         boolean old="cancelled".equals(row.get("status"));
         if(!old){
             registrations.cancelRegistration(LocalDateTime.now().toString(),id);
+            registrations.removeCancelledParticipant(id);
             gate.audit(String.valueOf(f.get("activity_id")),null,"registration.cancel","registration",String.valueOf(id),Map.of("form_id",formId));
         }
         return Map.of("registration_id",id,"status","cancelled","idempotent",old);
@@ -105,6 +106,7 @@ public class RegistrationService {
         String reason=input.path("reason").asText("").strip();if(reason.isBlank() || reason.length()>1000)throw ApiException.badRequest("请填写取消原因");
         if("cancelled".equals(row.get("status")))return Map.of("registration_id",id,"status","cancelled","idempotent",true);
         registrations.cancelRegistration(LocalDateTime.now().toString(),id);
+        registrations.removeCancelledParticipant(id);
         return gate.change(activityId,actor,request,"registration_cancel",payload,Map.of("registration_id",id,"status","cancelled"),"报名取消："+row.get("name")+"；原因："+reason,List.of());
     }
     @Transactional

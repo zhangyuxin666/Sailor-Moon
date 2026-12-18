@@ -12,6 +12,7 @@ import java.util.Map;
 
 @Mapper
 public interface BehaviorStreamMapper {
+    // 事务级互斥锁避免多个实例重复发布同一批事件。
     @Select("SELECT pg_try_advisory_xact_lock(18490117)")
     boolean tryPublisherLock();
 
@@ -31,6 +32,7 @@ public interface BehaviorStreamMapper {
             """)
     void acknowledge(@Param("accountId") String accountId, @Param("eventId") String eventId);
 
+    // 重复消费窗口时覆盖结果，不能累加以免重复计分。
     @Insert("""
             INSERT INTO flink_interest_windows(account_id, category, window_start, view_count, dwell_ms, share_clicks, score)
             SELECT id, #{category}, #{windowStart}, #{views}, #{dwellMs}, #{shareClicks}, #{score}

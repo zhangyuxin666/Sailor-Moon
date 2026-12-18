@@ -9,6 +9,7 @@ import java.util.Map;
 
 @Mapper
 public interface AnalyticsMapper {
+    // 大屏数据来自业务表的 SQL 聚合；通知只是提示重查，不直接增加统计值。
     record Scope(String organizationId, String classId) {}
 
     String SCOPED = """

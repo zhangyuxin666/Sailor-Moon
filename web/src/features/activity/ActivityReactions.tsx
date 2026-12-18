@@ -7,7 +7,7 @@ interface ReactionStatus {
   like_count: number;
 }
 
-export default function ActivityReactions({ activityId }: { activityId: string }) {
+export default function ActivityReactions({ activityId, interest = false }: { activityId: string; interest?: boolean }) {
   const endpoint = `/activities/${encodeURIComponent(activityId)}/reactions`;
   const { data, error, reload } = useApi<ReactionStatus>(() => api(endpoint), [endpoint]);
   const [updated, setUpdated] = useState<ReactionStatus>();
@@ -36,7 +36,7 @@ export default function ActivityReactions({ activityId }: { activityId: string }
   return <div className="ws-actions">
     <button type="button" className="ws-button light" aria-pressed={status.liked} disabled={busy}
       onClick={() => void toggle('like', !status.liked)}>
-      {status.liked ? '取消点赞' : '点赞'} · {status.like_count}
+      {interest ? (status.liked ? '不再感兴趣' : '感兴趣') : `${status.liked ? '取消点赞' : '点赞'} · ${status.like_count}`}
     </button>
     <button type="button" className="ws-button light" aria-pressed={status.favorited} disabled={busy}
       onClick={() => void toggle('favorite', !status.favorited)}>

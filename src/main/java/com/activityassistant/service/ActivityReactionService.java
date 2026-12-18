@@ -29,6 +29,7 @@ public class ActivityReactionService {
         return reactions.favorites(accountId);
     }
 
+    // 仅在点赞收藏状态实际变化时记事件，取消操作记录负分。
     @Transactional
     public Map<String, Object> change(String accountId, String activityId, String kind, boolean enabled) {
         int points = switch (kind) {

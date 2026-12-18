@@ -1,0 +1,44 @@
+/* Use the same Hei font for headings, body text and controls. */
+body { font-size: 15px; line-height: 1.75; letter-spacing: .01em; }
+button, input, textarea, select { font-family: var(--font-sans); }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; letter-spacing: .02em; text-shadow: none; }
+.ws-header h1 { font-family: var(--font-display); font-size: clamp(29px, 3vw, 36px); line-height: 1.45; }
+.ws-panel h2, .analytics-title h2, .personal-title h2 { font-size: 22px; line-height: 1.5; }
+.ws-panel h3, .dialog-body h3 { font-size: 19px; line-height: 1.55; }
+.ws-header p:not(.ws-kicker), .ws-panel p, .account-dialog p, .account-dialog li { font-size: 14px; line-height: 1.85; }
+.ws-kicker, .portal-eyebrow { font-family: var(--font-sans); font-size: 12px; letter-spacing: .1em; }
+.ws-sidebar .ws-nav a { font-size: 14px; font-weight: 500; line-height: 1.6; }
+.ws-logo strong { font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: .03em; }
+.ws-logo small { font-family: var(--font-sans); font-size: 10px; letter-spacing: .08em; }
+.ws-user strong { font-size: 14px; }.ws-user small { font-size: 12px; }
+.ws-button, .auth-form > button, .task-nudge, .example-chips button { font-size: 14px; line-height: 1.5; font-weight: 500; text-shadow: none; }
+.ws-button.dark { text-shadow: none; }
+.ws-form label, .public-registration-form label, .auth-form label { font-size: 14px; line-height: 1.7; }
+.ws-input, .ws-textarea, .ws-select, .ws-form input, .ws-form textarea, .ws-form select { font-size: 14px; line-height: 1.6; }
+.ws-list-item strong, .task-item strong, .step-item strong, .reg-row strong { font-size: 15px; line-height: 1.7; }
+.ws-list-item small, .task-item small, .step-item small, .reg-row span, .ws-empty { font-size: 13px; line-height: 1.8; }
+.ws-tag, .ws-pill, .tag-list .tag { font-size: 12px; line-height: 1.6; }
+.data-table, .data-table th { font-size: 13px; line-height: 1.7; }
+.dialog-header > strong { font-family: var(--font-sans); font-size: 16px; }
+.dialog-body h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.55; letter-spacing: .02em; }
+.ws-metric strong, .analytics-metrics strong, .personal-ring strong, .personal-participation strong { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0; text-shadow: none; }
+.analytics-header h1 { text-shadow: none; }
+.analytics-metrics span, .analytics-metrics small, .personal-bar>div:first-child, .personal-dashboard section>p { font-size: 13px; line-height: 1.7; }
+.analytics-metrics span, .analytics-metrics small { color: #58492f; }
+.discover-card>strong, .discover-card h3 { font-family: var(--font-sans); font-size: 16px; font-weight: 600; }
+.discover-card p, .discover-filters label, .discover-card>span:last-child { font-size: 13px; line-height: 1.8; }
+.valley-title-menu strong, .valley-character-heading h2, .valley-manual h2, .valley-tour h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: .02em; }
+.valley-account-fields .auth-form label { font-size: 14px; }.valley-account-fields .auth-form input { font-size: 15px; }
+.valley-character-heading > p:last-child, .valley-manual-grid p, .valley-tour > p { font-size: 14px; line-height: 1.85; }
+.valley-role-picker small, .valley-account-note, .valley-character-editor small { font-size: 12px; line-height: 1.75; }
+.wardrobe-item-grid button>small { font-size: 11px; line-height: 1.4; }
+.valley-editor-actions button { font-size: 12px; }
+.valley-title-caption { font-family: var(--font-sans); text-shadow: 0 1px 4px #274d46; }
+.my-task-tabs>.ws-button[role=tab] { font-size: 15px; }
+@media(max-width:600px) {
+  body { font-size: 14px; }
+  .ws-header h1 { font-size: 29px; }
+  .ws-panel h2, .personal-title h2 { font-size: 21px; }
+  .ws-logo strong { font-size: 22px; }
+  .ws-sidebar .ws-nav a { font-size: 13px; }
+}
