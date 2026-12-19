@@ -13,26 +13,6 @@ import WorkspacePet from './WorkspacePet';
 import { CharacterSprite, storedAppearance } from './ValleyCharacterEditor';
 
 const settingsItem = { to: '/settings', label: '设置', icon: '⚙' };
-const chatItem = { to: '/chat', label: '班级群聊', icon: '◉' };
-const managerNav = [
-  { to: '/analytics', label: '总览', icon: '◈' },
-  { to: '/activity', label: '任务管理', icon: '▣' },
-  { to: '/search', label: '全局搜索', icon: '⌕' },
-  { to: '/logs', label: '日志中心', icon: '≣' },
-  { to: '/members', label: '班级管理', icon: '◉' },
-  chatItem,
-  settingsItem,
-];
-const participantNav = [
-  { to: '/portal', label: '总览', icon: '◈' },
-  { to: '/my-tasks', label: '我的任务', icon: '▤' },
-  { to: '/discover', label: '发现活动', icon: '✧' },
-  { to: '/my-notifications', label: '变更通知', icon: '☰' },
-  { to: '/favorites', label: '我的收藏', icon: '✦' },
-  { to: '/participation', label: '签到与反馈', icon: '✓' },
-  chatItem,
-  settingsItem,
-];
 type Navigation = { menus: typeof settingsItem[]; scopes: Scope[] };
 
 export default function Layout() {

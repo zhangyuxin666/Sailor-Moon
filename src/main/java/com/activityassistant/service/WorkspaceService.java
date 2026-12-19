@@ -61,8 +61,8 @@ public class WorkspaceService {
             menus.add(new Menu("/members","班级管理","◉"));
         } else {
             menus.add(new Menu("/portal","总览","◈"));
-            menus.add(new Menu("/assignments","作业与待办","▤"));
-            menus.add(new Menu("/activity-tasks","活动任务","▣"));
+            menus.add(new Menu("/my-tasks","我的任务","▤"));
+            menus.add(new Menu("/discover","发现活动","✧"));
             menus.add(new Menu("/my-notifications","变更通知","☰"));
             menus.add(new Menu("/favorites","我的收藏","✦"));
             menus.add(new Menu("/participation","签到与反馈","✓"));
