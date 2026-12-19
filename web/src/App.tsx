@@ -37,7 +37,7 @@ const Participation = lazy(() => import('./features/activity/Participation'));
 const Templates = lazy(() => import('./features/knowledge/Templates'));
 const Analytics = lazy(() => import('./features/dashboard/Analytics'));
 const ClassChat = lazy(() => import('./features/activity/ClassChat'));
-const GlobalSearch = lazy(() => import('./features/search/GlobalSearch'));
+const SearchAccess = lazy(() => import('./features/search/SearchAccess'));
 const Logs = lazy(() => import('./features/dashboard/Logs'));
 
 function Overview() {
@@ -68,6 +68,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/forms/:id" element={<PublicForm />} />
+      <Route path="/search" element={<SearchAccess />} />
 
       {/* 需登录的工作台页面（共用 Layout 侧边栏） */}
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
@@ -91,7 +92,6 @@ export default function App() {
       <Route element={<RequireManager><Layout /></RequireManager>}>
         <Route path="/agent" element={<Agent />} />
         <Route path="/knowledge" element={<Knowledge />} />
-        <Route path="/search" element={<GlobalSearch />} />
         <Route path="/logs" element={<Logs />} />
         <Route path="/templates" element={<Templates />} />
         <Route path="/members" element={<Members />} />

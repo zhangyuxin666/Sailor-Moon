@@ -8,7 +8,8 @@ import ExportActions from '../../components/ExportActions';
  * 管理者：查看完成进度、提醒未完成人员、查看提交详情
  * 参与者：查看作业、提交完成说明和文件
  */
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../components/Toast';
@@ -27,6 +28,9 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
   const { account } = useAuth();
   const { showToast } = useToast();
   const isManager = account?.role === 'manager';
+  const [params] = useSearchParams();
+  const requestedTodo = params.get('todo');
+  const autoOpenedTodo = useRef<string | null>(null);
 
   const { data, loading, error, reload } = useApi<DashboardData>(() =>
     api<DashboardData>('/portal/dashboard'),
@@ -85,6 +89,13 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
       if (sequence === detailSequence.current) setDetailLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!requestedTodo || autoOpenedTodo.current === requestedTodo) return;
+    if (!data?.todos?.some((item) => item.id === requestedTodo)) return;
+    autoOpenedTodo.current = requestedTodo;
+    void openDetail(requestedTodo);
+  }, [requestedTodo, data?.todos]);
 
   function closeDialog() {
     if (!submitting && !uploadBusy) dialogRef.current?.close();

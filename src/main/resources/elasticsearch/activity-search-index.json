@@ -8,7 +8,6 @@
     "properties": {
       "id": { "type": "keyword" },
       "record_id": { "type": "keyword" },
-
       "title": {
         "type": "text",
         "fields": {
@@ -23,7 +22,6 @@
           "suggest": { "type": "search_as_you_type" }
         }
       },
-
       "content": { "type": "text" },
       "type": { "type": "keyword" },
       "parent_id": { "type": "keyword" },
@@ -33,7 +31,7 @@
       "chunk_index": { "type": "integer" },
       "version": { "type": "long" },
       "updated_at": { "type": "date" },
-
+//语义向量字段
       "semantic_vector": {
         "type": "dense_vector",
         "dims": 1536,

@@ -1,6 +1,7 @@
 // 提供班级聊天室切换、消息历史与发送，通过 WebSocket 通知和 HTTP 查询同步消息。
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import DataState from '../../components/DataState';
 import { api, useApi } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -22,9 +23,13 @@ const timeFormat = new Intl.DateTimeFormat('zh-CN', {
 export default function ClassChat() {
   // 后端根据名册和管理权限返回当前账号可进入的班级群聊。
   const { data, loading, error, reload } = useApi(() => api<{ rooms: Room[] }>('/api/chat/rooms'));
+  const [params] = useSearchParams();
+  const requestedRoom = params.get('class') ?? '';
   const [selectedRoom, setSelectedRoom] = useState('');
   const rooms = data?.rooms ?? [];
-  const room = rooms.find((item) => item.id === selectedRoom) ?? rooms[0];
+  const room = rooms.find((item) => item.id === selectedRoom)
+    ?? rooms.find((item) => item.id === requestedRoom)
+    ?? rooms[0];
 
   return (
     <>

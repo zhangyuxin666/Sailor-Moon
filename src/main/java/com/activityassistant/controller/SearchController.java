@@ -17,7 +17,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-
+/*
+Controller 接收请求
+* Controller 做三件事：
+1. 取得当前账号。
+2. 读取 q、mode、size。
+3. 调用 SearchService。
+Controller 不执行具体搜索。
+* */
 @RestController
 @RequestMapping("/api/search")
 public class SearchController {
@@ -41,14 +48,14 @@ public class SearchController {
                                @RequestParam String q,
                                @RequestParam(defaultValue = "fulltext") String mode,
                                @RequestParam(defaultValue = "10") int size) {
-        return search.search(account(authentication), q, mode, size);
+        return search.search(optionalAccount(authentication), q, mode, size);
     }
     //接收请求
     @GetMapping("/suggest")
     Map<String, Object> suggest(Authentication authentication,
                                 @RequestParam String q,
                                 @RequestParam(defaultValue = "8") int size) {
-        return search.suggest(account(authentication), q, size);
+        return search.suggest(optionalAccount(authentication), q, size);
     }
 
     @GetMapping("/health")
@@ -102,5 +109,10 @@ public class SearchController {
 
     private AccountPrincipal account(Authentication authentication) {
         return AuthController.required(authentication);
+    }
+
+    private AccountPrincipal optionalAccount(Authentication authentication) {
+        if (authentication == null) return null;
+        return authentication.getPrincipal() instanceof AccountPrincipal actor ? actor : null;
     }
 }

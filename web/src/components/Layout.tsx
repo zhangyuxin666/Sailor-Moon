@@ -2,7 +2,7 @@
  * 工作台布局组件
  * 对应旧 frontend 中各页面共用的侧边栏壳（ws-shell / ws-sidebar / ws-nav）。
  */
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom';
 import { api, useApi } from '../lib/api';
 import type { Scope } from '../features/account/Workspace';
@@ -15,7 +15,7 @@ import { CharacterSprite, storedAppearance } from './ValleyCharacterEditor';
 const settingsItem = { to: '/settings', label: '设置', icon: '⚙' };
 type Navigation = { menus: typeof settingsItem[]; scopes: Scope[] };
 
-export default function Layout() {
+export default function Layout({ children }: { children?: ReactNode }) {
   const { account, logout } = useAuth();
   const navigate = useNavigate();
   const isChat = useMatch('/chat');
@@ -83,7 +83,7 @@ export default function Layout() {
       {/* 主内容区 */}
       <main className="ws-main">
         <Suspense fallback={<div className="page-loading" role="status">页面加载中…</div>}>
-          <Outlet context={nav} />
+          {children ?? <Outlet context={nav} />}
         </Suspense>
       </main>
       {!isChat && <WorkspacePet username={account?.username} displayName={account?.display_name} />}

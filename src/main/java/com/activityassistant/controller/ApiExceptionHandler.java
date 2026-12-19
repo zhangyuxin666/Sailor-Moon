@@ -25,7 +25,7 @@ import java.util.Map;
 
 /** Single browser-facing exception boundary. It standardises Chinese messages and persists diagnostics. */
 @RestControllerAdvice
-//统一捕获异常，生成中文提示
+//所有向外抛出的异常进入统一出口，在这里生成中文提示、错误码和错误日志。
 public class ApiExceptionHandler {
     private static final Map<String, String> FIELD_NAMES = Map.ofEntries(
             Map.entry("username", "用户名"), Map.entry("password", "密码"),
@@ -112,7 +112,7 @@ public class ApiExceptionHandler {
         return failure(request, HttpStatus.CONFLICT, "DATA_CONFLICT",
                 "数据已存在或与现有记录冲突，请检查后重试", exception, false, Map.of());
     }
-
+    //2. 错误日志保存详细诊断信息
     private ResponseEntity<Map<String, Object>> failure(HttpServletRequest request, HttpStatus status,
                                                          String code, String userMessage,
                                                          Throwable exception, boolean includeDiagnostics,

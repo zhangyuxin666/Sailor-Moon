@@ -1,7 +1,7 @@
 // 提供业务模板创建、维护和应用交互。
 
 import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate,useSearchParams} from 'react-router-dom';
 import {api,useApi} from '../../lib/api';
 import DataState from '../../components/DataState';
 import type {DashboardData,DraftDetail} from '../../types';
@@ -22,6 +22,7 @@ function readBlueprint(text:string):Blueprint|null{
 }
 export default function Templates(){
  const navigate=useNavigate();const [revision,setRevision]=useState(0);
+ const [params]=useSearchParams();const requestedTemplate=params.get('template')??'';
  const {data:list,loading,error,reload}=useApi(()=>api<{templates:BusinessTemplate[]}>('/business-templates'),[revision]);
  const {data:dashboard,loading:classesLoading,error:classesError,reload:reloadClasses}=useApi(()=>api<DashboardData>('/portal/dashboard'),[]);
  const {data:origins,loading:originsLoading,error:originsError,reload:reloadOrigins}=useApi(()=>api<{drafts:SourceItem[];activities:SourceItem[]}>('/business-templates/sources'),[revision]);
@@ -34,6 +35,7 @@ export default function Templates(){
  function editBasic(change:(next:Blueprint)=>void){const next=readBlueprint(blueprint);if(!next)return;change(next);dirty.current=true;setBlueprint(JSON.stringify(next,null,2));}
  useEffect(()=>{if(!classId&&dashboard?.classes?.length)setClassId(dashboard.classes[0].id);},[dashboard,classId]);
  function choose(item:BusinessTemplate|null){if(dirty.current&&!window.confirm('放弃尚未保存的模板修改？'))return;dirty.current=false;setSelected(item);setName(item?.name??'');setDescription(item?.description??'');setBlueprint(JSON.stringify(item?.blueprint??EMPTY,null,2));setSourceType('blueprint');setSourceId('');setActionError('');setMessage('');}
+ useEffect(()=>{if(!requestedTemplate||selected?.id===requestedTemplate||!list?.templates)return;const item=list.templates.find(template=>template.id===requestedTemplate);if(item)choose(item);},[requestedTemplate,list,selected?.id]);
  async function apply(){
   if(!selected||!classId||inFlight.current)return;
   if(dirty.current){setActionError('请先保存模板修改，再创建本次草案。');return;}

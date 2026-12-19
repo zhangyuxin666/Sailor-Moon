@@ -116,6 +116,7 @@ public class SearchDeepService {
             multi.put("query", query.strip());
             multi.putArray("fields").add("title^3").add("content");
         }
+        //from+size会处理大量前置记录。search_after则携带上一页最后一条排序值，从它后面继续读取
         ArrayNode sort = request.putArray("sort");
         sort.addObject().put("rank", "asc");
         request.putArray("search_after").add(afterRank);
@@ -148,7 +149,7 @@ public class SearchDeepService {
         result.put("hits", hits);
         return result;
     }
-
+    //一千万跳的数据是怎么生成的
     private void seed(int count) {
         try {
             elasticsearch.recreateDeepIndex();

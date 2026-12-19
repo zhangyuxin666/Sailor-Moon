@@ -88,6 +88,10 @@ public class DatabaseMigrationConfig {
             Flyway.configure(flyway.getConfiguration().getClassLoader())
                     .configuration(flyway.getConfiguration())
                     .locations(locations.toArray(Location[]::new))
+                    // Some older development databases applied search migrations before
+                    // the restored class-chat migrations. Let the legacy repair path fill
+                    // those gaps without deleting or rebuilding business data.
+                    .outOfOrder(true)
                     .load()
                     .migrate();
         } finally {

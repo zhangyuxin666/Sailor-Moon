@@ -30,7 +30,7 @@ export async function api<T = unknown>(
     headers['Content-Type'] = 'application/json';
   }
   Object.assign(headers, options.headers || {});
-
+  //公共请求封装位于
   const response = await fetch(path, {
     ...options,
     headers,

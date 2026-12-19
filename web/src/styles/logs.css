@@ -70,6 +70,32 @@
   color: #7d725f;
 }
 
+.logs-legend {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.logs-legend article {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid #d7c497;
+  background: #fff9e8;
+}
+
+.logs-legend b {
+  color: #4d672f;
+  font-size: 12px;
+}
+
+.logs-legend span {
+  color: #7b6d58;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 .logs-toolbar {
   display: flex;
   align-items: end;
@@ -304,6 +330,42 @@
   color: #6a5a50;
 }
 
+.logs-error-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.logs-error-fields > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 9px 10px;
+  border: 1px solid #e3c9bf;
+  background: #fff;
+}
+
+.logs-error-fields span,
+.logs-error-list p > span {
+  color: #8b7165;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .05em;
+}
+
+.logs-error-fields strong {
+  color: #7e2e20;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.logs-error-fields code,
+.logs-error-list p code {
+  overflow-wrap: anywhere;
+  color: #5b4339;
+}
+
 .logs-error-list > article > small {
   color: #8c776b;
 }
@@ -321,6 +383,17 @@
   border-color: #c75d4b;
   background: #ffe8e3;
   color: #8e2c1d;
+}
+
+.logs-demo-badge {
+  padding: 3px 7px;
+  border: 1px solid #c48b25;
+  border-radius: 10px;
+  background: #fff1c4;
+  color: #805511;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 900;
 }
 
 .logs-error-meta {
@@ -344,6 +417,13 @@
   cursor: pointer;
 }
 
+.logs-error-list details > strong {
+  display: block;
+  margin-top: 10px;
+  color: #765044;
+  font-size: 11px;
+}
+
 .logs-error-list pre {
   max-height: 260px;
   overflow: auto;
@@ -357,6 +437,16 @@
 .logs-behavior {
   display: grid;
   gap: 12px;
+}
+
+.logs-behavior-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid #8b6d3e;
+  background: #fff7df;
+  color: #66543b;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .logs-interest-panel,
@@ -470,6 +560,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .logs-legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .logs-toolbar,
   .logs-toolbar form {
     flex-wrap: wrap;
@@ -503,6 +597,7 @@
   }
 
   .logs-metrics,
+  .logs-legend,
   .logs-interest-grid {
     grid-template-columns: 1fr;
   }
@@ -510,6 +605,10 @@
   .logs-table > article,
   .logs-table.compact > article,
   .logs-behavior-events > article {
+    grid-template-columns: 1fr;
+  }
+
+  .logs-error-fields {
     grid-template-columns: 1fr;
   }
 

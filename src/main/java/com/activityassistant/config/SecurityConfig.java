@@ -41,6 +41,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/auth/login-methods", "/auth/wechat/callback").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/phone/code", "/auth/phone/login", "/auth/wechat/start").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/search", "/api/search/suggest", "/api/search/health").permitAll()
                         .requestMatchers("/activities/*/reactions", "/activities/*/reactions/*", "/me/favorites")
                         .hasRole("PARTICIPANT")
                         .requestMatchers("/discovery/activities", "/discovery/activities/**").hasRole("PARTICIPANT")

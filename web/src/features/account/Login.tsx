@@ -119,6 +119,7 @@ export default function Login() {
         <p className="portal-eyebrow">GUEST JOURNAL · 示例内容</p><h2 tabIndex={-1}>欢迎来到示例山谷</h2>
         <p>这里的活动与任务为演示内容。游客不访问真实班级数据，也不会创建账号。</p>
         <div className="valley-manual-grid"><article><h3>春日野餐</h3><p>周六 10:00 · 山谷草坪</p><p>准备野餐篮，和伙伴们一起出发。</p></article><article><h3>今日待办</h3><p>✓ 确定活动地点</p><p>□ 准备物料清单</p><p>□ 收集伙伴的报名信息</p></article></div>
+        <Link className="valley-wood-button" to="/search">打开全局搜索</Link>
         <button className="valley-wood-button" onClick={() => { setGuestTour(false); setRole('participant'); setCreating(true); }}>创建自己的用户</button>
         <button className="valley-text-button" onClick={() => setGuestTour(false)}>返回身份选择</button>
       </div> : <>

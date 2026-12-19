@@ -11,6 +11,7 @@ type Summary = {
   active_users: number;
   errors: number;
   server_errors: number;
+  logins: number;
   failed_logins: number;
   behavior_events: number;
   audit_records: number;
@@ -110,7 +111,7 @@ const emptyOverview: LogsOverview = {
   query: '',
   summary: {
     operations: 0, failed_operations: 0, active_users: 0, errors: 0,
-    server_errors: 0, failed_logins: 0, behavior_events: 0, audit_records: 0,
+    server_errors: 0, logins: 0, failed_logins: 0, behavior_events: 0, audit_records: 0,
   },
   operations: [], errors: [], logins: [], audits: [], behavior: [], interests: [],
 };
@@ -203,11 +204,11 @@ export default function Logs() {
   }
 
   const counts: Record<Tab, number> = {
-    operations: data.operations.length,
-    errors: data.errors.length,
-    logins: data.logins.length,
-    audits: data.audits.length,
-    behavior: data.behavior.length,
+    operations: data.summary.operations,
+    errors: data.summary.errors,
+    logins: data.summary.logins,
+    audits: data.summary.audit_records,
+    behavior: data.summary.behavior_events,
   };
 
   return <div className="workspace-page logs-page">
@@ -229,6 +230,14 @@ export default function Logs() {
       <article><span>活跃账号</span><strong>{data.summary.active_users}</strong><small>按操作账号去重</small></article>
       <article className="warning"><span>登录失败</span><strong>{data.summary.failed_logins}</strong><small>可用于识别暴力尝试</small></article>
       <article><span>行为事件</span><strong>{data.summary.behavior_events}</strong><small>浏览、停留、分享点击</small></article>
+    </section>
+
+    <section className="logs-legend" aria-label="日志分类说明">
+      <article><b>操作日志</b><span>每次业务接口请求的账号、接口、状态码、耗时和 trace ID。</span></article>
+      <article><b>错误日志</b><span>统一异常处理生成的规范中文提示、错误码、诊断和堆栈。</span></article>
+      <article><b>登录日志</b><span>账号登录成功或失败、IP、浏览器和失败原因。</span></article>
+      <article><b>业务审计</b><span>谁对哪个业务对象执行了创建、修改、删除等关键操作。</span></article>
+      <article><b>行为与兴趣</b><span>参与者浏览、停留和分享活动后形成的兴趣特征与推荐依据。</span></article>
     </section>
 
     <section className="logs-toolbar">
@@ -285,24 +294,32 @@ export default function Logs() {
 
       {tab === 'errors' && <div className="logs-error-list">
         {data.errors.length === 0 && <Empty>当前范围内没有错误日志</Empty>}
-        {data.errors.map((item) => <article key={item.trace_id + item.created_at}>
-          <header>
-            <span className={`logs-severity ${item.severity.toLowerCase()}`}>{item.severity}</span>
-            <strong>{item.user_message}</strong>
-            <b>{item.status_code}</b>
-          </header>
-          <p><code>{item.error_code}</code> · {item.http_method} {item.endpoint}</p>
-          <div className="logs-error-meta">
-            <span>账号：{item.username}</span><span>IP：{item.ip_address || '未知'}</span><span>{dateTime(item.created_at)}</span>
-          </div>
-          <small>trace ID：<code>{item.trace_id}</code></small>
-          {(item.technical_message || item.stack_trace) && <details>
-            <summary>查看技术诊断</summary>
-            {item.exception_type && <p>{item.exception_type}</p>}
-            {item.technical_message && <pre>{item.technical_message}</pre>}
-            {item.stack_trace && <pre>{item.stack_trace}</pre>}
-          </details>}
-        </article>)}
+        {data.errors.map((item) => {
+          const demoError = item.technical_message === 'SIMULATED_BACKEND_FAILURE';
+          return <article key={item.trace_id + item.created_at}>
+            <header>
+              <span className={`logs-severity ${item.severity.toLowerCase()}`}>{item.severity}</span>
+              {demoError && <em className="logs-demo-badge">演示异常</em>}
+              <strong>系统错误记录</strong>
+              <b>HTTP {item.status_code}</b>
+            </header>
+            <div className="logs-error-fields">
+              <div><span>中文提示</span><strong>{item.user_message}</strong></div>
+              <div><span>错误码</span><code>{item.error_code}</code></div>
+              <div><span>trace ID</span><code>{item.trace_id}</code></div>
+              <div><span>异常类型</span><code>{item.exception_type || '未提供'}</code></div>
+            </div>
+            <p><span>请求接口</span><code>{item.http_method} {item.endpoint}</code></p>
+            <div className="logs-error-meta">
+              <span>账号：{item.username}</span><span>IP：{item.ip_address || '未知'}</span><span>{dateTime(item.created_at)}</span>
+            </div>
+            {(item.technical_message || item.stack_trace) && <details open={demoTrace === item.trace_id}>
+              <summary>技术诊断与异常堆栈</summary>
+              {item.technical_message && <><strong>技术诊断</strong><pre>{item.technical_message}</pre></>}
+              {item.stack_trace && <><strong>异常堆栈</strong><pre>{item.stack_trace}</pre></>}
+            </details>}
+          </article>;
+        })}
       </div>}
 
       {tab === 'logins' && <div className="logs-table compact">
@@ -330,9 +347,12 @@ export default function Logs() {
       </div>}
 
       {tab === 'behavior' && <div className="logs-behavior">
+        <p className="logs-behavior-note">
+          行为数据来自参与者浏览活动、停留阅读和点击分享；管理者的后台管理操作只记录到操作日志和业务审计，不会产生兴趣分。
+        </p>
         <section className="logs-interest-panel">
           <header><div><h2>用户兴趣画像</h2><p>用户 → 活动类别 → 内容，为后续图结构和推荐模型准备。</p></div></header>
-          {data.interests.length === 0 && <Empty>还没有形成兴趣特征，请先浏览活动或点击分享</Empty>}
+          {data.interests.length === 0 && <Empty>还没有形成兴趣特征，需要参与者先浏览活动、停留阅读或点击分享</Empty>}
           <div className="logs-interest-grid">{data.interests.map((item) => <article key={item.username + item.category}>
             <span>{item.display_name}<small>@{item.username}</small></span>
             <b>{categoryNames[item.category] || item.category}</b>
@@ -342,7 +362,7 @@ export default function Logs() {
         </section>
         <section className="logs-behavior-events">
           <header><div><h2>最近点击行为</h2><p>记录用户对哪个资源做了什么，为推荐和分析提供事实依据。</p></div></header>
-          {data.behavior.length === 0 && <Empty>还没有用户行为事件</Empty>}
+          {data.behavior.length === 0 && <Empty>还没有用户行为事件；管理者的后台操作不会出现在这里</Empty>}
           {data.behavior.map((item, index) => <article key={`${item.username}:${item.activity_id}:${item.occurred_at}:${index}`}>
             <span><strong>{item.display_name}</strong><small>@{item.username}</small></span>
             <b>{eventNames[item.event_type] || item.event_type}</b>
@@ -353,6 +373,8 @@ export default function Logs() {
       </div>}
     </section>}
 
-    <footer className="logs-footer">数据窗口：近 {data.window_days} 天 · 最近刷新 {dateTime(data.generated_at)}</footer>
+    <footer className="logs-footer">
+      数据窗口：近 {data.window_days} 天（页签数量为该窗口总计） · 最近刷新 {dateTime(data.generated_at)}
+    </footer>
   </div>;
 }
