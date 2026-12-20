@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { mergeMessages, startChat } from './chat-reliability';
 import DataState from '../../components/DataState';
 import { api, useApi } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -59,7 +60,7 @@ function Conversation({ roomId }: { roomId: string }) {
   const endpoint = `/api/chat/rooms/${encodeURIComponent(roomId)}/messages`;
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
-  const [online, setOnline] = useState(false);
+  const [connection, setConnection] = useState('正在连接…');
   const [historyError, setHistoryError] = useState('');
   const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState('');
@@ -71,78 +72,26 @@ function Conversation({ roomId }: { roomId: string }) {
   const newestSequence = messages[messages.length - 1]?.sequence;
 
   useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    let socket: WebSocket | undefined;
-    let reconnect: number | undefined;
-    let cursor: number | undefined;
-    let pending = false;
-    let syncing = false;
-
-    // WebSocket、定时刷新和发送完成共用同步方法。请求进行中收到新信号时，再按最新游标补查。
-    async function sync() {
-      pending = true;
-      if (syncing || signal.aborted) return;
-      syncing = true;
-      try {
-        while (pending && !signal.aborted) {
-          pending = false;
-          const incremental = cursor !== undefined;
-          const url = incremental ? `${endpoint}?after=${cursor}` : endpoint;
-          const { messages: batch } = await api<{ messages: Message[] }>(url, { signal });
-          if (signal.aborted) return;
-          cursor = batch[batch.length - 1]?.sequence ?? cursor ?? 0;
-          // 把这次查回来的消息接在已有聊天记录后面。
-          if (batch.length) setMessages((previous) => [...previous, ...batch]);
-          setHistoryError('');
-          setLoading(false);
-          if (incremental && batch.length === 100) pending = true;
-        }
-      } catch (error) {
-        if (!signal.aborted) {
-          setHistoryError(error instanceof Error ? error.message : '消息加载失败');
-          setLoading(false);
-        }
-      } finally {
-        syncing = false;
-      }
-    }
-
-    function connect() {
-      const url = new URL('/ws/chat', window.location.href);
-      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-      url.searchParams.set('classId', roomId);
-      socket = new WebSocket(url);
-      // WebSocket 只发更新提醒，收到后由 sync 通过 HTTP 查询消息正文。
-      socket.onmessage = (event) => {
-        if (event.data !== 'messages_changed' || signal.aborted) return;
-        setOnline(true);
-        void sync();
-      };
-      socket.onclose = (event) => {
-        if (signal.aborted) return;
-        setOnline(false);
-        if (event.code !== 1008) reconnect = window.setTimeout(connect, 2500);
-      };
-    }
-
-    synchronize.current = () => { void sync(); };
-    void sync();
-    connect();
-    const refresh = window.setInterval(sync, 15000);
+    const url = new URL('/ws/chat', window.location.href);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    url.searchParams.set('classId', roomId);
+    const chat = startChat<Message>({
+      url: url.href,
+      status: setConnection,
+      read: async (after, signal) => {
+        const path = after === undefined ? endpoint : `${endpoint}?after=${after}`;
+        return (await api<{ messages: Message[] }>(path, { signal })).messages;
+      },
+      append: batch => setMessages(previous => mergeMessages(previous, batch)),
+      error: message => {
+        setHistoryError(message);
+        setLoading(false);
+      },
+    });
+    synchronize.current = chat.sync;
     return () => {
       synchronize.current = () => {};
-      controller.abort();
-      window.clearTimeout(reconnect);
-      window.clearInterval(refresh);
-      if (socket) {
-        socket.onclose = null;
-        if (socket.readyState === WebSocket.CONNECTING) {
-          socket.onopen = () => socket?.close();
-        } else {
-          socket.close();
-        }
-      }
+      chat.stop();
     };
   }, [endpoint, roomId]);
 
@@ -159,7 +108,7 @@ function Conversation({ roomId }: { roomId: string }) {
     setLoadingOlder(true);
     try {
       const { messages: earlier } = await api<{ messages: Message[] }>(`${endpoint}?before=${messages[0].sequence}`);
-      setMessages((previous) => [...earlier, ...previous]);
+      setMessages((previous) => mergeMessages(previous, earlier));
       setHistoryError('');
       // 翻看更早的消息时保留原来可见的位置，避免列表插入历史消息后跳动。
       requestAnimationFrame(() => {
@@ -200,7 +149,7 @@ function Conversation({ roomId }: { roomId: string }) {
 
   return (
     <>
-      <p className="class-chat-connection" role="status">{online ? '实时连接已建立' : '正在连接，消息会自动同步'}</p>
+      <p className="class-chat-connection" role="status">{connection}</p>
       <DataState error={historyError || null} onRetry={() => synchronize.current()} />
       <div className="class-chat-history" ref={messageList} aria-label="聊天记录" tabIndex={0}>
         {messages[0]?.sequence > 1 && (
