@@ -5,6 +5,23 @@ server:
   forward-headers-strategy: framework
 
 spring:
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: ${MAIL_SSL:true}
+          starttls:
+            enable: ${MAIL_STARTTLS:false}
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
   data:
     # Redis 地址由环境变量覆盖。在 Compose 中使用服务名，在宿主机直连时按实际映射端口设置。
     redis:
@@ -116,6 +133,13 @@ app:
     sms-sign-name: ${SMS_SIGN_NAME:}
     sms-template-code: ${SMS_TEMPLATE_CODE:}
     sms-scheme-name: ${SMS_SCHEME_NAME:}
+    mail-host: ${MAIL_HOST:}
+    mail-port: ${MAIL_PORT:465}
+    mail-username: ${MAIL_USERNAME:}
+    mail-password: ${MAIL_PASSWORD:}
+    mail-from: ${MAIL_FROM:}
+    mail-from-name: ${MAIL_FROM_NAME:活动管家}
+    mail-ssl: ${MAIL_SSL:true}
   upload-max-mb: ${UPLOAD_MAX_MB:20}
   user-storage-quota-mb: ${USER_STORAGE_QUOTA_MB:200}
   storage-local-path: ${STORAGE_LOCAL_PATH:data/uploads}

@@ -5,6 +5,7 @@ import { api } from './api';
 export interface LoginMethodAvailability {
   phone: boolean;
   wechat: boolean;
+  email: boolean;
 }
 
 export async function openWechat(password?: string) {

@@ -8,7 +8,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record LoginMethodProperties(
         String wechatAppId, String wechatAppSecret,
         String smsAccessKeyId, String smsAccessKeySecret, String smsSignName,
-        String smsTemplateCode, String smsSchemeName
+        String smsTemplateCode, String smsSchemeName,
+        String mailHost, int mailPort, String mailUsername, String mailPassword,
+        String mailFrom, String mailFromName, boolean mailSsl
 ) {
     public boolean wechatEnabled() {
         return present(wechatAppId) && present(wechatAppSecret);
@@ -17,6 +19,15 @@ public record LoginMethodProperties(
     public boolean phoneEnabled() {
         return present(smsAccessKeyId) && present(smsAccessKeySecret)
                 && present(smsSignName) && present(smsTemplateCode);
+    }
+
+    public boolean emailEnabled() {
+        return present(mailHost) && mailPort > 0 && present(mailUsername)
+                && present(mailPassword) && present(mailFrom);
+    }
+
+    public String mailSenderName() {
+        return present(mailFromName) ? mailFromName : "活动管家";
     }
 
     private static boolean present(String value) {

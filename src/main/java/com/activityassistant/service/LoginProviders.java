@@ -10,7 +10,10 @@ import com.aliyun.dypnsapi20170525.models.SendSmsVerifyCodeRequest;
 import com.aliyun.teaopenapi.models.Config;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.mail.internet.MimeMessage;
 import org.springframework.http.HttpStatus;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -29,12 +32,14 @@ class LoginProviders {
     private final LoginMethodProperties settings;
     private final AppProperties app;
     private final ObjectMapper json;
+    private final JavaMailSender mail;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
-    LoginProviders(LoginMethodProperties settings, AppProperties app, ObjectMapper json) {
+    LoginProviders(LoginMethodProperties settings, AppProperties app, ObjectMapper json, JavaMailSender mail) {
         this.settings = settings;
         this.app = app;
         this.json = json;
+        this.mail = mail;
     }
 
     boolean wechatEnabled() {
@@ -43,6 +48,10 @@ class LoginProviders {
 
     boolean phoneEnabled() {
         return settings.phoneEnabled();
+    }
+
+    boolean emailEnabled() {
+        return settings.emailEnabled();
     }
 
     String wechatUrl(String state) {
@@ -94,5 +103,21 @@ class LoginProviders {
             // SDK errors can include the SMS payload and account credentials.
         }
         throw new ApiException(HttpStatus.BAD_GATEWAY, "短信暂时无法发送，请稍后重试");
+    }
+
+    void sendEmailCode(String email, String code) {
+        if (!emailEnabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "邮箱登录暂未启用");
+        try {
+            MimeMessage message = mail.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom(settings.mailFrom(), settings.mailSenderName());
+            helper.setTo(email);
+            helper.setSubject("活动管家邮箱验证码");
+            helper.setText("您的活动管家邮箱验证码为：" + code + "，5 分钟内有效。请勿泄露给他人。", false);
+            mail.send(message);
+        } catch (Exception exception) {
+            // Never expose SMTP credentials or provider details to the browser.
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "邮箱验证码暂时无法发送，请稍后重试");
+        }
     }
 }

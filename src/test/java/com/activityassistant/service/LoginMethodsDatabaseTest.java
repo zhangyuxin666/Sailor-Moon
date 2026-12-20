@@ -53,7 +53,8 @@ class LoginMethodsDatabaseTest {
         factory.getConfiguration().addMapper(LoginMethodMapper.class);
         auth = new AuthService(new SqlSessionTemplate(factory).getMapper(AuthMapper.class), passwords, app, mock(AuditService.class));
         methods = new LoginMethods(new SqlSessionTemplate(factory).getMapper(LoginMethodMapper.class), auth, passwords, providers,
-                new LoginMethodProperties("", "", "test-key", "test-secret", "test-sign", "test-template", ""),
+                new LoginMethodProperties("", "", "test-key", "test-secret", "test-sign", "test-template", "",
+                        "", 465, "", "", "", "活动管家", false),
                 new DataSourceTransactionManager(dataSource));
         address = UUID.randomUUID().toString();
         accountId = auth.createAccount("login-test-" + address.substring(0, 8), "Test Member", PASSWORD, "participant", "");

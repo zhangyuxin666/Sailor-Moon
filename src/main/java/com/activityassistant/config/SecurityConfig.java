@@ -46,7 +46,8 @@ public class SecurityConfig {
                 // 路由按声明顺序匹配。先放行登录入口，再限制仅允许参与者执行的操作。
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/auth/login-methods", "/auth/wechat/callback").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/auth/phone/code", "/auth/phone/login", "/auth/wechat/start").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/phone/code", "/auth/phone/login",
+                                "/auth/email/code", "/auth/email/login", "/auth/wechat/start").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/search", "/api/search/suggest", "/api/search/health").permitAll()
                         .requestMatchers("/activities/*/reactions", "/activities/*/reactions/*", "/me/favorites")
                         .hasRole("PARTICIPANT")

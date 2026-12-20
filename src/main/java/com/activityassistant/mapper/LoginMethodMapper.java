@@ -32,6 +32,15 @@ public interface LoginMethodMapper {
         return Optional.ofNullable(findWechatRow(accountId));
     }
 
+    @Select("""
+            SELECT subject FROM account_login_methods WHERE account_id=#{accountId} AND provider='email'
+            """)
+    Map<String, Object> findEmailRow(@Param("accountId") String accountId);
+
+    default Optional<Map<String, Object>> findEmail(String accountId) {
+        return Optional.ofNullable(findEmailRow(accountId));
+    }
+
     @Insert("""
             INSERT INTO phone_login_challenges (id, account_id, phone, binding_session_hash, code_hash, expires_at)
             VALUES (#{id}, #{accountId}, #{phone}, #{bindingSession}, #{codeHash}, CURRENT_TIMESTAMP + INTERVAL '5 minutes')
@@ -50,6 +59,32 @@ public interface LoginMethodMapper {
 
     default Optional<Map<String, Object>> consumeCode(String expectedHash, String id, String bindingSession, String verifiedHash) {
         return Optional.ofNullable(consumeCodeRow(expectedHash, id, bindingSession, verifiedHash));
+    }
+
+    @Insert("""
+            INSERT INTO email_login_challenges (id, account_id, email, binding_session_hash, code_hash, expires_at)
+            VALUES (#{id}, #{accountId}, #{email}, #{bindingSession}, #{codeHash}, CURRENT_TIMESTAMP + INTERVAL '5 minutes')
+            """)
+    void createEmailChallenge(@Param("id") String id, @Param("accountId") String accountId,
+                              @Param("email") String email, @Param("bindingSession") String bindingSession,
+                              @Param("codeHash") String codeHash);
+
+    @Select(value = """
+            UPDATE email_login_challenges
+            SET attempts=CASE WHEN code_hash=#{expectedHash} THEN 5 ELSE attempts+1 END
+            WHERE id=#{id} AND binding_session_hash IS NOT DISTINCT FROM CAST(#{bindingSession} AS VARCHAR)
+            AND expires_at>CURRENT_TIMESTAMP AND attempts<5
+            RETURNING account_id, email, code_hash=#{verifiedHash} AS verified
+            """, affectData = true)
+    @Options(useCache = false, flushCache = Options.FlushCachePolicy.TRUE)
+    Map<String, Object> consumeEmailCodeRow(@Param("expectedHash") String expectedHash,
+                                            @Param("id") String id,
+                                            @Param("bindingSession") String bindingSession,
+                                            @Param("verifiedHash") String verifiedHash);
+
+    default Optional<Map<String, Object>> consumeEmailCode(String expectedHash, String id,
+                                                           String bindingSession, String verifiedHash) {
+        return Optional.ofNullable(consumeEmailCodeRow(expectedHash, id, bindingSession, verifiedHash));
     }
 
     @Insert("""
@@ -78,6 +113,11 @@ public interface LoginMethodMapper {
             DELETE FROM phone_login_challenges WHERE account_id=#{accountId}
             """)
     void deletePhoneChallenges(@Param("accountId") String accountId);
+
+    @Delete("""
+            DELETE FROM email_login_challenges WHERE account_id=#{accountId}
+            """)
+    void deleteEmailChallenges(@Param("accountId") String accountId);
 
     @Insert("""
             INSERT INTO account_login_methods (account_id, provider, subject) VALUES (#{accountId}, #{provider}, #{subject})
@@ -133,6 +173,11 @@ public interface LoginMethodMapper {
             DELETE FROM phone_login_challenges WHERE expires_at<=CURRENT_TIMESTAMP
             """)
     void deleteExpiredPhone();
+
+    @Delete("""
+            DELETE FROM email_login_challenges WHERE expires_at<=CURRENT_TIMESTAMP
+            """)
+    void deleteExpiredEmail();
 
     @Delete("""
             DELETE FROM wechat_login_states WHERE expires_at<=CURRENT_TIMESTAMP

@@ -10,7 +10,8 @@ import { passwordChangeRequired } from '../../lib/auth-policy';
 import StardewLoginScene from './StardewLoginScene';
 import ValleyCharacterEditor, { DEFAULT_APPEARANCE, readAppearance, type CharacterAppearance } from '../../components/ValleyCharacterEditor';
 import PhoneCodeForm from './PhoneCodeForm';
-import { openWechat, wechatFeedback, type LoginMethodAvailability } from '../../lib/login-methods';
+import EmailCodeForm from './EmailCodeForm';
+import type { LoginMethodAvailability } from '../../lib/login-methods';
 
 // 角色卡控制登录页的交互和注册选项。登录后的真实身份来自后端，游客只查看演示数据。
 type Role = 'manager' | 'participant' | 'guest';
@@ -34,7 +35,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   // 创建账号与已有账号登录共用表单。可用的额外登录方式由服务端配置决定。
   const [creating, setCreating] = useState(false);
-  const [method, setMethod] = useState<'password' | 'phone'>('password');
+  const [method, setMethod] = useState<'password' | 'phone' | 'email'>('password');
   const { data: methods, loading: methodsLoading, error: methodsError, reload: reloadMethods } =
     useApi(() => api<LoginMethodAvailability>('/auth/login-methods'));
   const [role, setRole] = useState<Role>('manager');
@@ -62,8 +63,10 @@ export default function Login() {
   // 只有已初始化、非新建账号等条件满足时才展示对应登录入口，防止首次建号流程混入其他方式。
   const newUser = creating || !initialized;
   const showMethods = !newUser && role !== 'guest';
-  const wechatMessage = wechatFeedback(location.search);
   const passwordChanged = (location.state as { passwordChanged?: boolean } | null)?.passwordChanged === true;
+  const enabledMethodNames: string[] = [];
+  if (methods?.phone) enabledMethodNames.push('手机号');
+  if (methods?.email) enabledMethodNames.push('邮箱');
 
   // 进入登录页先检查已有会话。已登录就按强制改密状态跳转；尚未初始化时引导创建首位管理者。
   useEffect(() => {
@@ -112,22 +115,10 @@ export default function Login() {
     finally { setSubmitting(false); }
   };
 
-  // 手机验证成功也要刷新账号状态，这样侧栏能加载正确的角色和可见菜单。
-  async function finishPhone(signedIn: Account) {
+  // 验证码登录成功后也要刷新账号状态，这样侧栏能加载正确的角色和可见菜单。
+  async function finishCodeLogin(signedIn: Account) {
     await refresh();
     navigate(passwordChangeRequired(signedIn) ? '/settings' : '/portal', { replace: true });
-  }
-
-  // 启动扫码流程前锁定按钮并清理提示，失败时显示可操作的错误信息。
-  async function startWechat() {
-    setSubmitting(true);
-    setError('');
-    try { await openWechat(); }
-    catch (cause) {
-      setError(cause instanceof Error ? cause.message : '暂时无法打开微信二维码，请重试');
-    } finally {
-      setSubmitting(false);
-    }
   }
 
   // 登录界面先区分加载、读取失败、游客体验和正常表单，避免未知状态下误提交。
@@ -158,19 +149,22 @@ export default function Login() {
                   onClick={() => { setMethod('password'); setError(''); }}>用户名密码</button>
                 <button type="button" aria-pressed={method === 'phone'} disabled={submitting || !methods?.phone}
                   onClick={() => { setMethod('phone'); setError(''); }}>手机号登录</button>
-                <button type="button" disabled={submitting || !methods?.wechat} onClick={() => void startWechat()}>微信扫码登录</button>
+                <button type="button" aria-pressed={method === 'email'} disabled={submitting || !methods?.email}
+                  onClick={() => { setMethod('email'); setError(''); }}>邮箱验证码登录</button>
               </div>
               {methodsError ? <DataState error={methodsError} onRetry={reloadMethods} /> : !methodsLoading && <p className="valley-account-note">
-                {methods?.phone && methods?.wechat ? '请先在设置中绑定手机号或微信。' :
-                  methods?.phone ? '请先在设置中绑定手机号。微信扫码登录暂未启用。' :
-                    methods?.wechat ? '请先在设置中绑定微信。手机号登录暂未启用。' : '手机号和微信扫码登录暂未启用。'}
+                {enabledMethodNames.length
+                  ? `请先在设置中绑定${enabledMethodNames.join('或')}后使用验证码登录。`
+                  : '手机号登录和邮箱验证码登录暂未启用。'}
               </p>}
-              {wechatMessage && <p className="auth-error" role="alert">{wechatMessage}</p>}
             </>}
             {/* 手机号登录由单独组件处理验证码。其余情况提交当前密码或新建账号表单。 */}
             {showMethods && method === 'phone' && methods?.phone ? <>
               {error && <div className="auth-error" role="alert">{error}</div>}
-              <PhoneCodeForm onLogin={finishPhone} onBusyChange={setSubmitting} />
+              <PhoneCodeForm onLogin={finishCodeLogin} onBusyChange={setSubmitting} />
+            </> : showMethods && method === 'email' && methods?.email ? <>
+              {error && <div className="auth-error" role="alert">{error}</div>}
+              <EmailCodeForm onLogin={finishCodeLogin} onBusyChange={setSubmitting} />
             </> : <form className="auth-form" onSubmit={handleSubmit}>
               {role === 'guest' ? <div className="valley-guest-note"><h3>随时来山谷坐坐</h3><p>无需用户名和密码。先浏览示例活动与任务，准备好后再创建自己的档案。</p></div> : <>
                 {passwordChanged && <p role="status">密码已更新，请重新登录。</p>}

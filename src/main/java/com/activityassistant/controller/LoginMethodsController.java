@@ -6,6 +6,7 @@ import com.activityassistant.config.AppProperties;
 import com.activityassistant.service.LoginMethods;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -65,6 +66,19 @@ class LoginMethodsController {
                 .body(result.account().toPublicMap());
     }
 
+    @PostMapping("/auth/email/code")
+    Map<String, String> sendEmail(@Valid @RequestBody EmailAddress body, HttpServletRequest request) {
+        return Map.of("challenge_id", methods.sendEmailCode(body.email(), null, request.getRemoteAddr()));
+    }
+
+    @PostMapping("/auth/email/login")
+    ResponseEntity<Map<String, Object>> loginEmail(@Valid @RequestBody EmailCode body) {
+        var result = methods.loginByEmail(body.challengeId(), body.code());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.SET_COOKIE, AuthController.sessionCookie(properties, result.token()).toString())
+                .body(result.account().toPublicMap());
+    }
+
     @PostMapping("/account/login-methods/phone/code")
     Map<String, String> sendBindingCode(@Valid @RequestBody PhoneBinding body, Authentication authentication,
                                         HttpServletRequest request) {
@@ -76,6 +90,21 @@ class LoginMethodsController {
     ResponseEntity<Void> bindPhone(@Valid @RequestBody PhoneCode body, Authentication authentication,
                                    HttpServletRequest request) {
         methods.bindPhone(body.challengeId(), body.code(), AuthController.required(authentication), AuthController.rawToken(request));
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/account/login-methods/email/code")
+    Map<String, String> sendBindingEmail(@Valid @RequestBody EmailBinding body, Authentication authentication,
+                                         HttpServletRequest request) {
+        var binding = authorizeBinding(authentication, body.password(), request);
+        return Map.of("challenge_id", methods.sendEmailCode(body.email(), binding, request.getRemoteAddr()));
+    }
+
+    @PostMapping("/account/login-methods/email")
+    ResponseEntity<Void> bindEmail(@Valid @RequestBody EmailCode body, Authentication authentication,
+                                   HttpServletRequest request) {
+        methods.bindEmail(body.challengeId(), body.code(), AuthController.required(authentication),
+                AuthController.rawToken(request));
         return ResponseEntity.noContent().build();
     }
 
@@ -135,6 +164,11 @@ class LoginMethodsController {
     record PhoneBinding(@NotNull @Pattern(regexp = "1[3-9][0-9]{9}") String phone,
                         @NotBlank @Size(max = 128) String password) {}
     record PhoneCode(@NotNull @Pattern(regexp = "[a-f0-9]{32}") String challengeId,
+                     @NotNull @Pattern(regexp = "[0-9]{6}") String code) {}
+    record EmailAddress(@NotBlank @Email @Size(max = 255) String email) {}
+    record EmailBinding(@NotBlank @Email @Size(max = 255) String email,
+                        @NotBlank @Size(max = 128) String password) {}
+    record EmailCode(@NotNull @Pattern(regexp = "[a-f0-9]{32}") String challengeId,
                      @NotNull @Pattern(regexp = "[0-9]{6}") String code) {}
     record Password(@NotBlank @Size(max = 128) String password) {}
 }
