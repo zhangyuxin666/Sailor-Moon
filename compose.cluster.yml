@@ -180,7 +180,9 @@ services:
   # Nginx：浏览器访问的统一入口，负责轮询和故障转移。
   # ------------------------------------------------------------
   nginx:
-    image: nginx:1.27-alpine
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.nginx
     # 宿主机 18080 -> 容器内 Nginx 80。
     ports: ["${APP_PORT:-18080}:80"]
     volumes:
