@@ -77,9 +77,11 @@ else:
  assert visits[0]['checked_in_at']==visits[1]['checked_in_at'];c.post('/activities/'+aid+'/feedback',{'request_id':uid(),'expected_version':0,'rating':5,'comment':'仅在本地保存的反馈'});recap=m.post('/activities/'+aid+'/recap',{'request_id':uid()});assert recap['snapshot']['stats']['attendance_checked_in']==1 and recap['snapshot']['stats']['feedback_count']==1
  # 通过真实接口检查后台字典与各页面的数据。只操作本轮隔离组织，结束后删除测试配置。
  scope=m.get('/auth/workspace')['scopes'][0]
- assert all(page['id']!='dictionary' for page in scope['pages'])
+ assert any(page['id']=='dictionary' and page['permission']=='system:dict:list' for page in scope['pages'])
+ assert all(page['id']!='dictionary' for org in c.get('/auth/workspace')['scopes'] for page in org['pages'])
  workspace='/auth/workspace/'+scope['id']
  dictionary=workspace+'/dictionary'
+ c.get(dictionary,expected=403)
  def current(rows):
   return next(row for row in rows if row['id']==aid)
  assert not current(m.get(workspace+'/activities')).get('status_label')
@@ -94,7 +96,7 @@ else:
  entry=next(row for row in m.get(dictionary) if row['code']=='ready')
  m.call('DELETE',dictionary+'/ready?version='+entry['version'],raw=True)
  assert not current(m.get(workspace+'/activities')).get('status_label')
- passed('hidden dictionary tab, scoped labels across activity views, raw codes and cache invalidation')
+ passed('permission-gated dictionary tab, scoped labels across activity views, raw codes and cache invalidation')
  assert m.get('/activities/'+aid+'/exports/registrations.csv',raw=True).startswith(bytes([239,187,191]));c.get('/activities/'+aid+'/exports/tasks.csv',expected=403);passed('same-name identity enforcement, concurrent attendance, private feedback, aggregate recap and safe CSV')
  todo=m.post('/classes/'+cid+'/todos',{'title':'附件验收','deadline':event,'kind':'homework'});tid=todo['id'];content='恢复后内容一致：中文附件'.encode();multipart(c,tid,content);download='/todos/'+tid+'/submissions/'+members[0]['id']+'/file';assert c.get(download,raw=True)==content;students[1].get(download,expected=403);multipart(c,tid,b'blocked','x.exe',expected=400)
  # 学生通过群消息进入同一份作业，未选通知的作业仍分配给学生，但不发群消息。
