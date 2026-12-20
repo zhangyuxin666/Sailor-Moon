@@ -1,0 +1,62 @@
+M6 / isolated Windows Docker Desktop / actual sanitized excerpts
+Surefire XML aggregate (52 source files; enabled optional tests): 296 tests, 0 failures, 0 errors, 0 skipped
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+ℹ skipped 0
+✓ built in 5.46s
+[INFO] BUILD SUCCESS
+PASS: 23 pure backup/restore contract checks; Docker was not accessed.
+backup successfully verified
+backup+verify seconds 2.2113958
+target=2026-12-20 04:17:44.676758+00
+after delete=0
+pg_stat_archiver=5|000000010000000000000004|0
+restored=A,B seconds=3.9087565
+restored-1  | 2026-12-20 04:17:53.778 UTC [29] LOG:  recovery stopping before commit of transaction 733, time 2026-12-20 04:17:45.154461+00
+restored-1  | 2026-12-20 04:17:53.871 UTC [29] LOG:  archive recovery complete
+SHA256 OK
+Loaded image: aria-moon/ai:vf841a6d7b3c9-f1ce11
+Loaded image: aria-moon/api:vf841a6d7b3c9-f1ce11
+Loaded image: aria-moon/nginx:vf841a6d7b3c9-f1ce11
+Loaded image: aria-moon/elasticsearch:vf841a6d7b3c9-f1ce11
+Loaded image: aria-moon/pgvector:vf841a6d7b3c9-f1ce11
+Loaded image: aria-moon/rabbitmq:vf841a6d7b3c9-f1ce11
+Loaded image: aria-moon/redis:vf841a6d7b3c9-f1ce11
+ariareleaseqa-ai-1              aria-moon/ai:vf841a6d7b3c9-f1ce11              "uvicorn ai_service.…"   ai              5 minutes ago   Up 5 minutes (healthy)
+ariareleaseqa-app1-1            aria-moon/api:vf841a6d7b3c9-f1ce11             "catalina.sh run"        app1            5 minutes ago   Up 4 minutes (healthy)   127.0.0.1:39381->8080/tcp
+ariareleaseqa-app2-1            aria-moon/api:vf841a6d7b3c9-f1ce11             "catalina.sh run"        app2            5 minutes ago   Up 4 minutes (healthy)   127.0.0.1:39382->8080/tcp
+ariareleaseqa-elasticsearch-1   aria-moon/elasticsearch:vf841a6d7b3c9-f1ce11   "/bin/tini -- /usr/l…"   elasticsearch   5 minutes ago   Up 5 minutes (healthy)   9200/tcp, 9300/tcp
+ariareleaseqa-nginx-1           aria-moon/nginx:vf841a6d7b3c9-f1ce11           "/docker-entrypoint.…"   nginx           5 minutes ago   Up 3 minutes (healthy)   127.0.0.1:39380->80/tcp
+ariareleaseqa-postgres-1        aria-moon/pgvector:vf841a6d7b3c9-f1ce11        "docker-entrypoint.s…"   postgres        5 minutes ago   Up 2 minutes (healthy)   5432/tcp
+ariareleaseqa-rabbitmq-1        aria-moon/rabbitmq:vf841a6d7b3c9-f1ce11        "docker-entrypoint.s…"   rabbitmq        5 minutes ago   Up 5 minutes (healthy)   4369/tcp, 5671-5672/tcp, 15671-15672/tcp, 15691-15692/tcp, 25672/tcp
+ariareleaseqa-redis-1           aria-moon/redis:vf841a6d7b3c9-f1ce11           "docker-entrypoint.s…"   redis           5 minutes ago   Up 5 minutes (healthy)   6379/tcp
+0 upgrade 101 192.168.176.7:8080
+2 upgrade 101 direct
+1 upgrade 101 direct
+cross 1 ok
+cross 2 ok
+three heartbeats OK
+0 upgrade 101 192.168.176.7:8080, 192.168.176.8:8080
+failover and gap OK 1 2
+/assets/index-DAix1ufW.js application/javascript
+/assets/index-b4IqG-dD.css text/css
+static OK
+backends 192.168.176.7:8080 192.168.176.8:8080
+unknown API 403
+SSE first bytes 25
+file round trip OK
+SEC-01 200
+SEC-02 401
+SEC-03 403
+SEC-04 200
+SEC-05 403
+SEC-06 403
+SEC-07 101
+SEC-08 403
+SEC-09 HTTP 403
+SEC-09 WS 403
+SEC-06 revoked 403
+HTTP 200 rejected
+persistence write 7 unique marker OK
+persistence read 7 unique marker OK

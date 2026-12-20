@@ -2,33 +2,35 @@
  * 工作台布局组件
  * 对应旧 frontend 中各页面共用的侧边栏壳（ws-shell / ws-sidebar / ws-nav）。
  */
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom';
+import { api, useApi } from '../lib/api';
+import type { Scope } from '../features/account/Workspace';
 import { useAuth } from '../lib/auth';
 import { passwordChangeRequired } from '../lib/auth-policy';
 import ValleyIcon from './ValleyIcon';
 import WorkspacePet from './WorkspacePet';
+import { CharacterSprite, storedAppearance } from './ValleyCharacterEditor';
 
-const navItems = [
-  { to: '/analytics', label: '数据大屏', icon: '◈', managerOnly: true },
-  { to: '/portal', label: '总览', icon: '◈', managerOnly: false },
-  { to: '/agent', label: 'AI助手', icon: '✦', managerOnly: true },
-  { to: '/assignments', label: '作业与待办', icon: '☰', managerOnly: false },
-  { to: '/activity', label: '活动管理', icon: '▣', managerOnly: true },
-  { to: '/members', label: '成员管理', icon: '◉', managerOnly: true },
-  { to: '/knowledge', label: '知识库', icon: '▤', managerOnly: true },
-  { to: '/chat', label: '班级群聊', icon: '◉', managerOnly: false },
-  { to: '/participation', label: '签到与反馈', icon: '✓', managerOnly: false },
-  { to: '/templates', label: '业务模板', icon: '▦', managerOnly: true },
-  { to: '/settings', label: '设置', icon: '⚙', managerOnly: false },
-];
+const settingsItem = { to: '/settings', label: '设置', icon: '⚙' };
+type Navigation = { menus: typeof settingsItem[]; scopes: Scope[] };
 
-export default function Layout() {
+export default function Layout({ children }: { children?: ReactNode }) {
   const { account, logout } = useAuth();
   const navigate = useNavigate();
   const isChat = useMatch('/chat');
   const isManager = account?.role === 'manager';
   const mustChangePassword = passwordChangeRequired(account);
+  const nav = useApi(async () => mustChangePassword ? null : api<Navigation>('/auth/workspace'), [account, mustChangePassword]);
+  const navItems = nav.data?.menus ?? [settingsItem];
+  const [appearance, setAppearance] = useState(() => storedAppearance(account?.username));
+
+  useEffect(() => {
+    const update = () => setAppearance(storedAppearance(account?.username));
+    update();
+    window.addEventListener('activity:avatar-updated', update);
+    return () => window.removeEventListener('activity:avatar-updated', update);
+  }, [account?.username]);
 
   const handleLogout = async () => {
     await logout();
@@ -39,7 +41,7 @@ export default function Layout() {
     <div className="ws-shell">
       {/* 侧边栏 */}
       <aside className="ws-sidebar">
-        <NavLink to="/portal" className="ws-logo">
+        <NavLink to={isManager ? '/analytics' : '/portal'} className="ws-logo">
           <i><img className="valley-brand-chicken" src="/assets/stardew/chicken.png" alt="" /></i>
           <span>
             <strong>活动管家</strong>
@@ -47,33 +49,30 @@ export default function Layout() {
           </span>
         </NavLink>
 
-        <nav className="ws-nav">
-          {navItems
-            .filter((item) => mustChangePassword ? item.to === '/settings' : !item.managerOnly || isManager)
-            .map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                aria-label={item.label}
-                className={({ isActive }) => (isActive ? 'active' : '')}
-              >
-                <span><ValleyIcon glyph={item.icon} /></span>
-                {item.label}
-              </NavLink>
-            ))}
+        <nav className={!isManager ? 'ws-nav participant-nav' : 'ws-nav'} aria-label="工作台导航">
+          {nav.error && <button className="ws-button light" onClick={nav.reload}>重新加载菜单</button>}
+          {navItems.map((item) => (
+            <NavLink key={item.to} to={item.to}>
+              <span><ValleyIcon glyph={item.icon} /></span>
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
 
+        {/* 侧栏装饰图的地址写在 stardew.css 的同名样式里。 */}
         <div className="valley-sidebar-farm" aria-hidden="true" />
         {/* 底部用户信息 */}
         <div className="ws-user">
-          <div className="ws-avatar">{account?.display_name?.slice(0, 1) || '?'}</div>
+          <NavLink className="ws-avatar" aria-label="头像设置" to={mustChangePassword ? '/settings' : '/settings?section=avatar'}>
+            <CharacterSprite value={appearance} />
+          </NavLink>
           <span>
             <strong>{account?.display_name || '未登录'}</strong>
             <small>{isManager ? '管理者' : '参与者'}</small>
           </span>
           <button
             className="ws-button light"
-            style={{ marginLeft: 'auto', padding: '5px 9px', minHeight: '28px', fontSize: '9px' }}
+            style={{ marginLeft: 'auto', padding: '5px 9px', minHeight: '30px', fontSize: '12px' }}
             onClick={handleLogout}
           >
             退出
@@ -83,11 +82,8 @@ export default function Layout() {
 
       {/* 主内容区 */}
       <main className="ws-main">
-        <div className="valley-workspace-bar">
-          <span><img src="/assets/stardew/chicken.png" alt="" />今天也有新的收获</span>
-        </div>
         <Suspense fallback={<div className="page-loading" role="status">页面加载中…</div>}>
-          <Outlet />
+          {children ?? <Outlet context={nav} />}
         </Suspense>
       </main>
       {!isChat && <WorkspacePet username={account?.username} displayName={account?.display_name} />}

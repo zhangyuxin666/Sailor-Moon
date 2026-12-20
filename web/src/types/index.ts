@@ -6,6 +6,7 @@ import type { Generation } from './generation';
 
 /** 登录账号信息 */
 export interface Account {
+  id: string;
   username: string;
   display_name: string;
   role: 'manager' | 'participant';
@@ -21,6 +22,7 @@ export interface AuthStatus {
 
 /** 班级信息 */
 export interface ClassInfo {
+  organization_id?: string;
   id: string;
   name: string;
   member_count?: number;
@@ -130,6 +132,9 @@ export interface TodoDetail {
   participants: TodoParticipant[];
   /** 参与者视角：我的提交记录 */
   assignment?: {
+    status?: 'pending' | 'done';
+    submitted_at?: string | null;
+    original_filename?: string;
     note?: string;
     file_url?: string;
   };
@@ -157,6 +162,7 @@ export interface ImportResult {
 
 /** 审计日志 */
 export interface AuditLog {
+  detail_json?: string;
   id?: string;
   action: string;
   resource_type?: string;

@@ -14,7 +14,7 @@ public class LoginLogService {
     public LoginLogService(LogService logs) {
         this.logs = logs;
     }
-
+    //登录失败时业务事务可能回滚，因此日志使用独立事务保存。
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void success(String accountId, String organizationId, String username,
                         String ipAddress, String userAgent) {

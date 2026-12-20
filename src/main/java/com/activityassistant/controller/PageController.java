@@ -45,8 +45,8 @@ public class PageController {
     // ---- SPA 页面路由：全部返回 index.html ----
 
     @GetMapping({"/login", "/portal", "/agent", "/assignments", "/members",
-            "/activity-tasks", "/my-notifications", "/favorites",
-            "/settings", "/chat", "/activity", "/knowledge", "/search", "/logs", "/participation", "/templates", "/privacy"})
+            "/activity-tasks", "/my-notifications", "/favorites", "/my-files", "/discover", "/my-tasks",
+            "/workspace", "/settings", "/chat", "/activity", "/knowledge", "/search", "/logs", "/participation", "/templates", "/privacy"})
     ResponseEntity<ClassPathResource> spaPage() {
         return indexHtml();
     }

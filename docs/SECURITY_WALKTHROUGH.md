@@ -1,0 +1,133 @@
+# 从班委登录到保存联系电话
+
+用两个独立浏览器窗口练习，一个普通窗口登录管理者，一个无痕窗口登录参与者。使用测试账号与虚构号码。请勿复制真实 Cookie、密钥或联系电话到截图中。
+
+## 先建立一条可以跟踪的业务流程
+
+准备两个测试班级，让参与者只加入一班。管理者创建“班委”角色，权限字符填 `class_leader`，勾选“组织活动”和“活动状态字典 → 新增”，数据范围选“本人所在班级”。在班级成员列表中选择“分配角色”。让参与者重新登录并打开“班委工作台”。
+
+在浏览器中按 F12，打开网络面板，过滤 `auth`。在 IDE 中按下面的文件链接和方法名打断点。如果只想观察页面和请求，无需启动调试器。部署和环境变量见 [配置说明](WORKSPACE_SECURITY.md)。
+
+```text
+账号与密码 → 登录限流 → 密码校验 → 签发 JWT → 写入会话摘要
+浏览器带 Cookie → 验签和查会话 → Spring Security 设置当前账号
+工作台加载 → 按组织查角色和菜单 → React 展示页面与按钮
+读取活动 → 校验操作权限 → 计算可见班级 → 查缓存或数据库
+修改字典 → 校验按钮权限和行版本 → 写字典、切换缓存版本、写成功审计 → 提交
+```
+
+## 1. Redis 如何减少重复查询
+
+读 [SharedStore.java](../src/main/java/com/activityassistant/service/SharedStore.java) 的 `limited` 和 `rows`。
+
+**限流**。用户名和请求来源组合后计算摘要，得到计数键。Lua 在一次执行中递增计数，并在第一次设置 300 秒有效期。两个节点访问同一个键，验证密码前就占用次数，成功后清零。启用 Redis 但限流服务断开时，密码登录返回 503。关闭 Redis 才使用本地计数。
+
+**查询**。进入 [WorkspaceService.activities](../src/main/java/com/activityassistant/service/WorkspaceService.java)，关注 `ids`、`key`。活动列表缓存键包含组织、活动版本、字典版本、可见班级集合摘要。两个权限范围不同的成员即使属于同一组织，也不会直接共用不同范围的结果。命中缓存仍需查询权限和版本。
+
+| 问题 | 实现 | 自己验证 |
+| --- | --- | --- |
+| 反复查询空结果 | 有权查询但结果为空时缓存 15 秒 | 使用没有字典项的组织 |
+| 热点键同时过期 | SET NX 申请三秒短锁，Lua 比较持有者再发布与释放 | 在 SharedStoreRedisTest 中查看 loads 计数 |
+| 大量键同时过期 | 活动 60 秒、字典 600 秒，各增加 0 到 29 秒随机时间 | 查看不同键的 TTL |
+| 改完仍读旧数据 | [V24 触发器](../src/main/resources/db/migration/V24__workspace_versions.sql) 在同一事务更新组织版本 | 修改字典后刷新活动，观察新键 |
+
+在单机 Compose 环境，连续两次进入字典页，分别运行以下命令。用扫描结果替换第三行的 KEY。集群模式在 compose 后加 `-f compose.cluster.yml`。
+
+```powershell
+docker compose exec redis redis-cli --scan --pattern 'aa:v2:*'
+docker compose exec redis redis-cli info stats
+docker compose exec redis redis-cli ttl 'KEY'
+```
+
+`keyspace_hits` 是实例累计值，后台请求也会影响它。精确验证时在 `rows` 的 `loader.get()` 设置断点。第一次无缓存应查业务表，第二次应直接反序列化。旧键可保留到 TTL 到期，内存压力也可能使其提前被淘汰。缓存异常时有界等待后回源，慢查询仍可能出现并行查库。
+
+## 2. JWT 怎样识别登录账号
+
+顺着 [AuthService.login](../src/main/java/com/activityassistant/service/AuthService.java) → [SessionJwt.issue](../src/main/java/com/activityassistant/security/SessionJwt.java) → [AuthController.sessionCookie](../src/main/java/com/activityassistant/controller/AuthController.java) 阅读。
+
+- 登录成功后，`sub` 为账号 ID，`iss` 为签发者，`iat` 和 `exp` 是签发与过期时间，`jti` 让同一账号多次登录得到不同令牌。HS256 签名用于校验内容。载荷中不放密码和手机号。
+- 浏览器保存 HttpOnly、SameSite=Strict 的 Cookie。数据库 `auth_sessions` 保存 JWT 的 SHA-256 摘要。每次请求由 [SessionAuthenticationFilter](../src/main/java/com/activityassistant/security/SessionAuthenticationFilter.java) 调用 `findByRawToken`，先验签、校验时间和声明，再核对会话与账号。
+- **为什么 JWT 还要查库？** 项目要求退出、密码重置和撤权即时生效。删除会话后，即使签名有效、时间未到，原令牌也无法建立身份。后台清理只负责释放过期记录占用的空间。
+
+练习时只查看网络面板中 `/auth/status` 的账号状态。管理者撤销班委角色，在参与者窗口重新聚焦。预期弹出重新登录框，登录后班委入口消失。项目沿用原接口约定，未登录访问受保护接口会返回 403 和 `authentication_required`，已登录但没有操作权限返回 403 和 `FORBIDDEN`。
+
+## 3. RBAC 如何判断谁能看哪个班级
+
+打开 [V23 迁移](../src/main/resources/db/migration/V23__organization_rbac.sql) 中的 `workspace_access` 视图。先读关联关系，再看 [WorkspaceAccess.java](../src/main/java/com/activityassistant/security/WorkspaceAccess.java)。
+
+```text
+组织成员 → workspace_grants → workspace_roles → workspace_role_menu → workspace_menu
+                                     ↓
+                            workspace_role_class（指定班级）
+```
+
+`@PreAuthorize` 中的 `hasPermi` 先验证该组织内的操作权限。随后 `classes` 只取授予这项操作的角色，把这些角色的可见班级合并。组织管理员可以配置角色，普通角色无法获得角色管理权限。
+
+**动手题**。再创建一个“统计员”，仅勾选班级概览，选择本组织全部班级，与班委一起赋给同一人。预期能查看两个班的人数，但活动列表仅有一班。若把两个角色的班级范围先合并再判断操作，二班活动就可能错误地显示出来。
+
+## 4. 动态菜单和按钮为什么会变化
+
+在网络面板查看 `GET /auth/workspace`。返回的 `menus` 决定侧栏，`scopes` 按组织提供 `role_keys`、`permissions` 和 `pages`。数据库中 M 是目录，C 是页面，F 是按钮操作。
+
+- [Layout.tsx](../web/src/components/Layout.tsx) 加载导航，把结果传给路由子页面。
+- [Workspace.tsx](../web/src/features/account/Workspace.tsx) 检查当前组织的可见页面和按钮权限，按需加载数据。
+- [RoleManagement.tsx](../web/src/features/account/RoleManagement.tsx) 展示可委派的权限树。选择新增字典项会自动勾选查看权限。服务端也补齐这个依赖。
+- [auth.tsx](../web/src/lib/auth.tsx) 在页面恢复可见、重新获得焦点或可见状态下每分钟检查会话。重新登录会重取导航。服务端照常校验每个请求。
+
+练习时给班委只授予字典新增。页面应允许新增，隐藏修改和删除。自动化脚本还会直接调用 PUT 和 DELETE，检查服务端是否返回 403。原有管理者任务发布和日志中心仍按原有规则控制。
+
+## 5. 字典为什么需要两种版本
+
+状态码 `queued` 用于程序判断，显示名称“排队中”由字典维护。活动查询通过左连接读取启用的名称，缺失或停用时显示原始状态码。
+
+| 版本 | 解决的问题 |
+| --- | --- |
+| 字典项的 version | 防止两个管理员覆盖同一条记录。修改和删除时 SQL 同时匹配组织、状态码和版本 |
+| 组织缓存版本 | 防止数据库提交后读取旧列表。修改一条字典项会改变这个组织的字典和活动查询使用的键 |
+
+打开两个管理者标签页，同时编辑同一条记录。A 保存后，再让 B 保存。预期 B 得到 409。点击“刷新字典”，对照最新值再决定怎样修改。删除再创建相同状态码也会生成新版本。
+
+## 6. AOP 怎样自动记录操作
+
+在 [WorkspaceController](../src/main/java/com/activityassistant/controller/WorkspaceController.java) 找到 `@Audited`，再到 [WorkspaceAspect.audit](../src/main/java/com/activityassistant/security/WorkspaceAspect.java) 找 `call.proceed()`。它表示继续执行被拦截的方法。
+
+成功时，业务写入与审计写入共同提交。失败时先回滚，再尝试写一条失败审计。只记录动作、账号、组织、结果等受控字段。请求体和密码不会被这个切面序列化。请求在认证或参数绑定阶段被拦截时尚未进入切面。
+
+重复第 5 步，打开“设置 → 操作审计”，找 `workspace.dictionary.edit` 的成功与失败。接口请求日志与业务审计用途不同，不要把两者相加当作修改次数。
+
+## 7. 密码、手机号和密钥怎样分别处理
+
+| 对象 | 代码和用途 |
+| --- | --- |
+| 登录密码 | [PasswordHasher](../src/main/java/com/activityassistant/security/PasswordHasher.java) 加随机盐派生 PBKDF2 摘要，登录时重新计算并比较 |
+| 电话表单 | [PrivateContact.tsx](../web/src/features/account/PrivateContact.tsx) 用公钥执行 RSA-OAEP SHA-256。生产仍需 HTTPS |
+| 数据库电话 | [ContactService](../src/main/java/com/activityassistant/service/ContactService.java) 用 AES-GCM 加密，关联账号 ID，读取时只返回脱敏值 |
+| 密钥 | [SecurityKeys](../src/main/java/com/activityassistant/service/SecurityKeys.java) 分离 JWT 签名密钥与数据密钥，RSA 私钥以加密形式在节点间共享 |
+
+在“设置 → 账号”保存虚构号码，在网络面板只核对请求字段 `encrypted` 和 `version`。下次读取应只显示前三位和后四位。此处加密范围为紧急联系电话，不包含既有短信登录标识、学号等其他字段。
+
+## 8. 自定义注解如何先解密再校验
+
+在 [DecryptValidated](../src/main/java/com/activityassistant/security/DecryptValidated.java) 看注解定义，再跟进 `WorkspaceAspect.decrypt`。运行时切面取得账号、版本和密文，使用服务端重新构造的 OAEP 标签解密。解密成功才按注解中的手机号表达式校验。通过后替换参数，再调用 `ContactService.save`。这个注解目前约定方法参数为账号、版本、密文，使用 Spring 代理从其他 Bean 调用才能触发。
+
+| 输入 | 预期 |
+| --- | --- |
+| 正常号码与当前版本 | 保存成功，版本递增 |
+| 损坏的密文或其他账号的密文 | 解密失败，400 |
+| 正确加密的 123 | 解密成功，格式校验失败，400 |
+| 已成功保存的同一请求再次提交 | 版本冲突，409 |
+| 只把旧密文的版本号改成新版本 | OAEP 标签不匹配，400 |
+
+## 自测入口
+
+- [双节点验证脚本](../scripts/qa/verify_workspace.py) 覆盖授权、撤权、字典冲突、权限拒绝、重置密码、加密表单、登录限流和审计。只在隔离环境执行，脚本会创建测试账号和业务记录。
+- [Redis 测试](../src/test/java/com/activityassistant/service/SharedStoreRedisTest.java) 检查并发回填、短锁、TTL 和旧持有者。需要本机测试 Redis 端口。
+- [数据库测试](../src/test/java/com/activityassistant/service/WorkspaceAccessDatabaseTest.java) 检查多角色数据范围和缓存版本回滚。需要已迁移到 V24 的测试库。
+
+```powershell
+# 端口按自己的隔离测试环境替换
+python scripts/qa/verify_workspace.py 18081 18082
+mvn test "-Dworkspace.redis.port=59439" "-Dworkspace.test.jdbc=jdbc:postgresql://127.0.0.1:59438/activity" "-Dtest=WorkspaceAccessDatabaseTest,SharedStoreRedisTest,WorkspaceSecurityTest"
+```
+
+延伸阅读可对照 [若依权限方法](https://doc.ruoyi.vip/ruoyi-vue/document/htsc.html)、[JWT 验证实践](https://www.rfc-editor.org/rfc/rfc8725.html)、[Redis 锁的持有者校验](https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/) 和 [Web Crypto RSA-OAEP 参数](https://developer.mozilla.org/en-US/docs/Web/API/RsaOaepParams)。

@@ -29,7 +29,7 @@ public class AuditService {
         this.mapper = mapper;
         this.objectMapper = objectMapper;
     }
-
+    //业务审计日志记录
     public void write(String action, String accountId, String organizationId,
                       String resourceType, String resourceId, Map<String, ?> detail) {
         String json = null;

@@ -1,0 +1,36 @@
+# 只由 scripts/pitr.ps1 在随机项目中启动，不引用开发库或宿主数据。
+services:
+  source:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${PITR_PASS:?}
+    entrypoint: ["/bin/sh", "/lab/start.sh"]
+    volumes:
+      - source:/var/lib/postgresql/data
+      - archive:/archive
+      - base:/base
+      - ./deploy/postgres/pitr:/lab:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+  restored:
+    image: pgvector/pgvector:pg16
+    profiles: [restore]
+    environment:
+      TARGET_UTC: ${TARGET_UTC:-}
+    entrypoint: ["/bin/sh", "/lab/restore.sh"]
+    volumes:
+      - recovered:/var/lib/postgresql/data
+      - archive:/archive:ro
+      - base:/base:ro
+      - ./deploy/postgres/pitr:/lab:ro
+volumes:
+  source:
+  archive:
+  base:
+  recovered:
+networks:
+  default:
+    internal: true

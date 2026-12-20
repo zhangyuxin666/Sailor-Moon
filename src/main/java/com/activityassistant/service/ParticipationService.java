@@ -59,6 +59,7 @@ public class ParticipationService {
         return remember(id,actor,request,"settings",payload,Map.of("activity_id",id,"version",((Number)config.get("version")).intValue()+1,"attendance_open",attendance,"feedback_open",feedback));
     }
     @Transactional
+    // 校验成员、开放状态和重复请求；签到写入后由数据库触发器通知大屏，事务提交后通知才可见。
     public Map<String,Object> checkIn(String id,AccountPrincipal actor,JsonNode input){
         fields(input,Set.of("request_id","account_id"));var activity=gate.lock(id);
         String account=input.path("account_id").asText(actor.id());

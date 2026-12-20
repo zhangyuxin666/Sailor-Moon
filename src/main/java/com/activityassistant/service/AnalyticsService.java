@@ -27,6 +27,7 @@ public class AnalyticsService {
         this.mapper = mapper;
     }
 
+    // 统一统计入口：先限制管理员的组织与班级范围，再调用 Mapper 汇总，供 HTTP 与 SSE 复用。
     public Map<String, Object> overview(AccountPrincipal actor, int days, String classId) {
         if (!actor.isManager()) throw new ApiException(HttpStatus.FORBIDDEN, "仅管理员可以查看数据大屏");
         if (days != 7 && days != 30 && days != 90) {

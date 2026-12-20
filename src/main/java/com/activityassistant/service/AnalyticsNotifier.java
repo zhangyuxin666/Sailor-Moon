@@ -81,6 +81,7 @@ public class AnalyticsNotifier {
             try (Connection connection = DriverManager.getConnection(url, username, password)) {
                 connection.setAutoCommit(true);
                 try (Statement statement = connection.createStatement()) {
+                    // 专用连接订阅数据库变化；无需让每个业务接口手动发送刷新通知。
                     statement.execute("LISTEN " + ANALYTICS_CHANNEL);
                     statement.execute("LISTEN " + MESSAGE_CHANNEL);
                     statement.execute("LISTEN " + CLASS_CHAT_CHANNEL);
@@ -112,6 +113,7 @@ public class AnalyticsNotifier {
             events.publishEvent(new ClassChatService.MessagesChanged(notification.getParameter()));
             return;
         }
+        // 把数据库表变化转交给发布者，经 RabbitMQ 通知各后端实例刷新。
         analyticsEvents.publishChange(notification.getParameter());
     }
 

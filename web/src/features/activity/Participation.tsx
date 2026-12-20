@@ -1,11 +1,8 @@
 // 提供参与者签到和反馈页面。
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useActivityBehavior } from '../../lib/activity-behavior';
-import ActivityReactions from './ActivityReactions';
 import { useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
-import { useAuth } from '../../lib/auth';
 import { formatDate } from '../../lib/utils';
 import DataState from '../../components/DataState';
 import type { MyParticipation, ParticipationActivity } from '../../types/participation';
@@ -160,7 +157,6 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
 }
 
 export default function Participation() {
-  const { account } = useAuth();
   const [params] = useSearchParams();
   const [selectedId, setSelectedId] = useState<string | null>(params.get('activity'));
   const [detailDirty, setDetailDirty] = useState(false);
@@ -174,9 +170,6 @@ export default function Participation() {
     if (!selectedId && data?.activities.length) setSelectedId(data.activities[0].id);
   }, [data, selectedId]);
 
-  useActivityBehavior(data?.activities.some(activity => activity.id === selectedId)
-    ? selectedId ?? undefined : undefined);
-
   function choose(id: string) {
     if (detailBusy || selectedId === id) return;
     if (detailDirty && !window.confirm('切换活动会放弃尚未提交的反馈修改，确认继续？')) return;
@@ -187,8 +180,6 @@ export default function Participation() {
   return (
     <>
       <header className="ws-header"><div><p className="ws-kicker">PARTICIPATION</p><h1>活动签到与反馈</h1><p>这里只显示当前账号有权参与的活动，签到和反馈均记录到本人账号。</p></div></header>
-      {account?.role === 'participant' && selectedId && activities.some(activity => activity.id === selectedId) &&
-        <ActivityReactions key={selectedId} activityId={selectedId} />}
       <div className="ws-grid">
         <section className="ws-panel" aria-label="可参与活动">
           <div className="ws-panel-title"><h2>我的活动</h2><button className="ws-button light" type="button" disabled={loading || detailBusy} onClick={reload}>刷新我的活动</button></div>

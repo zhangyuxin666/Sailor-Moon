@@ -18,12 +18,12 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-
+//登录认证过滤器
 @Component
 public class SessionAuthenticationFilter extends OncePerRequestFilter {
     private static final Set<String> PUBLIC_READ_PATHS = Set.of(
             "/", "/login", "/portal", "/agent", "/assignments", "/members", "/settings", "/activity", "/analytics", "/privacy",
-            "/activity-tasks", "/my-notifications", "/favorites",
+            "/activity-tasks", "/my-notifications", "/favorites", "/my-files", "/discover", "/my-tasks",
             "/auth/status", "/auth/login-methods", "/auth/wechat/callback", "/health", "/health/ready", "/cluster/node", "/actuator/health",
             "/actuator/health/liveness", "/actuator/health/readiness");
     private static final Set<String> AUTH_POST_PATHS = Set.of(

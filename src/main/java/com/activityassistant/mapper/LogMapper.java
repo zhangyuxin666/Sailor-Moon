@@ -97,6 +97,9 @@ public interface LogMapper {
                  WHERE organization_id=#{organizationId} AND severity='ERROR'
                    AND created_at>=CURRENT_TIMESTAMP-(CAST(#{days} AS integer)*INTERVAL '1 day')) AS server_errors,
                 (SELECT count(*) FROM login_logs
+                 WHERE organization_id=#{organizationId}
+                   AND created_at>=CURRENT_TIMESTAMP-(CAST(#{days} AS integer)*INTERVAL '1 day')) AS logins,
+                (SELECT count(*) FROM login_logs
                  WHERE organization_id=#{organizationId} AND NOT success
                    AND created_at>=CURRENT_TIMESTAMP-(CAST(#{days} AS integer)*INTERVAL '1 day')) AS failed_logins,
                 (SELECT count(*) FROM behavior_events e

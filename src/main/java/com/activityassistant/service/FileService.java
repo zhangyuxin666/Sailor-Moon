@@ -283,8 +283,11 @@ public class FileService {
         return storage.pathOf(String.valueOf(owned(account, fileId).get("storage_key")));
     }
 
+    @Transactional
     public void delete(AccountPrincipal account, String fileId) {
-        Map<String, Object> asset = owned(account, fileId);
+        Map<String, Object> asset = fileAssets.lockAssetForDeletion(fileId);
+        if (asset == null) throw ApiException.notFound("文件不存在");
+        if (asset.get("todo_id") != null) throw ApiException.badRequest("该文件已作为作业附件提交，不能从个人文件中删除");
         if (!account.isManager() && !account.id().equals(String.valueOf(asset.get("account_id")))) {
             throw ApiException.forbidden("无权删除该文件");
         }

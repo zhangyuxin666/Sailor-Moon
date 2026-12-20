@@ -1,6 +1,15 @@
 # 编排含 Caddy 入口的生产服务与卷。
 
 services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lfu"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   postgres:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
@@ -56,6 +65,9 @@ services:
       - path: .env.production
         required: false
     environment:
+      KEY_DIRECTORY: /run/activity-keys
+      REDIS_ENABLED: "true"
+      REDIS_HOST: redis
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/activity
       SPRING_DATASOURCE_USERNAME: activity
       DB_READ_ENABLED: ${DB_READ_ENABLED:-false}
@@ -74,8 +86,9 @@ services:
       QQ_GATEWAY_TOKEN: ${QQ_GATEWAY_TOKEN}
       PUBLIC_BASE_URL: https://${DOMAIN}
       COOKIE_SECURE: "true"
-    volumes: ["uploads_data:/app/data/uploads"]
+    volumes: ["uploads_data:/app/data/uploads", "activity_keys:/run/activity-keys"]
     depends_on:
+      redis: {condition: service_healthy}
       postgres: {condition: service_healthy}
       ai: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -120,6 +133,7 @@ services:
       api: {condition: service_healthy}
 
 volumes:
+  activity_keys:
   qq_delivery_data:
   postgres_data:
   rabbitmq_data:

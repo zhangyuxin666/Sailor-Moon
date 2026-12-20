@@ -9,10 +9,19 @@ import { useAuth } from '../../lib/auth';
 import { passwordChangeRequired } from '../../lib/auth-policy';
 import { useToast } from '../../components/Toast';
 import DataState from '../../components/DataState';
+import PrivateContact from './PrivateContact';
 import LoginMethodSettings from './LoginMethodSettings';
 import ValleyCharacterEditor, { storedAppearance, type CharacterAppearance } from '../../components/ValleyCharacterEditor';
 import { formatDate } from '../../lib/utils';
 import type { AuditLogResponse } from '../../types';
+
+function auditResult(detail?: string) {
+  if (!detail) return '';
+  try {
+    const value = JSON.parse(detail)?.result;
+    return value === 'success' ? '成功' : value === 'failure' ? '失败' : '';
+  } catch { return ''; }
+}
 
 const settingsItems = [
   { key: 'account', label: '账号' }, { key: 'avatar', label: '头像' },
@@ -167,6 +176,7 @@ export default function Settings() {
         </section>}
 
         {showAccount && !mustChangePassword && <LoginMethodSettings />}
+        {showAccount && !mustChangePassword && <PrivateContact />}
 
         {section.key === 'avatar' && account && <AvatarSettings key={account.username} username={account.username}
           name={account.display_name} role={isManager ? '管理者' : '参与者'} />}
@@ -224,7 +234,7 @@ export default function Settings() {
               <div key={log.id ?? i} className="ws-list-item">
                 <span className="ws-tag">{log.action}</span>
                 <span>
-                  <strong>{log.resource_type || '系统操作'}</strong>
+                  <strong>{log.resource_type || '系统操作'} {auditResult(log.detail_json)}</strong>
                   <small>{log.resource_id || ''}</small>
                 </span>
                 <small>{formatDate(log.created_at)}</small>

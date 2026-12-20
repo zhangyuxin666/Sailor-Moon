@@ -14,6 +14,8 @@ import java.util.Map;
  * CDC-style relay for PostgreSQL. It consumes committed change events from the
  * outbox in the same role that Canal plays for a MySQL binlog source.
  */
+//后台同步器定时读到outbox，把数据同步到ES，失败后可以重试
+//应为canal主要处理MySQL binlog 本项目使用的是postgreSQL，所以这里用postgreSQl触发器加outbox承担cdc同步角色
 @Service
 public class SearchSyncRelay {
     private static final Logger log = LoggerFactory.getLogger(SearchSyncRelay.class);
@@ -43,6 +45,14 @@ public class SearchSyncRelay {
                     index.syncKnowledge(aggregateId);
                 } else if ("activity".equals(type)) {
                     index.syncActivity(aggregateId);
+                } else if ("class".equals(type)) {
+                    index.syncClass(aggregateId);
+                } else if ("task".equals(type)) {
+                    index.syncTask(aggregateId);
+                } else if ("todo".equals(type)) {
+                    index.syncTodo(aggregateId);
+                } else if ("template".equals(type)) {
+                    index.syncTemplate(aggregateId);
                 }
                 events.completeEvent(id);
             } catch (RuntimeException exception) {

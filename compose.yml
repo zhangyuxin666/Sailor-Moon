@@ -1,6 +1,15 @@
 # 编排开发单实例 API、AI、PostgreSQL、RabbitMQ 等服务。
 
 services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lfu"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   postgres:
     image: pgvector/pgvector:pg16
     environment:
@@ -71,6 +80,9 @@ services:
       - path: .env
         required: false
     environment:
+      KEY_DIRECTORY: /run/activity-keys
+      REDIS_ENABLED: "true"
+      REDIS_HOST: redis
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/activity
       SPRING_DATASOURCE_USERNAME: activity
       DB_READ_ENABLED: ${DB_READ_ENABLED:-false}
@@ -92,8 +104,9 @@ services:
       QQ_GATEWAY_TOKEN: ${QQ_GATEWAY_TOKEN:-change-this-local-token}
       PUBLIC_BASE_URL: http://127.0.0.1:${APP_PORT:-8080}
     ports: ["${APP_PORT:-8080}:8080"]
-    volumes: ["./data/uploads:/app/data/uploads"]
+    volumes: ["./data/uploads:/app/data/uploads", "activity_keys:/run/activity-keys"]
     depends_on:
+      redis: {condition: service_healthy}
       postgres: {condition: service_healthy}
       ai: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -127,6 +140,7 @@ services:
       retries: 10
 
 volumes:
+  activity_keys:
   qq_delivery_data:
   postgres_data:
   rabbitmq_data:

@@ -16,35 +16,64 @@ import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.security.PasswordHasher;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.Ids;
-import jakarta.servlet.http.HttpServletRequest;
+import com.activityassistant.security.SessionJwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Base64;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
+
 
 @Service
 public class AuthService {
-    // 浏览器 Cookie 的名称；数据库只保存随机会话令牌的摘要，不保存可直接使用的原令牌。
+    // 浏览器 Cookie 的名称；数据库只保存JWT的摘要，不保存可直接使用的原令牌。
     public static final String SESSION_COOKIE = "activity_session";
 
-    // 认证流程依赖：账号数据、密码处理、会话配置、审计记录和安全随机数。
+    // 认证流程依赖：账号数据、密码处理、会话配置、审计记录、JWT 和共享限流。
     private final AuthMapper accounts;
     private final PasswordHasher passwords;
     private final AppProperties properties;
     private final AuditService audits;
     private LoginLogService loginLogs;
-    private final SecureRandom random = new SecureRandom();
-    private final Map<String, List<Long>> loginAttempts = new ConcurrentHashMap<>();
+    private SessionJwt jwt = new SessionJwt("");
+    private SharedStore shared;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void configureSessions(SecurityKeys keys, SharedStore store) {
+        jwt = keys.jwt();
+        shared = store;
+    }
+    private final LocalLoginWindow local = new LocalLoginWindow();
+
+    // Single-node fallback uses the same five-minute fixed window as Redis.
+    static final class LocalLoginWindow {
+        private record Window(long expires, int count) {}
+        private final LinkedHashMap<String,Window> attempts = new LinkedHashMap<>();
+
+        synchronized boolean limited(String key, long now) {
+            while (!attempts.isEmpty() && attempts.firstEntry().getValue().expires() <= now)
+                attempts.pollFirstEntry();
+            Window current = attempts.get(key);
+            if (current == null) {
+                if (attempts.size() >= 50_000) attempts.pollFirstEntry();
+                attempts.put(key,new Window(now + 300_000,1));
+            } else {
+                if (current.count() >= 5) return true;
+                attempts.put(key,new Window(current.expires(),current.count()+1));
+            }
+            return false;
+        }
+
+        synchronized void clear(String key) {
+            attempts.remove(key);
+        }
+    }
 
     // Spring 构造器注入：由容器提供这些服务，AuthController 不需要自己创建它们。
     public AuthService(AuthMapper accounts, PasswordHasher passwords, AppProperties properties, AuditService audits) {
@@ -64,10 +93,11 @@ public class AuthService {
         return accounts.findAnyAccount().isPresent();
     }
 
-    // Cookie 令牌先计算 SHA-256，再查询仍未过期的数据库会话，最后转换为当前账号主体。
+    // 验证 JWT 的签名和有效期后，用摘要查找未撤销的会话，核对账号。
     public Optional<AccountPrincipal> findByRawToken(String token) {
         if (token == null || token.isBlank()) return Optional.empty();
-        return accounts.findSession(sha256(token), LocalDateTime.now().toString()).map(this::principal);
+        return jwt.subject(token).flatMap(id -> accounts.findSession(sha256(token), LocalDateTime.now().toString())
+                .map(this::principal).filter(account -> id.equals(account.id())));
     }
 
     // 首次初始化：创建第一位管理者、组织、安全设置和隐私同意记录，并立即登录。
@@ -127,11 +157,9 @@ public class AuthService {
     @Transactional
     public LoginResult login(ApiModels.LoginRequest body, String remoteAddress, String userAgent) {
         // 1. 统计同一来源和用户名最近 5 分钟的失败次数。
-        String key = remoteAddress + ":" + body.username();
-        long cutoff = System.currentTimeMillis() - 300_000;
-        List<Long> recent = new ArrayList<>(loginAttempts.getOrDefault(key, List.of()));
-        recent.removeIf(stamp -> stamp < cutoff);
-        if (recent.size() >= 5) {
+        String key = sha256(remoteAddress + ":" + body.username());
+        boolean distributed = shared != null && shared.enabled();
+        if (distributed ? shared.limited(key) : local.limited(key,System.currentTimeMillis())) {
             if (loginLogs != null) loginLogs.failure(null, null, body.username(), remoteAddress, userAgent, "RATE_LIMITED");
             throw new ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS, "登录失败次数过多，请 5 分钟后再试");
         }
@@ -139,8 +167,6 @@ public class AuthService {
         // 2. 查询状态正常的账号；账号不存在和密码错误都返回同一个模糊提示。
         Map<String, Object> row = accounts.findLoginAccount(body.username()).orElse(null);
         if (row == null || !passwords.verify(body.password(), String.valueOf(row.get("password_hash")))) {
-            recent.add(System.currentTimeMillis());
-            loginAttempts.put(key, recent);
             if (loginLogs != null) {
                 String accountId = row == null ? null : String.valueOf(row.get("id"));
                 String organizationId = accountId == null ? null : organizationOf(accountId);
@@ -151,7 +177,8 @@ public class AuthService {
         }
 
         // 3. 成功后清除失败记录，创建会话并把不含密码摘要的账号主体返回 Controller。
-        loginAttempts.remove(key);
+        if (distributed) shared.clear(key);
+        else local.clear(key);
         AccountPrincipal principal = principal(row);
         if (loginLogs != null) {
             loginLogs.success(principal.id(), organizationOf(principal.id()), principal.username(),
@@ -168,11 +195,9 @@ public class AuthService {
         return id;
     }
 
-    // 创建会话：生成 32 字节安全随机令牌，数据库保存摘要、账号和过期时间。
+    // 创建会话：签发带随机 jti 的 JWT，数据库保存摘要、账号和过期时间。
     public String createSession(String accountId) {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String token = jwt.issue(accountId, java.time.Instant.now().plus(properties.sessionDays(), ChronoUnit.DAYS));
         LocalDateTime now = LocalDateTime.now();
         accounts.createSession(sha256(token), accountId, now.plusDays(properties.sessionDays()).toString(), now.toString());
         return token;

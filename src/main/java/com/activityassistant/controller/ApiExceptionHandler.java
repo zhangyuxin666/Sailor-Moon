@@ -25,7 +25,7 @@ import java.util.Map;
 
 /** Single browser-facing exception boundary. It standardises Chinese messages and persists diagnostics. */
 @RestControllerAdvice
-//统一捕获异常，生成中文提示
+//所有向外抛出的异常进入统一出口，在这里生成中文提示、错误码和错误日志。
 public class ApiExceptionHandler {
     private static final Map<String, String> FIELD_NAMES = Map.ofEntries(
             Map.entry("username", "用户名"), Map.entry("password", "密码"),
@@ -89,6 +89,17 @@ public class ApiExceptionHandler {
                 "请求数据格式无效，请刷新页面后重试", exception, false, Map.of());
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    ResponseEntity<Map<String, Object>> denied(org.springframework.security.access.AccessDeniedException exception,
+                                               HttpServletRequest request) {
+        return failure(request, HttpStatus.FORBIDDEN, "FORBIDDEN", "没有该组织的操作权限", exception, false, Map.of());
+    }
+
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    ResponseEntity<Map<String, Object>> badParameter(Exception exception, HttpServletRequest request) {
+        return failure(request,HttpStatus.BAD_REQUEST,"BAD_REQUEST","请求参数格式无效",exception,false,Map.of());
+    }
+
     @ExceptionHandler(RuntimeException.class)
     ResponseEntity<Map<String, Object>> unexpected(RuntimeException exception, HttpServletRequest request) {
         return failure(request, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
@@ -101,7 +112,7 @@ public class ApiExceptionHandler {
         return failure(request, HttpStatus.CONFLICT, "DATA_CONFLICT",
                 "数据已存在或与现有记录冲突，请检查后重试", exception, false, Map.of());
     }
-
+    //2. 错误日志保存详细诊断信息
     private ResponseEntity<Map<String, Object>> failure(HttpServletRequest request, HttpStatus status,
                                                          String code, String userMessage,
                                                          Throwable exception, boolean includeDiagnostics,
@@ -114,12 +125,15 @@ public class ApiExceptionHandler {
         } catch (RuntimeException ignored) {
             // Logging is best effort and must not change the response.
         }
+        boolean privateForm = "/auth/workspace/contact".equals(request.getAttribute(
+                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE))
+                || String.valueOf(request.getRequestURI()).endsWith("/auth/workspace/contact");
         logs.recordError(traceId, organizationId, account == null ? null : account.id(),
                 account == null ? "anonymous" : account.username(), clientIp(request),
                 request.getMethod(), request.getRequestURI(), status.value(),
                 status.is5xxServerError() ? "ERROR" : "WARN", code, userMessage,
-                exception == null ? null : exception.getMessage(),
-                includeDiagnostics ? exception : null);
+                privateForm || exception == null ? null : exception.getMessage(),
+                !privateForm && includeDiagnostics ? exception : null);
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("detail", userMessage);

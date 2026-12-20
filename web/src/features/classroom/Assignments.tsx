@@ -1,13 +1,15 @@
 // 展示班级作业，支持提交或管理作业。
 
 import Notifications from '../dashboard/Notifications';
+import AssignmentAttachment, { attachmentKey } from '../../components/AssignmentAttachment';
 import ExportActions from '../../components/ExportActions';
 /**
  * 作业与待办页 /assignments
  * 管理者：查看完成进度、提醒未完成人员、查看提交详情
  * 参与者：查看作业、提交完成说明和文件
  */
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../components/Toast';
@@ -22,10 +24,13 @@ interface RemindResult {
   missing?: unknown[];
 }
 
-export default function Assignments() {
+export default function Assignments({ embedded = false }: { embedded?: boolean }) {
   const { account } = useAuth();
   const { showToast } = useToast();
   const isManager = account?.role === 'manager';
+  const [params] = useSearchParams();
+  const requestedTodo = params.get('todo');
+  const autoOpenedTodo = useRef<string | null>(null);
 
   const { data, loading, error, reload } = useApi<DashboardData>(() =>
     api<DashboardData>('/portal/dashboard'),
@@ -35,7 +40,7 @@ export default function Assignments() {
   const [detail, setDetail] = useState<TodoDetail | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const detailSequence = useRef(0);
-  const draftSubmissions = useRef<Record<string, { note: string; file: File | null }>>({});
+  const draftSubmissions = useRef<Record<string, { note: string }>>({});
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
@@ -43,8 +48,9 @@ export default function Assignments() {
 
   // 提交表单状态
   const [note, setNote] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const submissionFileRef = useRef<HTMLInputElement>(null);
+  const [attachmentId, setAttachmentId] = useState<string | null>(null);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [attachmentPending, setAttachmentPending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const todos = data?.todos ?? [];
@@ -60,7 +66,7 @@ export default function Assignments() {
   });
 
   async function openDetail(id: string) {
-    if (submitting) return;
+    if (submitting || uploadBusy) return;
     const sequence = ++detailSequence.current;
     setSelectedTodoId(id);
     setDetail(null);
@@ -73,7 +79,8 @@ export default function Assignments() {
       setDetail(d);
       const draft = draftSubmissions.current[id];
       setNote(draft?.note ?? d.assignment?.note ?? '');
-      setFile(draft?.file ?? null);
+      setAttachmentId(null);
+      setAttachmentPending(false);
     } catch (e) {
       if (sequence === detailSequence.current) {
         setDetailError(e instanceof Error ? e.message : '加载详情失败');
@@ -83,8 +90,15 @@ export default function Assignments() {
     }
   }
 
+  useEffect(() => {
+    if (!requestedTodo || autoOpenedTodo.current === requestedTodo) return;
+    if (!data?.todos?.some((item) => item.id === requestedTodo)) return;
+    autoOpenedTodo.current = requestedTodo;
+    void openDetail(requestedTodo);
+  }, [requestedTodo, data?.todos]);
+
   function closeDialog() {
-    if (!submitting) dialogRef.current?.close();
+    if (!submitting && !uploadBusy) dialogRef.current?.close();
   }
 
   function finishClose() {
@@ -97,13 +111,7 @@ export default function Assignments() {
 
   function changeNote(value: string) {
     setNote(value);
-    if (selectedTodoId) draftSubmissions.current[selectedTodoId] = { note: value, file };
-  }
-
-  function changeFile(value: File | null) {
-    setFile(value);
-    if (!value && submissionFileRef.current) submissionFileRef.current.value = '';
-    if (selectedTodoId) draftSubmissions.current[selectedTodoId] = { note, file: value };
+    if (selectedTodoId) draftSubmissions.current[selectedTodoId] = { note: value };
   }
 
   async function handleRemind(id: string) {
@@ -123,17 +131,18 @@ export default function Assignments() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!detail || submitting) return;
+    if (!detail || submitting || uploadBusy || attachmentPending) return;
     setSubmitting(true);
     try {
       const formData = new FormData();
       formData.append('note', note);
-      if (file) formData.append('file', file);
+      if (attachmentId) formData.append('file_id', attachmentId);
       await api(`/todos/${detail.todo.id}/submit`, { method: 'POST', body: formData });
       delete draftSubmissions.current[detail.todo.id];
+      try { localStorage.removeItem(attachmentKey(account!.id, String(detail.todo.id))); } catch { /* Storage may be unavailable. */ }
       dialogRef.current?.close();
       reload();
-      showToast('提交成功');
+      showToast(detail.assignment?.status === 'done' ? '更新提交成功' : '提交成功');
     } catch (err) {
       showToast(err instanceof Error ? err.message : '提交失败', 'error');
     } finally {
@@ -144,13 +153,13 @@ export default function Assignments() {
   return (
     <>
       {isManager && <Notifications />}
-      <header className="ws-header">
+      {!embedded && <header className="ws-header">
         <div>
           <p className="ws-kicker">ASSIGNMENTS</p>
           <h1>作业与待办</h1>
           <p>{isManager ? '查看班级作业进度并提醒未完成人员。' : '查看班级作业、截止时间和提交状态。'}</p>
         </div>
-      </header>
+      </header>}
 
       <DataState loading={loading} error={error} onRetry={reload} loadingText="正在加载作业…" />
       {!loading && !error && data && <section className="ws-panel" style={{ marginTop: 13 }}>
@@ -205,14 +214,19 @@ export default function Assignments() {
 
       <dialog
         ref={dialogRef}
-        className="account-dialog"
+        className="account-dialog scroll-dialog"
+        aria-labelledby="assignment-dialog-title"
         style={{ width: 'min(850px, 92vw)' }}
         onClose={finishClose}
-        onCancel={(event) => { if (submitting) event.preventDefault(); }}
+        onCancel={(event) => { if (submitting || uploadBusy) event.preventDefault(); }}
       >
-        <button className="dialog-close" aria-label="关闭作业详情" disabled={submitting} onClick={closeDialog}>
-          ×
-        </button>
+        <header className="dialog-header">
+          <strong id="assignment-dialog-title">作业详情</strong>
+          <button type="button" className="dialog-close" aria-label="关闭作业详情" disabled={submitting || uploadBusy} onClick={closeDialog}>
+            ×
+          </button>
+        </header>
+        <div className="dialog-body">
         <DataState loading={detailLoading} error={detailError} loadingText="正在读取作业详情…"
           onRetry={() => { if (selectedTodoId) void openDetail(selectedTodoId); }} />
         {detail && !detailLoading && !detailError && (
@@ -227,7 +241,7 @@ export default function Assignments() {
                     {reminding ? '正在发送…' : '提醒未完成人员'}
                   </button>
                 </div>
-                <ExportActions todoId={detail.todo.id}/>
+                <ExportActions todoId={String(detail.todo.id)}/>
                 <div style={{ overflow: 'auto' }}>
                   <table className="data-table">
                     <thead>
@@ -270,6 +284,12 @@ export default function Assignments() {
                 <p className="ws-kicker">SUBMIT</p>
                 <h2>{detail.todo.title}</h2>
                 {detail.todo.description && <p>{detail.todo.description}</p>}
+                {detail.assignment?.status === 'done' && <div className="reason-box" role="status">
+                  <span className="ws-tag green">已提交</span>
+                  {detail.assignment.submitted_at && <p>最近提交时间：{formatDate(detail.assignment.submitted_at)}</p>}
+                  <p>可以修改说明或更换附件，再点击“更新提交”。</p>
+                </div>}
+                {Boolean(detail.assignment?.original_filename) && <p>已提交附件：<a href={`/todos/${encodeURIComponent(String(detail.todo.id))}/submissions/${encodeURIComponent(account!.id)}/file`}>{String(detail.assignment?.original_filename)}</a>。不选新附件将保留原附件。</p>}
                 <form className="ws-form" onSubmit={handleSubmit}>
                   <label>
                     完成说明
@@ -280,25 +300,17 @@ export default function Assignments() {
                       onChange={(e) => changeNote(e.target.value)}
                     />
                   </label>
-                  <label>
-                    上传文件
-                    <input
-                      type="file"
-                      ref={submissionFileRef}
-                      disabled={submitting}
-                      onChange={(e) => changeFile(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                  {file && <p>已选择文件：{file.name} <button type="button" className="ws-button light"
-                    disabled={submitting} onClick={() => changeFile(null)}>移除文件</button></p>}
-                  <button className="ws-button" type="submit" disabled={submitting}>
-                    {submitting ? '提交中…' : '确认提交'}
+                  <AssignmentAttachment key={account!.id + ':' + detail.todo.id} accountId={account!.id} todoId={String(detail.todo.id)}
+                    disabled={submitting} onReady={setAttachmentId} onBusy={setUploadBusy} onPending={setAttachmentPending} />
+                  <button className="ws-button" type="submit" disabled={submitting || uploadBusy || attachmentPending}>
+                    {submitting ? (detail.assignment?.status === 'done' ? '更新中…' : '提交中…') : attachmentPending ? '请先完成附件上传或移除附件' : detail.assignment?.status === 'done' ? '更新提交' : '确认提交'}
                   </button>
                 </form>
               </>
             )}
           </>
         )}
+        </div>
       </dialog>
     </>
   );

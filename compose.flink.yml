@@ -1,5 +1,4 @@
-# 编排 Kafka 与 Flink 演示环境。
-
+# 独立部署 Kafka 与 Flink，业务后端通过配套配置加入网络。
 services:
   kafka:
     image: ${FLINK_DEMO_KAFKA_IMAGE:-apache/kafka:3.9.1}
@@ -21,11 +20,13 @@ services:
       timeout: 5s
       retries: 20
 
+  # JobManager 负责作业调度，管理页面端口为 18081。
   jobmanager:
     image: ${FLINK_DEMO_BASE_IMAGE:-public.ecr.aws/docker/library/flink:1.20.2-scala_2.12-java17}
     command: jobmanager
     ports: ["127.0.0.1:18081:8081"]
     environment:
+      # 配置传入 Flink，连接器挂载到 lib 目录。
       FLINK_PROPERTIES: |
         jobmanager.rpc.address: jobmanager
         rest.address: jobmanager
@@ -35,6 +36,7 @@ services:
       - ./scripts/flink/activity-interest-app.sql:/demo/activity-interest-app.sql:ro
       - ./target/flink-demo/flink-sql-connector-kafka.jar:/opt/flink/lib/flink-sql-connector-kafka.jar:ro
 
+  # TaskManager 执行计算，slot 表示可分配的执行资源。
   taskmanager:
     image: ${FLINK_DEMO_BASE_IMAGE:-public.ecr.aws/docker/library/flink:1.20.2-scala_2.12-java17}
     command: taskmanager

@@ -5,6 +5,15 @@
 name: sailor-moon
 
 services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lfu"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   # ------------------------------------------------------------
   # PostgreSQL：两个 Tomcat 共用的数据库和登录会话存储。
   # ------------------------------------------------------------
@@ -90,6 +99,9 @@ services:
     # &app-environment 定义公共环境变量，app2 会复用这一组配置。
     environment: &app-environment
       # 两个 Tomcat 连接同一个 PostgreSQL，因此数据完全一致。
+      KEY_DIRECTORY: /run/activity-keys
+      REDIS_ENABLED: "true"
+      REDIS_HOST: redis
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/activity
       SPRING_DATASOURCE_USERNAME: activity
       DB_READ_ENABLED: ${DB_READ_ENABLED:-false}
@@ -120,8 +132,9 @@ services:
     # 宿主机 18081 -> app1 容器内 Tomcat 8080。
     ports: ["127.0.0.1:${APP1_PORT:-18081}:8080"]
     # 两个 app 共用同一个宿主机 uploads 目录。
-    volumes: ["./data/uploads:/app/data/uploads"]
+    volumes: ["./data/uploads:/app/data/uploads", "activity_keys:/run/activity-keys"]
     depends_on:
+      redis: {condition: service_healthy}
       postgres: {condition: service_healthy}
       ai: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -150,8 +163,9 @@ services:
       APP_INSTANCE_NAME: app-2
     # 宿主机 18082 -> app2 容器内 Tomcat 8080。
     ports: ["127.0.0.1:${APP2_PORT:-18082}:8080"]
-    volumes: ["./data/uploads:/app/data/uploads"]
+    volumes: ["./data/uploads:/app/data/uploads", "activity_keys:/run/activity-keys"]
     depends_on:
+      redis: {condition: service_healthy}
       postgres: {condition: service_healthy}
       ai: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
@@ -166,7 +180,9 @@ services:
   # Nginx：浏览器访问的统一入口，负责轮询和故障转移。
   # ------------------------------------------------------------
   nginx:
-    image: nginx:1.27-alpine
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.nginx
     # 宿主机 18080 -> 容器内 Nginx 80。
     ports: ["${APP_PORT:-18080}:80"]
     volumes:
@@ -209,6 +225,7 @@ services:
       retries: 10
 
 volumes:
+  activity_keys:
   # QQ 消息投递缓存卷。
   qq_delivery_data:
   # PostgreSQL 数据持久化卷。

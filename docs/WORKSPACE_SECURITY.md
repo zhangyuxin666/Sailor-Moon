@@ -1,0 +1,83 @@
+# 权限与安全配置
+
+第一次阅读建议从 [八项功能动手教程](SECURITY_WALKTHROUGH.md) 开始。
+
+## 配置班委角色
+
+沿用 React 工作台和 Spring Security，参考[若依后台手册的权限注解和数据权限](https://doc.ruoyi.vip/ruoyi-vue/document/htsc.html)。组织是授权边界，班级是组织内的数据范围。管理者可以在自己管理的组织内配置角色。参与者可同时拥有多个组织角色，原有作业、签到、通知等个人功能保持不变。
+
+1. 管理者进入“权限管理 → 角色管理”，创建“班委”，权限字符填 `class_leader`。权限字符在组织内唯一。勾选“班级事务 → 组织活动”，数据范围选择“本人所在班级”，保存角色。
+2. 在“班级管理 → 成员列表”点击“分配角色”，或进入“权限管理 → 成员授权”，选择成员，勾选班委并保存。清空勾选再保存即可撤销全部附加角色。
+3. 参与者重新登录后进入“班委工作台”，可查看授权班级最近 100 条活动的标题、状态和日期。需要查看其他班级的人数时，可额外授予仅含“班级概览”的角色，选择“本组织全部班级”。此时活动列表仍仅显示本人所在班级。
+4. 角色停用会保留成员关联，重新启用后恢复授权。修改、停用、删除角色或改变成员授权，会清除受影响账号所有设备的会话。下一次受保护请求要求重新登录。管理者可到“设置 → 操作审计”查看角色和字典操作结果。
+5. 活动状态字典为组织共享设置。可将 `queued` 显示为“排队中”，停用或删除后恢复原始状态码。仅影响工作台活动列表。勾选字典操作会自动授予字典查看权限。
+
+## 权限与数据范围
+
+| 权限码 | 授权内容 |
+| --- | --- |
+| `system:role:list`、`system:role:add`、`system:role:edit`、`system:role:remove`、`system:role:auth` | 角色管理和成员授权，仅限当前组织管理者 |
+| `school:activity:list` | 只读活动摘要，不能发布、编辑或读取报名名单 |
+| `school:class:list` | 只读班级名称及成员数量，不返回个人资料 |
+| `system:dict:list` | 查看活动状态字典 |
+| `system:dict:add`、`system:dict:edit`、`system:dict:remove` | 分别允许新增、编辑与停用、删除字典项 |
+
+- `MEMBER` 随本人班级成员关系变化，是新角色的默认值。`CUSTOM` 只包含管理员选定的本组织班级。`ALL` 包含当前组织全部班级。多角色只在**同一权限码内**合并范围。缓存键包含组织、数据版本及授权班级集合摘要。
+- `GET /auth/workspace` 返回侧栏菜单和按组织划分的角色标识、权限码、可见页面。工作台目录、页面、按钮由 `workspace_menu` 定义，前端只渲染已实现的页面。新增业务页面仍需补充 React 组件和服务端权限校验。原有全功能管理者页面继续按原有角色与归属规则校验。
+- 接口前缀为 `/auth/workspace/{org}`。角色使用 `GET/POST /roles`、`DELETE /roles/{id}`。授权使用 `POST /grant`，提交 `account` 和完整的 `role_ids` 数组。班级与活动分别使用 `GET /classes` 和 `GET /activities`。字典新增使用 `POST /dictionary`，编辑使用 `PUT /dictionary`，删除使用 `DELETE /dictionary/{code}`。新增遇到已有状态码返回 409。
+- `@PreAuthorize` 调用 `WorkspaceAccess.hasPermi`。数据库视图 `workspace_access` 关联有效成员、启用角色和菜单。即使直接请求接口，服务端也会校验组织与权限。`@Audited` 记录控制器执行结果，不保存请求体。请求解析、认证或参数绑定失败发生在切面之前。
+- “设置 → 账号 → 紧急联系电话”独立于角色授权，仅本人可查看脱敏号码。该号码与短信登录相互独立，注销账号后清除。浏览器需要 HTTPS 或本机回环地址才能使用 Web Crypto。
+
+## 升级到 V24
+
+V24 需要同时升级 API 和网页，并在新节点开始接收流量之前停用旧节点。旧节点无法识别新的缓存版本规则。保留原有 DATA_KEY 和 JWT_SECRET。旧版电话密文继续可读，升级后请刷新已打开的表单。
+
+- 字典 GET 返回每条记录的 `version`。修改时在 PUT 的 JSON 中回传它，删除时传 `?version=对应的UUID`。记录已变更、已删除或缺少版本返回 409。页面提供“刷新字典”按钮，刷新会舍弃未保存的输入。
+- GET /auth/workspace/contact 现在返回 `key`、`label`、`version`、`masked` 和 `configured`。未启用加密时仅返回 configured=false。使用 UTF-8 编码的 label 作为 RSA-OAEP 的参数。POST 发送 `encrypted` 和数字 `version`。成功后版本递增，再次保存请重新读取表单。
+- 已打开的工作台在回到前台或聚焦时复查会话，可见页面也每分钟复查。服务端仍逐请求检查登录及授权。过期会话后台每 10 分钟分批清理，每个节点单次最多清理 2000 条。清理前已过期的令牌也无法使用。
+
+### 从 V22 升级时的角色迁移
+
+Flyway 自动执行 V23。已有角色与成员关联保留，旧角色生成 `role_原ID` 权限字符。原 `activity.read` 保留组织范围，`dictionary.read` 转为字典查看，`dictionary.write` 转为字典查看及三个操作权限。升级前备份数据库，两个节点同时升级，避免旧节点访问已迁移的权限列。外部调用方编辑字典时需改用 PUT。
+
+## 启动、密钥和恢复
+
+- 常规启动使用 docker compose up -d --build，双节点使用 docker compose -f compose.cluster.yml up -d --build。旧的随机 Cookie 无法通过 JWT 验签，升级后请重新登录。
+- 单机、集群和生产 Compose 默认开启 Redis，API 首次启动在独立卷 activity_keys 中生成 data.key 和 jwt.key。两个节点共用同一卷。只允许 API 访问这个卷。生产环境可通过独立秘密管理系统向 API 注入 DATA_KEY 和 JWT_SECRET，每个都是独立的 32 字节随机值，采用标准 Base64 编码。避免将真实密钥写入仓库或共享给无关容器。
+- **数据库备份不包含密钥卷。** 请单独加密备份密钥并限制访问，恢复旧数据库时一并恢复原密钥。更换 JWT_SECRET 会让已有 JWT 失效。丢失或直接替换 DATA_KEY 会导致已保存的电话及表单私钥无法解密。不要直接删除活动卷或使用 down -v 清理生产部署。
+- 本地直接启动 Java 时，建议设置 KEY_DIRECTORY 指向仅运行账号可访问的持久化目录，文件系统须支持硬链接。也可直接提供上述两个环境变量。未配置时 JWT 使用进程随机密钥，重启会使会话失效，紧急联系电话功能关闭。独立运行默认关闭 Redis，使用进程内登录计数和数据库查询。要启用共享模式，设置 REDIS_ENABLED=true、REDIS_HOST 和 REDIS_PORT。
+- JWT 使用 HS256、随机 jti 和 SESSION_DAYS 有效期，沿用 HttpOnly Cookie 与服务端会话摘要检查。退出、修改密码、重置密码和撤权删除对应会话。生产站点配置 HTTPS、COOKIE_SECURE=true 和正确的 PUBLIC_BASE_URL。
+- RSA-OAEP SHA-256 加密表单，@DecryptValidated 解密后检查手机号格式。AES-256-GCM 分别加密数据库内的号码和 RSA 私钥，号码关联账号 ID，密码仍使用单向哈希。JWT_SECRET 也支持 ENC(...) 格式，解密所用 DATA_KEY 须独立提供。
+
+### 生成加密的 JWT_SECRET
+
+在已配置 DATA_KEY 的安全终端中使用 Python 和 cryptography 执行以下代码。程序生成新的签名密钥，仅输出配置密文。将同一输出作为所有节点的 JWT_SECRET 值。
+
+```python
+import base64, os
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+key = base64.b64decode(os.environ["DATA_KEY"], validate=True)
+assert len(key) == 32
+iv = os.urandom(12)
+secret = base64.b64encode(os.urandom(32))
+sealed = AESGCM(key).encrypt(iv, secret, b"JWT_SECRET")
+print("ENC(" + base64.b64encode(iv + sealed).decode() + ")")
+```
+
+## 缓存与验证
+
+Redis 只在 Compose 内网提供服务。登录计数按来源地址和用户名的摘要共享，从首次尝试开始计时 5 分钟，在验证密码前原子预占次数，超过 5 次返回 429，成功后清零。单机关闭 Redis 时计数仅在本进程有效，最多保留 5 万个来源组合。启用 Redis 后若无法执行限流，新密码登录会返回 503。缓存读写失败时业务查询回源数据库。
+
+字典缓存 600 秒、活动摘要缓存 60 秒，额外随机增加 0 至 29 秒。空列表缓存 15 秒。并发回填使用三秒短锁，未获得锁的请求最多等待约 200 毫秒再自行回源，仅锁的当前持有者可写入缓存。PostgreSQL 触发器在源数据事务内更新版本，提交后旧键不再命中，回滚不改变版本。V24 按组织及数据类型记录版本。字典变化还会切换该组织活动摘要的缓存键。每次查询仍需校验权限和读取版本。TTL 到期后键失效，内存达到上限时 volatile-lfu 还可能提前淘汰带过期时间的键。
+
+```sh
+docker compose exec redis redis-cli --scan --pattern 'aa:*'
+docker compose exec redis redis-cli info stats
+# 将 KEY 替换为扫描到的完整键名
+docker compose exec redis redis-cli ttl KEY
+```
+
+数据库范围测试可通过 `mvn test -Dworkspace.test.jdbc=jdbc:postgresql://127.0.0.1:55432/activity -Dtest=WorkspaceAccessDatabaseTest` 在已迁移的测试库执行，测试数据随事务回滚。
+
+双节点验证脚本依赖 Python requests 和 cryptography。在**一次性测试环境**执行 python scripts/qa/verify_workspace.py 18081 18082。脚本会初始化空库或注册测试组织，添加成员和字典，验证跨节点 JWT、多角色、撤权、越权拒绝、字典冲突、密文损坏、解密后非法号码、重复提交、重置密码、审计、限流及退出。脚本保留测试数据，请勿对业务库执行。

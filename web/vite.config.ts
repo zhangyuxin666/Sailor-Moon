@@ -15,6 +15,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      '/discovery/': target,
+      '/files/': target,
       '/participation/activities': target,
       '/business-templates': target,
       '/analytics': target,

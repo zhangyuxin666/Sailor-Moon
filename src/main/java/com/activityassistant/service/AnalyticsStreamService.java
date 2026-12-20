@@ -23,8 +23,8 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * 数据大屏的 SSE 通道：
  * - 每个浏览器持有一条连接，连接上记录它要看的范围（管理员 + 周期 + 班级）；
- * - 数据库有变化时由 {@link AnalyticsNotifier} 调用 {@link #broadcast()}，立即重算并推送；
- * - 每 10 秒的定时推送作为兜底，防止通知丢失。
+ * - 数据库变化经通知发布与消费链路调用 requestBroadcast，合并后重算并推送；
+ * - 每 30 秒发送连接心跳；心跳不重新查询统计数据。
  */
 @Service
 public class AnalyticsStreamService {
@@ -68,6 +68,7 @@ public class AnalyticsStreamService {
     }
 
     /** 数据库变更后调用：立即重算并推给所有连接。 */
+    // 300 毫秒合并窗口：短时间内的多次变化共用一次广播，降低重复查询开销。
     public void requestBroadcast() {
         // 将短时间内的变更合并成一次快照推送，避免连续写入触发多次统计查询。
         if (!broadcastPending.compareAndSet(false, true)) return;
@@ -84,7 +85,7 @@ public class AnalyticsStreamService {
         }
     }
 
-    /** 兜底：即使没有收到通知，也定期推一次（正常情况下由数据库事件触发）。 */
+    /** 每 30 秒发送 ping 保持连接并清理断开的订阅，不推送统计快照。 */
     @Scheduled(fixedDelay = 30_000)
     void heartbeat() {
         for (Subscription subscription : subscriptions) {
@@ -99,6 +100,7 @@ public class AnalyticsStreamService {
 
     private void push(Subscription subscription, boolean initial) {
         try {
+            // 按每条连接的管理员权限、班级和周期重新查询，再用 SSE 推送完整快照。
             Map<String, Object> snapshot = analytics.overview(
                     subscription.actor(), subscription.days(), subscription.classId());
             SseEmitter.SseEventBuilder event = SseEmitter.event()

@@ -116,3 +116,12 @@
   .valley-screen-account .valley-editor-actions button { padding: 5px 8px; font-size: 10px; }
 }
 
+/* 窄屏优先显示账号表单，再显示角色造型，避免固定双栏挤压中文输入区域。 */
+@media (max-width: 760px) {
+  .valley-screen-account { height: auto; min-height: 100svh; overflow-y: auto; padding: 12px; }
+  .valley-screen-account .valley-stage-content { height: auto; max-height: none; overflow: visible; padding: 40px 16px 20px; }
+  .valley-screen-account .valley-character-layout { grid-template-columns: minmax(0, 1fr); flex: none; gap: 24px; }
+  .valley-screen-account .valley-account-fields { grid-row: 1; min-width: 0; overflow: visible; padding-right: 0; }
+  .valley-screen-account .valley-detailed-editor { grid-row: 2; width: 100%; max-width: 360px; height: auto; overflow: visible; justify-self: center; }
+}
+

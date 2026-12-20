@@ -33,7 +33,6 @@ public class ElasticsearchClient {
     public void ensureIndex() {
         ensureIndex(properties.getIndexName(), "elasticsearch/activity-search-index.json");
     }
-
     public void ensureDeepIndex() {
         ensureIndex(properties.getDeepIndexName(), "elasticsearch/deep-search-index.json");
     }
@@ -145,6 +144,24 @@ public class ElasticsearchClient {
     public long count(String index) {
         JsonNode result = request(HttpMethod.GET, "/" + index + "/_count", null, MediaType.APPLICATION_JSON);
         return result.path("count").asLong();
+    }
+
+    public boolean documentExists(String index, String id) {
+        try {
+            Boolean exists = client.head().uri("/{index}/_doc/{id}", index, id)
+                    .exchange((request, response) -> response.getStatusCode().is2xxSuccessful());
+            return Boolean.TRUE.equals(exists);
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() == 404) return false;
+            throw unavailable(exception);
+        } catch (RestClientException exception) {
+            throw unavailable(exception);
+        }
+    }
+
+    public void indexDocument(String index, String id, JsonNode document) {
+        request(HttpMethod.PUT, "/" + index + "/_doc/" + id + "?refresh=true",
+                document, MediaType.APPLICATION_JSON);
     }
 
     private JsonNode request(HttpMethod method, String path, Object body, MediaType contentType) {

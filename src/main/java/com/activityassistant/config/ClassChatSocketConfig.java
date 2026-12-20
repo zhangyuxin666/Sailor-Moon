@@ -96,6 +96,14 @@ class ClassChatSocket extends TextWebSocketHandler {
         notifyClient(connection);
     }
 
+    // 心跳只验证当前节点的通信能力，不查库、不广播，与业务通知共用串行发送器。
+    @Override
+    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws IOException {
+        if (!"ping".equals(message.getPayload())) return;
+        var connection = connections.get(session.getId());
+        if (connection != null) connection.session().sendMessage(new TextMessage("pong"));
+    }
+
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         connections.remove(session.getId());

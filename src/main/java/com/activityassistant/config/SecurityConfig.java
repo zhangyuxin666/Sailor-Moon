@@ -20,6 +20,7 @@ import org.springframework.security.web.authentication.AnonymousAuthenticationFi
 import java.util.Map;
 
 @Configuration
+@org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 public class SecurityConfig {
     @Bean
     FilterRegistrationBean<RequestLogFilter> requestLogFilterRegistration(RequestLogFilter filter) {
@@ -40,11 +41,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/auth/login-methods", "/auth/wechat/callback").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/phone/code", "/auth/phone/login", "/auth/wechat/start").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/search", "/api/search/suggest", "/api/search/health").permitAll()
                         .requestMatchers("/activities/*/reactions", "/activities/*/reactions/*", "/me/favorites")
                         .hasRole("PARTICIPANT")
+                        .requestMatchers("/discovery/activities", "/discovery/activities/**").hasRole("PARTICIPANT")
                         .requestMatchers("/", "/login", "/portal", "/agent", "/assignments", "/members",
-                                "/activity-tasks", "/my-notifications", "/favorites",
-                                "/settings", "/chat", "/knowledge", "/search", "/logs", "/participation", "/templates", "/analytics",
+                                "/activity-tasks", "/my-notifications", "/favorites", "/my-files", "/discover", "/my-tasks",
+                                "/workspace", "/settings", "/chat", "/knowledge", "/search", "/logs", "/participation", "/templates", "/analytics",
                                 "/activity", "/activity/**", "/privacy", "/static/**", "/assets/**", "/favicon.*",
                                 "/health", "/health/ready", "/cluster/node", "/actuator/health/**", "/auth/status",
                                 "/auth/bootstrap", "/auth/login", "/auth/register", "/public/forms/**", "/forms/**",

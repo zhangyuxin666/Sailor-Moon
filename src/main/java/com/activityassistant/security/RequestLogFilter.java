@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-/** Generates a trace ID and records every business/API request after it completes. */
+/** 为每个请求生成 trace ID，在请求完成后记录业务/API 操作日志。 */
 @Component
 //	为请求生成 trace ID，记录接口操作
 public class RequestLogFilter extends OncePerRequestFilter {
@@ -37,10 +37,12 @@ public class RequestLogFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        //请求进入时生成 trace ID，请求结束后写入操作日志。
         String traceId = traceId(request);
         request.setAttribute(TraceContext.REQUEST_ATTRIBUTE, traceId);
         response.setHeader("X-Trace-Id", traceId);
         TraceContext.begin(traceId);
+        //1. 请求结束后记录操作日志
         long started = System.nanoTime();
         try {
             chain.doFilter(request, response);
@@ -54,7 +56,7 @@ public class RequestLogFilter extends OncePerRequestFilter {
                 try {
                     organizationId = auth.organizationOf(account.id());
                 } catch (RuntimeException ignored) {
-                    // Observability must never alter the business request result.
+                    // 可观测性代码绝不能影响业务请求本身的返回结果。
                 }
             }
             Resource resource = resource(path(request));

@@ -1,2 +1,3 @@
 deploy/postgres/*.sh text eol=lf
 deploy/postgres/*.conf text eol=lf
+deploy/postgres/pitr/*.sh text eol=lf
