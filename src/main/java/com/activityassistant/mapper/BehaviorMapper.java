@@ -12,6 +12,7 @@ public interface BehaviorMapper {
     // 发现页仅返回活动展示字段，不暴露计划中的分工、联系方式或管理配置。
     String DISCOVERY_COLUMNS = """
             a.id, a.title, a.status, a.created_at,
+            (SELECT code FROM activity_public_status WHERE activity_id=a.id) AS public_status,
             """ + ActivityStatusSql.LABEL + """
             ,
             a.plan_json::jsonb ->> 'description' AS description,

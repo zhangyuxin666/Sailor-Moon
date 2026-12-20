@@ -26,14 +26,28 @@ const sections = [
 ];
 
 function SidebarMenu({ items }: { items: Navigation['menus'] }) {
+  const { account } = useAuth();
+  const storageKey = 'sidebar:expanded:' + account?.id;
   const { pathname, search } = useLocation();
   // 学生的两个历史入口共用我的任务页面，根据当前页签选中正确的子菜单。
   const route = pathname === '/my-tasks' && !items.some(item => item.to === '/my-tasks')
     ? new URLSearchParams(search).get('tab') === 'activities' ? '/activity-tasks' : '/assignments'
     : '/' + pathname.split('/')[1];
   const current = sections.find(section => section.paths.includes(route))?.id;
-  const [expanded, setExpanded] = useState<string | undefined>(current);
-  useEffect(() => { setExpanded(current); }, [current, pathname, search]);
+  const [expanded, setExpanded] = useState<string[]>(() => {
+    let saved: string[] = [];
+    try { saved = sessionStorage.getItem(storageKey)?.split(',') ?? []; }
+    catch { /* 浏览器禁用存储时仍可展开多个分组。 */ }
+    return sections.map(s => s.id).filter(id => id === current || saved.includes(id));
+  });
+  // 跳转时展开目标分组，保留用户已经打开的其他分组。
+  useEffect(() => {
+    if (current) setExpanded(ids => ids.includes(current) ? ids : [...ids, current]);
+  }, [current, route]);
+  useEffect(() => {
+    try { sessionStorage.setItem(storageKey, expanded.join(',')); }
+    catch { /* 仅在当前组件中保留状态。 */ }
+  }, [storageKey, expanded]);
 
   function link(item: typeof settingsItem, nested = false) {
     return <NavLink key={item.to} to={item.to} className={() => route === item.to ? 'active' : ''}
@@ -42,7 +56,7 @@ function SidebarMenu({ items }: { items: Navigation['menus'] }) {
     </NavLink>;
   }
 
-  // 同一时间展开一组。只剩一个入口时直接显示，强制改密用户可以直接进入设置。
+  // 只剩一个入口时直接显示，强制改密用户可以直接进入设置。
   const rendered = new Set<string>();
   return <>{items.map(item => {
     const group = sections.find(section => section.paths.includes(item.to));
@@ -51,10 +65,11 @@ function SidebarMenu({ items }: { items: Navigation['menus'] }) {
     rendered.add(group.id);
     const children = group.paths.flatMap(path => items.filter(child => child.to === path));
     if (children.length === 1) return link(children[0]);
-    const open = expanded === group.id;
+    const open = expanded.includes(group.id);
     return <div className="nav-section" key={group.id}>
       <button type="button" className="nav-heading" aria-expanded={open} aria-controls={'nav-' + group.id}
-        onClick={() => setExpanded(open ? undefined : group.id)}>
+        onClick={() => setExpanded(ids => ids.includes(group.id)
+          ? ids.filter(id => id !== group.id) : [...ids, group.id])}>
         <ValleyIcon glyph={group.icon} />{group.title}<i aria-hidden="true" />
       </button>
       <div id={'nav-' + group.id} className="nav-children" hidden={!open}>

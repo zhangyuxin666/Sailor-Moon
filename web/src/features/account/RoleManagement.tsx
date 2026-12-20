@@ -6,7 +6,7 @@ type Node = { id: string; label: string; kind: 'M' | 'C' | 'F'; parent_id: strin
 type Role = { id: string; name: string; role_key: string; enabled: boolean; sort_order: number;
   data_scope: string; permissions: string; class_ids: string };
 // 一个成员可同时关联多个角色。此处只显示本组织成员，跨组织校验仍在后端完成。
-type Member = { id: string; display_name: string; username: string; role_ids: string };
+type Member = { id: string; display_name: string; username: string; class_ids: string; role_ids: string };
 // 同一份管理数据供角色编辑和成员授权复用，减少两个表单分别查询菜单、成员与班级的次数。
 export type Management = { roles: Role[]; members: Member[]; tree: Node[]; classes: { id: string; name: string }[] };
 type Props = { data: Management; busy: boolean; save: (path: string, body?: object) => Promise<void> };
@@ -44,7 +44,7 @@ export function RoleManagement({ data, busy, save }: Props) {
   const school = codes.some(code => code.startsWith('school:'));
   const duplicate = data.roles.some(r => r.id !== role.id && r.role_key === role.role_key);
   const classes = split(role.class_ids);
-  // 按角色名称或权限字符搜索，只改变当前展示，不改变数据库授权。
+  // 按角色搜索角色名称或标识搜索，只改变当前展示，不改变数据库授权。
   const matches = data.roles.filter(r => (r.name + ' ' + r.role_key).includes(query.trim()));
   // 权限树按父子关系联动。目录用于分组，只有页面和按钮参与权限集合。
   function select(node: Node) {
@@ -72,13 +72,13 @@ export function RoleManagement({ data, busy, save }: Props) {
   return <div className="rbac-columns">
     {/* 列表和编辑区共用同一个角色状态。新增按钮恢复空白表单，编辑按钮回填选中角色。 */}
     <section className="ws-panel">
-      <div className="ws-panel-title"><h2>组织角色 · {data.roles.length}</h2>
-        <button className="ws-button" onClick={() => set(blank)}>＋ 新增</button></div>
-      <input className="ws-input" aria-label="搜索角色" placeholder="名称或权限字符" value={query} onChange={e => search(e.target.value)} />
+      <div className="ws-panel-title"><h2>已有角色 · {data.roles.length}</h2>
+        <button className="ws-button" onClick={() => set(blank)}>新增角色</button></div>
+      <input className="ws-input" aria-label="搜索角色" placeholder="搜索角色名称或标识" value={query} onChange={e => search(e.target.value)} />
       <div className="ws-list rbac-scroll">
         {!matches.length && <p>{query ? '未找到匹配的角色' : '先创建一个角色，再到成员授权中分配。'}</p>}
         {/* 人数统计按成员的角色 ID 集合匹配。一个成员同时属于两个角色时，会在各自的列表项中计入一次。 */}
-        {matches.map(r => <article className="rbac-row" key={r.id}>
+        {matches.map(r => <article className="rbac-row" data-selected={role.id === r.id} key={r.id}>
           <strong>{r.name} · {r.enabled ? '启用' : '停用'}</strong>
           <small>{r.role_key} · {rangeLabel(r, data)} · {data.members.filter(m => split(m.role_ids).includes(r.id)).length} 人</small>
           <div className="rbac-actions">
@@ -101,17 +101,17 @@ export function RoleManagement({ data, busy, save }: Props) {
       }}>
         {!role.id && <div>
           <div className="rbac-actions">
-            <strong>岗位模板</strong>
+            <strong>快速填写</strong>
             {templates.map(t => <button type="button" key={t.role_key} className="ws-button light"
               onClick={() => set(t)}>{t.name}</button>)}
           </div>
-          <small>选择模板会填入下方表单。保存后再到成员授权分配岗位。班级概览仅显示人数。</small>
+          <small>选择岗位自动填写权限，保存后可在“成员授权”中分配。</small>
         </div>}
-        {/* 角色名称供人阅读，权限字符是组织内唯一标识。输入框先检查格式，后端还会验证保留字。 */}
+        {/* 角色名称供人阅读，角色标识是组织内唯一标识。输入框先检查格式，后端还会验证保留字。 */}
         <div className="ws-form-row">
           <label>角色名称<input required maxLength={40} placeholder="例如：班委" value={role.name}
             onChange={e => set({ ...role, name: e.target.value })} /></label>
-          <label>权限字符<input required maxLength={48} pattern="[a-z][a-z0-9_\-]{1,47}" placeholder="class_leader"
+          <label>角色标识<input required maxLength={48} pattern="[a-z][a-z0-9_\-]{1,47}" placeholder="class_leader"
             title="小写字母开头，允许小写字母、数字、下划线和短横线，长度 2 至 48 位"
             value={role.role_key} onChange={e => set({ ...role, role_key: e.target.value })} /></label>
         </div>
@@ -122,7 +122,7 @@ export function RoleManagement({ data, busy, save }: Props) {
           <label className="workspace-check"><input type="checkbox" checked={role.enabled}
             onChange={e => set({ ...role, enabled: e.target.checked })} />启用角色</label>
         </div>
-        <div><strong>菜单与按钮权限</strong>
+        <div><strong>允许使用的功能</strong>
           {/* 按目录、页面、按钮逐层渲染。服务端只下发允许委派的节点，角色管理本身不在可勾选范围。 */}
           {data.tree.filter(n => n.kind === 'M').map(group => <fieldset key={group.id} className="rbac-tree">
             <legend>{group.label}</legend>
@@ -132,20 +132,27 @@ export function RoleManagement({ data, busy, save }: Props) {
             </div>)}
           </fieldset>)}
         </div>
-        {/* 数据范围只作用于班级与活动。字典以组织为单位共享，不受选中班级数影响。 */}
-        {school && <label>班级与活动数据范围<select value={role.data_scope} onChange={e => set({ ...role, data_scope: e.target.value })}>
-          {Object.entries(ranges).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></label>}
-        {/* 指定范围时只列出本组织的候选班级。切换复选框会更新本次要保存的班级集合。 */}
-        {school && role.data_scope === 'CUSTOM' && <div className="rbac-actions">
-          {!data.classes.length && '请先在班级管理中创建班级。'}
-          {data.classes.map(c => <label key={c.id} className="workspace-check">
-            <input type="checkbox" checked={classes.includes(c.id)}
-              onChange={() => set({ ...role, class_ids: toggle(classes, c.id).join(',') })} />{c.name}
-          </label>)}
-        </div>}
+        <fieldset className="rbac-tree class-range">
+          <legend>可查看的班级</legend>
+          {!school && <small>勾选组织活动或班级概览后，可设置班级范围。</small>}
+          <div className="rbac-actions">
+            {Object.entries(ranges).map(([value,label]) => <button type="button" key={value}
+              disabled={!school} aria-pressed={school && role.data_scope === value}
+              onClick={() => set({ ...role, data_scope: value })}>{label}</button>)}
+          </div>
+          {school && role.data_scope === 'CUSTOM' && <>
+            <p>已选 {classes.length} 个班级 · 至少选择一个，可多选</p>
+            <div className="class-picks">
+              {!data.classes.length && '请先在班级管理中创建班级。'}
+              {data.classes.map(c => <label key={c.id} className="workspace-check">
+                <input type="checkbox" checked={classes.includes(c.id)}
+                  onChange={() => set({ ...role, class_ids: toggle(classes, c.id).join(',') })} />{c.name}
+              </label>)}
+            </div>
+          </>}
+        </fieldset>
         <small>字典在组织内共享。修改角色会使关联成员重新登录。</small>
-        {duplicate && <small role="alert">权限字符已使用，请修改或从列表编辑已有角色。</small>}
+        {duplicate && <small role="alert">角色标识已使用，请修改或从列表编辑已有角色。</small>}
         {/* 提交中、未选权限或指定范围为空时禁用保存。服务端也会检查相同的业务约束。 */}
         <div className="rbac-actions">
           <button className="ws-button" disabled={busy || duplicate || !codes.length || (school && role.data_scope === 'CUSTOM' && !classes.length)}>保存角色</button>
@@ -157,23 +164,24 @@ export function RoleManagement({ data, busy, save }: Props) {
 }
 
 // 从班级列表的分配角色链接进入时，account 指向目标成员。直接打开授权页则先显示第一位成员。
-export function MemberGrants({ data, busy, save, account }: Props & { account: string | null }) {
+export function MemberGrants({ data, busy, save, account, classId }: Props & { classId: string; account: string | null }) {
   const [query, search] = useState('');
   const [selected, select] = useState(account || data.members[0]?.id);
   // 搜索时保留原选中项。若它不在结果中，暂时展示首个匹配成员。
-  const matches = data.members.filter(m => (m.display_name + ' ' + m.username).includes(query.trim()));
+  const members = data.members.filter(m => !classId || split(m.class_ids).includes(classId));
+  const matches = members.filter(m => (m.display_name + ' ' + m.username).includes(query.trim()));
   const member = matches.find(m => m.id === selected) ?? matches[0];
   // 深链接中的成员已被移除时明确提示，避免管理员把角色错误分配给列表第一人。
-  if (account && !data.members.some(m => m.id === account)) {
-    return <p className="ws-panel" role="alert">该成员已不在本组织，请返回成员授权列表。</p>;
+  if (account && !members.some(m => m.id === account)) {
+    return <p className="ws-panel" role="alert">该成员不在当前范围内，请返回成员授权列表。</p>;
   }
   return <div className="rbac-columns">
     {/* 搜索同时支持姓名和登录名，便于区分重名成员。 */}
     <section className="ws-panel">
-      <div className="ws-panel-title"><h2>组织成员 · {data.members.length}</h2></div>
+      <div className="ws-panel-title"><h2>选择成员 · {matches.length} 人</h2></div>
       <input className="ws-input" placeholder="姓名或登录名" aria-label="搜索成员" value={query} onChange={e => search(e.target.value)} />
       <div className="ws-list rbac-scroll">
-        {!matches.length && <p>{query ? '未找到匹配的成员' : '请先在班级管理中添加成员。'}</p>}
+        {!matches.length && <p>{query ? '未找到匹配的成员' : '此范围内暂无可授权的成员。'}</p>}
         {/* aria-pressed 标识当前成员，点击只切换对象，实际授权在右侧提交。 */}
         {matches.map(m => <button key={m.id} className={'ws-button' + (m.id === member?.id ? '' : ' light')}
           aria-pressed={m.id === member?.id} onClick={() => select(m.id)}>{m.display_name}（{m.username}）</button>)}

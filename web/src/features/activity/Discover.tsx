@@ -11,7 +11,7 @@ import ActivityEnrollment from './ActivityEnrollment';
 import '../../styles/discover.css';
 
 interface DiscoveryActivity {
-  id: string; title: string; status: string; status_label?: string; category: string;
+  id: string; title: string; status: string; public_status?: string; status_label?: string; category: string;
   description?: string | null; event_time?: string | null; location?: string | null;
 }
 const categories: Record<string, string> = { technology: '技术', sports: '运动', culture: '文艺', general: '综合' };
@@ -65,14 +65,12 @@ export default function Discover() {
   const selectedId = params.get('activity');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [status, setStatus] = useState('ready');
-  // 单一名称时让筛选项与卡片一致。跨组织名称不同时使用默认中文，仍按原始状态码筛选。
-  function filterLabel(code: string) {
-    const names = new Set((activities.data?.activities ?? []).filter(a => a.status === code).map(activityStatusLabel));
-    return names.size === 1 ? [...names][0] : activityStatusLabel({ status: code });
-  }
-  const visible = (activities.data?.activities ?? []).filter(a => (!category || a.category === category)
-    && (!status || a.status === status) && `${a.title} ${a.description ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const [status, setStatus] = useState('');
+  const items = activities.data?.activities ?? [];
+  const statuses = new Map(items.map(a => [a.public_status || a.status, activityStatusLabel(a)]));
+  const visible = items.filter(a => (!category || a.category === category)
+    && (!status || (a.public_status || a.status) === status)
+    && `${a.title} ${a.description ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const hasInterests = recommendations.data?.features.some(f => f.score > 0);
   const preview = recommendations.data?.recommendation_preview || !hasInterests;
   function open(id: string, join = false) { const next = new URLSearchParams(params); next.set('activity', id); if (join) next.set('action', 'join'); else next.delete('action'); setParams(next); }
@@ -96,7 +94,8 @@ export default function Discover() {
         <button type="button" className="ws-button light" disabled={activities.loading} onClick={activities.reload}>刷新活动</button></div>
       <div className="discover-filters"><label>搜索活动<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="输入活动名称或关键词" /></label>
         <label>活动类别<select className="ws-select" value={category} onChange={e => setCategory(e.target.value)}><option value="">全部类别</option>{Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label>活动状态<select className="ws-select" value={status} onChange={e => setStatus(e.target.value)}><option value="ready">{filterLabel('ready')}</option><option value="">全部</option><option value="finished">{filterLabel('finished')}</option></select></label></div>
+        <label>活动状态<select className="ws-select" value={status} onChange={e => setStatus(e.target.value)}><option value="">全部状态</option>
+          {[...statuses].map(([code,label]) => <option value={code} key={code}>{label}</option>)}</select></label></div>
       <DataState loading={activities.loading} error={activities.error} onRetry={activities.reload}
         empty={!activities.loading && !activities.error && !visible.length} emptyText="暂无符合条件的活动，试试其他筛选条件。" />
       <div className="discover-activities">{visible.map(a => <article className="discover-card" key={a.id}>

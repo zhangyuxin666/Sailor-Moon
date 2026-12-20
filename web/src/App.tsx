@@ -81,6 +81,7 @@ export default function App() {
         <Route path="/portal" element={<Overview />} />
         <Route path="/chat" element={<ClassChat />} />
         <Route path="/assignments" element={<AssignmentsPage />} />
+        <Route path="/my-notifications" element={<Notifications standalone />} />
         <Route path="/participation" element={<Participation />} />
         {/* 两种基础角色都可能使用工作台，所以此处要求登录。可见页签由组织授权快照进一步决定。 */}
         <Route path="/workspace" element={<Workspace />} />
@@ -91,7 +92,6 @@ export default function App() {
           <Route path="/discover" element={<Discover />} />
           <Route path="/my-tasks" element={<MyTasks />} />
           <Route path="/activity-tasks" element={<LegacyTaskLink tab="activities" />} />
-          <Route path="/my-notifications" element={<Notifications standalone />} />
           <Route path="/favorites" element={<Favorites />} />
         </Route>
       </Route>

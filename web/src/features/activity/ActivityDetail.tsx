@@ -223,6 +223,9 @@ export default function ActivityDetail() {
         <span className="ws-tag" style={{ color: activityState.color }}>{activityStatusLabel(activity)}</span>
       </header>
       {loadError && <DataState error={'刷新失败，以下保留上次数据：' + loadError} onRetry={() => load(true)} />}
+      {activity.status === 'ready' && detail.public_status && <PublicStatusEditor
+        key={id + detail.public_status.revision} id={id} current={detail.public_status}
+        options={detail.status_options ?? []} reload={() => load(true)} />}
       <ParticipationManagement key={id} activityId={id} status={activity.status} onChanged={() => load(true)} />
       <div className="ws-metrics activity-metrics">
         <div className="ws-metric"><span>报名人数</span><strong>{stats ? stats.count : '—'}</strong></div>
@@ -272,7 +275,7 @@ export default function ActivityDetail() {
             {stats && !stats.registrations.length && !statsError && <div className="ws-empty">还没有人报名</div>}
         </section>}
 
-        <details className="ws-panel wide ws-fold" aria-label="高级设置与变更记录">
+        <details id="activity-rules" className="ws-panel wide ws-fold" aria-label="高级设置与变更记录">
           <summary><strong>高级设置与变更记录</strong><span>报名规则 · 改期 · 取消 · 分工 · 变更历史</span></summary>
           <div className="fold-body">
             <GenerationInfo value={plan.generation}/>
@@ -329,4 +332,53 @@ export default function ActivityDetail() {
       </div>
     </>
   );
+}
+
+function PublicStatusEditor({ id, current, options, reload }: {
+  id: string;
+  current: NonNullable<ActivityDetail['public_status']>;
+  options: NonNullable<ActivityDetail['status_options']>;
+  reload: () => Promise<boolean>;
+}) {
+  const [code, setCode] = useState(current.public_code ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const { showToast } = useToast();
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api('/activities/' + encodeURIComponent(id) + '/public-status', {
+        method: 'PATCH',
+        body: JSON.stringify({ code, revision: current.revision, version: options.find(o => o.code === code)?.version }),
+      });
+      showToast(code ? '公开状态已更新' : '已恢复默认状态');
+      await reload();
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  function showRules() {
+    const rules = document.querySelector<HTMLDetailsElement>('#activity-rules');
+    if (rules) {
+      rules.open = true;
+      rules.scrollIntoView({ block: 'start' });
+    }
+  }
+  return <section className="ws-panel" aria-label="活动公开状态">
+    <form className="ws-actions" onSubmit={save}>
+      <label htmlFor="public-status"><strong>公开状态</strong></label>
+      <select id="public-status" className="ws-select" style={{ width: 'min(100%, 240px)' }}
+        value={code} disabled={busy || !options.length} onChange={e => setCode(e.target.value)}>
+        <option value="">{current.default_label || '已发布'}（默认）</option>
+        {options.map(o => <option value={o.code} key={o.code}>{o.label}</option>)}
+      </select>
+      <button className="ws-button" disabled={busy || code === (current.public_code ?? '')}>{busy ? '保存中…' : '保存状态'}</button>
+      <button type="button" className="ws-button light" onClick={showRules}>调整时间与报名规则</button>
+    </form>
+    <p>{options.length ? '学生可在发现活动中查看和筛选。修改公开状态不会调整活动时间、提醒或报名开关。'
+      : '暂无自定义状态。请在教务工作台的活动状态字典中新增并启用，例如“延期”。'}</p>
+    {error && <p role="alert">{error} <button type="button" className="ws-button light" onClick={reload}>刷新状态</button></p>}
+  </section>;
 }

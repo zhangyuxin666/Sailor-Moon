@@ -81,8 +81,57 @@ public class ClassroomService {
         return result;
     }
 
+    public Map<String,Object> invitation(AccountPrincipal actor, String id) {
+        String org = (String) requireClassManager(id,actor).get("organization_id");
+        var result = classroomData.invite(id,org);
+        return result == null ? Map.of() : result;
+    }
+
+    @Transactional
+    public Map<String,Object> changeInvitation(AccountPrincipal actor, String id, boolean enabled) {
+        String org = (String) requireClassManager(id,actor).get("organization_id");
+        if (enabled) classroomData.issueInvite(id,org,Ids.shortId().toUpperCase(java.util.Locale.ROOT));
+        else classroomData.closeInvite(id,org);
+        audits.write(enabled ? "class.invite.issue" : "class.invite.close",actor.id(),org,"class",id,Map.of());
+        return enabled ? classroomData.invite(id,org) : Map.of();
+    }
+
+    // 预览不写入成员关系。确认时重新验证邀请码、账号身份和组织归属。
+    @Transactional
+    public Map<String,Object> joinByCode(AccountPrincipal actor, String code, String confirmedClass) {
+        if (!"participant".equals(actor.role())) throw ApiException.forbidden("请使用参与者账号加入班级");
+        var account = classroomData.lockAccount(actor.username()).orElseThrow(() -> ApiException.forbidden("账号不可用"));
+        if (!actor.id().equals(account.get("id")) || !"active".equals(account.get("status"))
+                || !"participant".equals(account.get("role"))) throw ApiException.forbidden("账号不可用");
+        var target = classroomData.resolveInvite(code.trim().toUpperCase(java.util.Locale.ROOT));
+        if (target == null) throw ApiException.badRequest("邀请码无效或已过期，请向老师获取新码");
+        String org = (String) target.get("organization_id");
+        String id = (String) target.get("class_id");
+        var memberships = classroomData.listOrganizations(actor.id());
+        if (memberships.stream().anyMatch(m -> !org.equals(m.get("organization_id"))))
+            throw ApiException.forbidden("账号已属于其他组织，请联系老师确认登录账号");
+        if (confirmedClass == null) return target;
+        if (!id.equals(confirmedClass)) throw ApiException.badRequest("班级已变化，请重新核对邀请码");
+        String now = LocalDateTime.now().toString();
+        if (memberships.isEmpty()) classroomData.addParticipant(org,actor.id(),now);
+        if (classroomData.addClassMember(id,actor.id(),now) == 1)
+            audits.write("class.join",actor.id(),org,"class",id,Map.of());
+        return target;
+    }
+
+    @Transactional
+    public Map<String,Object> addStudent(AccountPrincipal actor, String id, ApiModels.RosterMember member) {
+        if (member.username().trim().length() < 3 || member.displayName().isBlank() || member.password().length() < 8)
+            throw ApiException.badRequest("请填写姓名、至少 3 位登录名和至少 8 位临时密码");
+        return importRoster(actor,id,List.of(member),true);
+    }
+
     @Transactional
     public Map<String, Object> importRoster(AccountPrincipal account, String classId, List<ApiModels.RosterMember> members) {
+        return importRoster(account,classId,members,false);
+    }
+
+    private Map<String,Object> importRoster(AccountPrincipal account, String classId, List<ApiModels.RosterMember> members, boolean createOnly) {
         requireManager(account);
         Map<String, Object> classroom = requireClassManager(classId, account);
         if (members == null || members.isEmpty()) throw ApiException.badRequest("请提供要导入的成员");
@@ -104,6 +153,7 @@ public class ClassroomService {
             String username = item.username().trim();
             Map<String, Object> member = classroomData.lockAccount(username).orElse(null);
             if (member == null) continue;
+            if (createOnly) throw ApiException.badRequest("该登录名已使用，已有账号请使用邀请码加入");
             if (!"participant".equals(member.get("role")) || !"active".equals(member.get("status"))) {
                 throw ApiException.forbidden("不能复用该已有账号，请使用本组织有效成员或新的登录名");
             }
@@ -228,7 +278,7 @@ public class ClassroomService {
             } catch (Exception ignored) {}
             item.remove("plan_json"); item.put("event_time", eventTime);
         }
-        return Map.of("role", "participant", "todos", todos, "activity_tasks", activityTasks);
+        return Map.of("role", "participant", "classes", classroomData.joinedClasses(account.id()), "todos", todos, "activity_tasks", activityTasks);
     }
 
     public Map<String, Object> todoDetail(AccountPrincipal account, String todoId) {

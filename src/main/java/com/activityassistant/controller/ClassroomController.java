@@ -47,6 +47,31 @@ public class ClassroomController {
         return classroom.createClass(AuthController.required(authentication), body.name());
     }
 
+    @PostMapping("/classes/{classId}/students")
+    Map<String,Object> addStudent(Authentication auth, @PathVariable String classId,
+                                  @Valid @RequestBody ApiModels.RosterMember body) {
+        return classroom.addStudent(AuthController.required(auth),classId,body);
+    }
+
+    @GetMapping("/classes/{classId}/invite")
+    ResponseEntity<Map<String,Object>> invite(Authentication auth, @PathVariable String classId) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(classroom.invitation(AuthController.required(auth),classId));
+    }
+
+    @PostMapping("/classes/{classId}/invite")
+    Map<String,Object> changeInvite(Authentication auth, @PathVariable String classId,@RequestParam boolean enabled) {
+        return classroom.changeInvitation(AuthController.required(auth),classId,enabled);
+    }
+
+    public record JoinRequest(@jakarta.validation.constraints.NotBlank @Size(max=20) String code,
+                              @Size(max=32) String classId) {}
+
+    @PostMapping("/classes/join")
+    Map<String,Object> join(Authentication auth, @Valid @RequestBody JoinRequest body) {
+        return classroom.joinByCode(AuthController.required(auth),body.code(),body.classId());
+    }
+
     @PostMapping("/classes/{classId}/members")
     Map<String, Object> importMembers(Authentication authentication, @PathVariable String classId,
                                       @Valid @RequestBody ApiModels.RosterImportRequest body) {

@@ -38,7 +38,9 @@ export default function Login() {
   const [method, setMethod] = useState<'password' | 'phone' | 'email'>('password');
   const { data: methods, loading: methodsLoading, error: methodsError, reload: reloadMethods } =
     useApi(() => api<LoginMethodAvailability>('/auth/login-methods'));
-  const [role, setRole] = useState<Role>('manager');
+  const invite = /^#join=[a-f0-9]{12}$/i.test(location.hash) ? location.hash : '';
+  const destination = '/portal' + invite;
+  const [role, setRole] = useState<Role>(invite || new URLSearchParams(location.search).get('role') === 'participant' ? 'participant' : 'manager');
   const [guestTour, setGuestTour] = useState(false);
   // 用户名、密码和确认密码保存在组件状态中。下方本地存储只用于外观偏好。
   const [username, setUsername] = useState('');
@@ -75,13 +77,13 @@ export default function Login() {
     api<AuthStatus>('/auth/status').then(status => {
       // 路由离开后 active 为假，迟到的状态响应不能再次导航。
       if (!active) return;
-      if (status.account) navigate(passwordChangeRequired(status.account) ? '/settings' : '/portal', { replace: true });
+      if (status.account) navigate(passwordChangeRequired(status.account) ? '/settings' : destination, { replace: true });
       setInitialized(status.initialized);
       if (!status.initialized) { setCreating(true); setRole('manager'); }
     }).catch(e => { if (active) setStatusError(e.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [navigate, attempt]);
+  }, [navigate, attempt, destination]);
 
   // 用户名变化时尝试恢复该账号的外观，外观记录不参与权限判定。
   useEffect(() => {
@@ -110,7 +112,7 @@ export default function Login() {
       try { localStorage.setItem(`valley-character:${signedIn.username}`, JSON.stringify(appearance)); } catch { /* 保存外观失败不影响服务器已经签发的会话。 */ }
       // 重新读取当前身份后再跳转，首次使用临时密码时优先去设置页。
       await refresh();
-      navigate(passwordChangeRequired(signedIn) ? '/settings' : '/portal', { replace: true });
+      navigate(passwordChangeRequired(signedIn) ? '/settings' : destination, { replace: true });
     } catch (e) { setError(e instanceof Error ? e.message : '暂时无法进入山谷，请重试'); }
     finally { setSubmitting(false); }
   };
@@ -118,7 +120,7 @@ export default function Login() {
   // 验证码登录成功后也要刷新账号状态，这样侧栏能加载正确的角色和可见菜单。
   async function finishCodeLogin(signedIn: Account) {
     await refresh();
-    navigate(passwordChangeRequired(signedIn) ? '/settings' : '/portal', { replace: true });
+    navigate(passwordChangeRequired(signedIn) ? '/settings' : destination, { replace: true });
   }
 
   // 登录界面先区分加载、读取失败、游客体验和正常表单，避免未知状态下误提交。
@@ -167,6 +169,7 @@ export default function Login() {
               <EmailCodeForm onLogin={finishCodeLogin} onBusyChange={setSubmitting} />
             </> : <form className="auth-form" onSubmit={handleSubmit}>
               {role === 'guest' ? <div className="valley-guest-note"><h3>随时来山谷坐坐</h3><p>无需用户名和密码。先浏览示例活动与任务，准备好后再创建自己的档案。</p></div> : <>
+                {invite && <p className="valley-account-note">已收到班级邀请，登录后请核对班级并确认加入。</p>}
                 {passwordChanged && <p role="status">密码已更新，请重新登录。</p>}
                 {!initialized && <p className="valley-account-note">首次使用，请先创建管理者和组织。</p>}
                 {/* 注册需要显示姓名，管理者还可填写组织名称。参与者由管理者后续加入班级。 */}
@@ -176,7 +179,7 @@ export default function Login() {
                 <label>密码<input type="password" autoComplete={newUser ? 'new-password' : 'current-password'} required minLength={newUser ? 8 : 1} maxLength={128} placeholder={newUser ? '至少8位' : undefined} value={password} onChange={e => setPassword(e.target.value)} /></label>
                 {newUser && <label>确认密码<input type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>}
                 {newUser ? <label className="privacy-check"><input type="checkbox" required checked={acceptPrivacy} onChange={e => setAcceptPrivacy(e.target.checked)} />我已阅读并同意 <Link to="/privacy" target="_blank">隐私政策与用户协议</Link></label> : <p className="valley-account-note">身份以账号实际权限为准；选择身份不会更改账号权限。</p>}
-                {newUser && role === 'participant' && <p className="valley-account-note">注册不会自动加入班级。已有班级账号请直接登录；班级成员由管理者统一导入。</p>}
+                {newUser && role === 'participant' && <p className="valley-account-note">已有班级账号请直接登录。自行注册后，可在总览输入老师提供的邀请码加入班级。</p>}
               </>}
               {error && <div className="auth-error" role="alert">{error}</div>}
               <button type="submit" disabled={submitting}>{submitting ? '正在打开日记…' : role === 'guest' ? '以游客身份游览' : newUser ? '创建用户并进入山谷' : '登录并进入山谷'} <b aria-hidden="true">→</b></button>

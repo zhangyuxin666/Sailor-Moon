@@ -6,6 +6,9 @@ import com.activityassistant.dto.ApiModels;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.service.ActivityService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -40,6 +43,15 @@ public class ActivityController {
     @GetMapping("/portal/activities")
     Map<String, Object> list(Authentication authentication) {
         return Map.of("activities", activities.list(AuthController.required(authentication)));
+    }
+
+    public record PublicStatusRequest(@NotNull @Size(max=40) String code,
+                                      @NotBlank String revision, String version) {}
+
+    @PatchMapping("/activities/{activityId}/public-status")
+    public void updatePublicStatus(Authentication authentication, @PathVariable String activityId,
+                                   @Valid @RequestBody PublicStatusRequest body) {
+        activities.updatePublicStatus(activityId,AuthController.required(authentication),body.code(),body.revision(),body.version());
     }
 
     @PostMapping("/activities/{activityId}/messages")

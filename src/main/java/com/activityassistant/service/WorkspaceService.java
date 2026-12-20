@@ -73,6 +73,7 @@ public class WorkspaceService {
             menus.add(new Menu("/search","全局搜索","⌕"));
             menus.add(new Menu("/logs","日志中心","≣"));
             menus.add(new Menu("/members","班级管理","◉"));
+            menus.add(new Menu("/my-notifications","变更通知","☰"));
         } else {
             // 参与者保留个人任务、通知等原有入口，即使没有附加角色也能使用。
             menus.add(new Menu("/portal","总览","◈"));
@@ -120,12 +121,16 @@ public class WorkspaceService {
                     """,org),
                 // 左连接保留尚未分配角色的参与者，便于首次授权。只列出启用账号并排除管理者。
                 "members", db.queryForList("""
-                    select a.id,a.username,a.display_name,coalesce(string_agg(g.role_id,',' order by g.role_id),'') role_ids
+                    select a.id,a.username,a.display_name,
+                        coalesce((select string_agg(co.class_id,',' order by co.class_id)
+                            from class_members cm join class_organizations co on co.class_id=cm.class_id
+                            where cm.account_id=a.id and co.organization_id=?),'') class_ids,
+                        coalesce(string_agg(g.role_id,',' order by g.role_id),'') role_ids
                     from organization_members m join accounts a on a.id=m.account_id
                     left join workspace_grants g using (organization_id,account_id)
                     where m.organization_id=? and m.role='participant' and a.role='participant' and a.status='active'
                     group by a.id order by a.username
-                    """,org));
+                    """,org,org));
     }
 
     /** 按组织和角色联合定位。FOR UPDATE 持有行锁直到事务结束，避免授权过程中角色被并发删除。 */
@@ -249,21 +254,33 @@ public class WorkspaceService {
                 """, String.class,org,kind);
     }
 
-    // 活动权限分两层。方法注解决定能否查看活动，下面的班级集合决定具体可见行。
+    // 活动筛选只需要班名，班级概览的授权范围可能不同。
     @PreAuthorize("@workspaceAccess.hasPermi(#actor,#org,'school:activity:list')")
-    public List<Map<String,Object>> activities(AccountPrincipal actor, String org) {
-        // 没有可见班级就直接返回，既避免空 IN 条件，也防止漏掉过滤条件而查到全部活动。
+    public List<Map<String,Object>> activityClasses(AccountPrincipal actor, String org) {
         var ids = access.classes(actor,org,"school:activity:list");
         if (ids.isEmpty()) return List.of();
+        return new NamedParameterJdbcTemplate(db).queryForList("""
+                select c.id,c.name from classes c join class_organizations co on co.class_id=c.id
+                where co.organization_id=:org and c.id in (:ids) order by c.name,c.id
+                """,Map.of("org",org,"ids",ids));
+    }
+
+    @PreAuthorize("@workspaceAccess.hasPermi(#actor,#org,'school:activity:list')")
+    public List<Map<String,Object>> activities(AccountPrincipal actor, String org, String classId) {
+        var allowed = access.classes(actor,org,"school:activity:list");
+        if (classId != null && !allowed.contains(classId)) throw ApiException.forbidden("没有该班级的活动查看权限");
+        var ids = classId == null ? allowed : List.of(classId);
+        if (ids.isEmpty()) return List.of();
         // 活动标题或字典名称变化都会影响列表。把两个版本及已排序的班级集合摘要放入键，隔离不同数据范围。
-        String key = "labels:v1:" + namespace("activities",org) + ":" + namespace("dictionary",org)
+        String key = "labels:v2:" + namespace("activities",org) + ":" + namespace("dictionary",org)
                 + ":" + AuthService.sha256(String.join(",",ids));
         // Lambda 延迟执行数据库查询，缓存命中时可以跳过。左连接只使用启用的字典项，状态码保持原值，前端按码补齐中文名称。
         // 命名参数负责展开班级列表，最多返回最近 100 条摘要，不返回报名资料。
         return cache.rows(key,60,() -> new NamedParameterJdbcTemplate(db).queryForList("""
-                select a.id,a.title,a.status,d.label as status_label,a.created_at
+                select a.id,a.title,a.status,d.label as status_label,a.created_at,cl.name as class_name
                 from activities a join activity_classes c on a.id=c.activity_id
-                left join workspace_dictionary d on d.organization_id=c.organization_id and d.code=a.status and d.enabled
+                left join classes cl on cl.id=c.class_id
+                left join activity_public_status d on d.activity_id=a.id
                 where c.organization_id=:org and c.class_id in (:ids)
                 order by a.created_at desc,a.id limit 100
                 """,Map.of("org",org,"ids",ids)));

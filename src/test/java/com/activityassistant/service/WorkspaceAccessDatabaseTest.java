@@ -11,6 +11,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // 仅在指定测试库地址时执行。需要已具备工作台表、授权视图和版本触发器的隔离 PostgreSQL，测试数据随事务回滚。
 @EnabledIfSystemProperty(named = "workspace.test.jdbc", matches = ".+")
@@ -67,6 +68,7 @@ class WorkspaceAccessDatabaseTest {
             db.update("insert into class_members values (?,?,'now')",own,user);
             // 每个班各放一条活动，用相同的 ID 作为测试标识，让断言能够直接指出来自哪个班。
             for (String id : java.util.List.of(own,other)) {
+                db.update("insert into classes(id,name,manager_id,created_at) values (?,?,'owner','now')",id,id);
                 db.update("insert into class_organizations(class_id,organization_id) values (?,?)",id,org);
                 db.update("insert into activities(id,user_id,title,raw_input,created_at) values (?,'owner','QA','','now')",id);
                 db.update("insert into activity_classes(activity_id,class_id,organization_id) values (?,?,?)",id,id,org);
@@ -82,11 +84,18 @@ class WorkspaceAccessDatabaseTest {
             assertThat(access.hasPermi(actor,org,"system:role:auth")).isFalse();
             assertThat(access.hasPermi(actor,Ids.shortId(),"school:activity:list")).isFalse();
             assertThat(access.classes(actor,org,"school:class:list")).containsExactlyInAnyOrder(own,other);
-            assertThat(service.activities(actor,org)).extracting(row -> row.get("id")).containsExactly(own);
+            assertThat(service.activities(actor,org,null)).extracting(row -> row.get("id")).containsExactly(own);
+            assertThat(service.activityClasses(actor,org)).extracting(row -> row.get("id")).containsExactly(own);
+            assertThat(service.activities(actor,org,own)).extracting(row -> row.get("class_name")).containsExactly(own);
+            var members = (java.util.List<?>) service.roles(actor,org).get("members");
+            assertThat(members).hasSize(1);
+            assertThat(((java.util.Map<?,?>) members.get(0)).get("class_ids")).isEqualTo(own);
+            assertThatThrownBy(() -> service.activities(actor,org,other))
+                    .isInstanceOf(com.activityassistant.support.ApiException.class);
             // 把活动权限改为指定另一个班。此时即使本人仍在原班，活动范围也应随授权改变。
             db.update("update workspace_roles set data_scope='CUSTOM' where organization_id=? and id='leader'",org);
             db.update("insert into workspace_role_class values (?,'leader',?)",org,other);
-            assertThat(service.activities(actor,org)).extracting(row -> row.get("id")).containsExactly(other);
+            assertThat(service.activities(actor,org,null)).extracting(row -> row.get("id")).containsExactly(other);
             // 停用班委角色只影响活动权限，统计员的班级概览权限继续有效。
             db.update("update workspace_roles set enabled=false where organization_id=? and id='leader'",org);
             assertThat(access.hasPermi(actor,org,"school:activity:list")).isFalse();

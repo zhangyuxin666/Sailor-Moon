@@ -1,6 +1,5 @@
 // 展示班级作业，支持提交或管理作业。
 
-import Notifications from '../dashboard/Notifications';
 import AssignmentAttachment, { attachmentKey } from '../../components/AssignmentAttachment';
 import ExportActions from '../../components/ExportActions';
 /**
@@ -8,7 +7,7 @@ import ExportActions from '../../components/ExportActions';
  * 管理者：查看完成进度、在班级群聊催交、查看提交详情
  * 参与者：查看作业、提交完成说明和文件
  */
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import PublishAssignment from './PublishAssignment';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, useApi } from '../../lib/api';
@@ -160,15 +159,12 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
 
   return (
     <>
-      {!embedded && !composing && <header className="ws-header">
-        <div>
-          <p className="ws-kicker">ASSIGNMENTS</p>
-          <h1>作业与待办</h1>
-          <p>{isManager ? '查看班级作业进度并在班级群聊催交。' : '查看班级作业、截止时间和提交状态。'}</p>
-        </div>
+      {!embedded && !composing && <header className="ws-header workspace-heading">
+        <h1>作业管理</h1>
+        {isManager && <Link className="ws-button" to="/assignments?new=1">发布作业</Link>}
       </header>}
 
-      {isManager && data && <PublishAssignment classes={data.classes ?? []}
+      {composing && data && <PublishAssignment classes={data.classes ?? []}
         onPublished={id => { setFilter('all'); reload(); void openDetail(id); }} />}
       <DataState loading={loading} error={error} onRetry={reload} loadingText="正在加载作业…" />
       {!loading && !error && data && !composing && <section className="ws-panel" style={{ marginTop: 13 }}>
@@ -189,7 +185,7 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
           </select>
         </div>
         <div className="ws-list">
-          {filtered.length === 0 && <div className="ws-empty">{filter === 'all' ? '暂无作业与待办' : '暂无符合条件的作业'}</div>}
+          {filtered.length === 0 && <div className="ws-empty">{filter === 'all' ? '暂无作业' : '暂无符合条件的作业'}</div>}
           {filtered.map((t) => {
             const done = isManager
               ? (t.total_count ?? 0) > 0 && t.done_count === t.total_count
@@ -220,12 +216,6 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
           })}
         </div>
       </section>}
-
-      {/* 通知与发布表单分开，避免长列表把发布按钮挤出首屏。 */}
-      {isManager && !composing && <details className="ws-panel workspace-disclosure">
-        <summary>我的变更通知</summary>
-        <Notifications />
-      </details>}
 
       <dialog
         ref={dialogRef}

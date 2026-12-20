@@ -15,6 +15,41 @@ import java.util.Optional;
 
 @Mapper
 public interface ActivityMapper {
+    @Select("""
+            SELECT c.public_code, c.public_revision::text AS revision, d.label AS default_label
+            FROM activity_classes c
+            LEFT JOIN workspace_dictionary d ON d.organization_id=c.organization_id AND d.code='ready' AND d.enabled
+            WHERE c.activity_id=#{id}
+            """)
+    Map<String,Object> publicStatus(String id);
+
+    @Select("""
+            SELECT d.code,d.label,d.version::text AS version FROM activity_classes c
+            JOIN selectable_activity_status d ON d.organization_id=c.organization_id
+            WHERE c.activity_id=#{id} ORDER BY d.label,d.code
+            """)
+    List<Map<String,Object>> statusOptions(String id);
+
+    @Select("""
+            SELECT a.status,c.organization_id FROM activities a JOIN activity_classes c ON c.activity_id=a.id
+            JOIN organization_members m ON m.organization_id=c.organization_id
+            WHERE a.id=#{id} AND a.user_id=#{username} AND m.account_id=#{account}
+              AND m.role IN ('owner','manager') FOR UPDATE OF a
+            """)
+    Map<String,Object> lockManagedStatus(@Param("id") String id, @Param("username") String username, @Param("account") String account);
+
+    @Select("""
+            SELECT d.code FROM selectable_activity_status d JOIN activity_classes c ON c.organization_id=d.organization_id
+            WHERE c.activity_id=#{id} AND d.code=#{code} AND d.version::text=#{version} FOR SHARE OF d
+            """)
+    String lockOption(@Param("id") String id, @Param("code") String code, @Param("version") String version);
+
+    @Update("""
+            UPDATE activity_classes SET public_code=#{code,jdbcType=VARCHAR}
+            WHERE activity_id=#{id} AND public_revision::text=#{revision}
+            """)
+    int setPublicStatus(@Param("id") String id, @Param("code") String code, @Param("revision") String revision);
+
     @Select(ActivityStatusSql.BY_ID)
     String statusLabel(@Param("id") String id, @Param("status") String status);
 

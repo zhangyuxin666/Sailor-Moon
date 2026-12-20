@@ -44,11 +44,13 @@ public class ActivityService {
     private final RegistrationService registrations;
     private final TaskManagementService taskManagement;
     private final ActivityGate gate;
+    private final AuditService audit;
     private SearchDualWriter searchDualWriter;
 
     public ActivityService(ReplicaReads replicaReads, ActivityMapper activities, BackgroundJobService jobs, AgentRunService agentRuns, ClassroomService classroom,
                            ObjectMapper mapper, ActivityOrchestrator orchestrator, ExecutionJournal journal,
-                           RunLifecycleService lifecycle, RegistrationService registrations, TaskManagementService taskManagement, ActivityGate gate) {
+                           RunLifecycleService lifecycle, RegistrationService registrations, TaskManagementService taskManagement, ActivityGate gate, AuditService audit) {
+        this.audit = audit;
         this.replicaReads = replicaReads;
         this.activities = activities;
         this.jobs = jobs;
@@ -132,6 +134,13 @@ public class ActivityService {
         JsonNode plan = null;
         try { if (activity.planJson() != null) plan = mapper.readTree(activity.planJson()); } catch (Exception ignored) {}
         Map<String, Object> result = new LinkedHashMap<>();
+        if ("ready".equals(activity.status())) {
+            var current = activities.publicStatus(activityId);
+            if (current != null) {
+                result.put("public_status", current);
+                result.put("status_options", activities.statusOptions(activityId));
+            }
+        }
         result.put("activity", activityDetails(activity)); result.put("plan", plan);
         Map<String, Object> run = agentRuns.byRef("activity", activityId);
         result.put("run_id", run == null ? null : run.get("id"));
@@ -144,6 +153,20 @@ public class ActivityService {
         result.put("deliveries", replicaReads.readMapper(ActivityMapper.class, activities, reader -> reader.listDeliveries(activityId))
                 .stream().map(this::publicDelivery).toList());
         return result;
+    }
+
+    @Transactional
+    public void updatePublicStatus(String id, AccountPrincipal actor, String code, String revision, String version) {
+        if (!actor.isManager()) throw ApiException.forbidden("仅管理者可设置活动状态");
+        var managed = activities.lockManagedStatus(id,actor.username(),actor.id());
+        if (managed == null) throw ApiException.forbidden("只能设置本组织内自己创建的活动");
+        if (!"ready".equals(managed.get("status"))) throw ApiException.badRequest("仅已发布的活动可设置公开状态");
+        if (!code.isEmpty() && activities.lockOption(id,code,version) == null)
+            throw ApiException.badRequest("该状态已变更或不可用，请刷新后重新选择");
+        if (activities.setPublicStatus(id,code.isEmpty() ? null : code,revision) != 1)
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT,"活动状态已更新，请刷新后重试");
+        audit.write("activity.public_status.update",actor.id(),(String) managed.get("organization_id"),
+                "activity",id,Map.of("code",code.isEmpty() ? "ready" : code));
     }
 
     private Map<String, Object> activityDetails(Activity activity) {

@@ -1,41 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useVisibleFeed } from '../../lib/useVisibleFeed';
 import { Link } from 'react-router-dom';
-import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDate } from '../../lib/utils';
+import JoinClass from '../classroom/JoinClass';
 import DataState from '../../components/DataState';
 import type { DashboardData } from '../../types';
 import type { ParticipationActivity } from '../../types/participation';
 import '../../styles/analytics.css';
 import '../../styles/participant-dashboard.css';
 
-
-// 后台刷新保留快照；失败单独提示，避免把请求失败误显示成零数据。
-function usePersonalFeed<T>(path: string, accountId?: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [updated, setUpdated] = useState<Date | null>(null);
-  const controller = useRef<AbortController | null>(null);
-  const reload = useCallback(async () => {
-    controller.current?.abort();
-    const request = new AbortController(); controller.current = request;
-    setLoading(true);
-    try {
-      const next = await api<T>(path, { signal: request.signal });
-      if (!request.signal.aborted) { setData(next); setError(null); setUpdated(new Date()); }
-    } catch (e) { if (!request.signal.aborted) setError(e instanceof Error ? e.message : '刷新失败'); }
-    finally { if (!request.signal.aborted) setLoading(false); }
-  }, [path, accountId]);
-  useEffect(() => {
-    setData(null); setUpdated(null); setError(null); void reload();
-    const refreshVisible = () => { if (document.visibilityState === 'visible') void reload(); };
-    const timer = window.setInterval(refreshVisible, 30_000);
-    document.addEventListener('visibilitychange', refreshVisible);
-    return () => { controller.current?.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', refreshVisible); };
-  }, [reload]);
-  return { data, loading, error, updated, reload };
-}
 
 function Bar({ label, value, max }: { label: string; value: number; max: number }) {
   return <div className="personal-bar"><div><span>{label}</span><strong>{value}</strong></div>
@@ -44,8 +17,8 @@ function Bar({ label, value, max }: { label: string; value: number; max: number 
 
 export default function PersonalDashboard() {
   const { account } = useAuth();
-  const dashboard = usePersonalFeed<DashboardData>('/portal/dashboard', account?.id);
-  const participation = usePersonalFeed<{ activities: ParticipationActivity[] }>('/participation/activities', account?.id);
+  const dashboard = useVisibleFeed<DashboardData>('/portal/dashboard', account?.id);
+  const participation = useVisibleFeed<{ activities: ParticipationActivity[] }>('/participation/activities', account?.id);
   const todos = dashboard.data?.todos ?? [];
   const tasks = (dashboard.data?.activity_tasks ?? []).filter(t => t.activity_status !== 'cancelled' && String(t.status) !== 'cancelled');
   const work = [
@@ -77,6 +50,7 @@ export default function PersonalDashboard() {
       <div className="personal-actions"><span>每 30 秒自动刷新</span><button className="ws-button light" disabled={refreshing} onClick={refresh}>{refreshing ? '刷新中…' : '刷新数据'}</button></div></header>
     <DataState loading={dashboard.loading && !dashboard.data} error={dashboard.error} onRetry={dashboard.reload} />
     {dashboard.data && <>
+      <JoinClass classes={dashboard.data.classes ?? []} refresh={refresh} />
       <section className="analytics-metrics" aria-label="个人任务指标">{[
         ['我的任务', work.length, '作业与有效活动分工'], ['已完成', done, '已提交作业与完成任务'], ['待完成', pending.length, '包含已逾期事项'],
         ['完成率', `${rate}%`, work.length ? `${done} / ${work.length} 项` : '暂无任务'], ['已逾期', overdue, '尚未完成且已过截止时间'],

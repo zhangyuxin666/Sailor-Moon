@@ -9,6 +9,7 @@ import type { ActivityListResponse, DraftListResponse } from '../../types';
 
 export default function ActivityList() {
   const [params, setParams] = useSearchParams();
+  const status = params.get('status') ?? '';
   const query = params.get('q') ?? '';
   const { data, loading, error, reload } = useApi(async () => {
     const [published, editing] = await Promise.all([
@@ -36,25 +37,34 @@ export default function ActivityList() {
       className: '',
     })),
   ].sort((first, second) => (second.date ?? '').localeCompare(first.date ?? ''));
-  const results = rows.filter((item) => item.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const labels = new Set(rows.map(item => item.status));
+  if (status) labels.add(status);
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    setParams(next, { replace: true });
+  }
+  const results = rows.filter((item) => (!status || item.status === status) && item.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
   return (
     <div className="workspace-page">
       <header className="ws-header workspace-heading">
         <h1>活动管理</h1>
-        <div className="ws-actions">
-          <Link className="ws-button" to="/activity/new">发布活动</Link>
-          <Link className="ws-button light" to="/assignments?new=1">布置作业</Link>
-        </div>
+        <Link className="ws-button" to="/activity/new">发布活动</Link>
       </header>
       <section className="ws-panel" aria-label="活动列表">
-        <div className="workspace-search ws-form">
-          <input type="search" aria-label="搜索活动标题" placeholder="搜索活动标题" value={query}
-            onChange={(event) => setParams(event.target.value ? { q: event.target.value } : {}, { replace: true })} />
+        <div className="workspace-search ws-actions">
+          <input className="ws-input" type="search" aria-label="搜索活动标题" placeholder="搜索活动标题" value={query}
+            onChange={(event) => filter('q', event.target.value)} />
+          <select className="ws-select" style={{width: 'min(100%, 200px)'}} aria-label="筛选活动状态"
+            value={status} onChange={e => filter('status', e.target.value)}>
+            <option value="">全部状态</option>
+            {[...labels].map(label => <option key={label}>{label}</option>)}
+          </select>
         </div>
         <DataState loading={loading} error={error} onRetry={reload} loadingText="正在读取活动…"
           empty={!loading && !error && results.length === 0}
-          emptyText={query.trim() ? '没有找到匹配的任务' : '暂无活动'} />
+          emptyText={query.trim() || status ? '没有找到匹配的活动' : '暂无活动'} />
         {results.length > 0 && <div className="ws-list">
           {results.map((item) => <Link key={item.href} className="ws-list-item workspace-row" to={item.href}>
             <span>

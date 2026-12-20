@@ -1,0 +1,25 @@
+.class-tools nav { padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid #c8ad79; }
+.class-tools h2, .join-class h2 { margin: 0; font-size: 18px; }
+.class-tools p, .join-class p { margin: 9px 0; line-height: 1.7; overflow-wrap: anywhere; }
+.invite-box, .personal-dashboard .join-class { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.invite-box > div { flex: 1 1 320px; min-width: 0; }
+.invite-box figure { margin: 0 auto; text-align: center; font-size: 13px; }
+.invite-box svg { display: block; margin: 0 auto 6px; }
+.join-code { display: block; margin-top: 12px; color: #375c32; letter-spacing: .1em; font: bold clamp(20px, 4vw, 30px) monospace; }
+.member-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 130px; }
+.member-actions .ws-button { padding: 6px 9px; font-size: 13px; }
+.member-actions textarea, .class-tools textarea { width: 100%; min-height: 96px; }
+.personal-dashboard .join-class { margin-bottom: 16px; }
+.join-class form, .join-class > div { max-width: 100%; min-width: 0; }
+.join-class .ws-input { width: min(100%, 215px); }
+@media (max-width: 600px) {
+  .class-tools nav .ws-button { flex: 1 1 125px; }
+  .join-class form { width: 100%; }
+}
+
+.join-class .ws-actions { flex-wrap: nowrap; }
+.join-class .ws-actions .ws-button { white-space: nowrap; flex: none; }
+.join-class .ws-input { min-width: 0; }
+@media (max-width: 600px) {
+  .class-tools .invite-box .ws-actions .ws-button { flex: 1 1 110px; }
+}

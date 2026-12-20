@@ -65,9 +65,15 @@ public class WorkspaceController {
     }
 
     // 活动查询由服务层计算数据范围，浏览器无法自行指定可见班级集合。
+    @GetMapping("/{org}/activity-classes")
+    public List<Map<String,Object>> activityClasses(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable String org) {
+        return service.activityClasses(actor,org);
+    }
+
     @GetMapping("/{org}/activities")
-    public List<Map<String,Object>> activities(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable String org) {
-        return service.activities(actor,org);
+    public List<Map<String,Object>> activities(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable String org,
+                                                @RequestParam(required=false) String classId) {
+        return service.activities(actor,org,classId);
     }
 
     // 返回字典项及行版本，编辑或删除必须带回读取时的版本。

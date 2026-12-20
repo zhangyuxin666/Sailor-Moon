@@ -262,6 +262,8 @@ export interface ActivityDelivery {
 
 /** 活动详情 */
 export interface ActivityDetail {
+  public_status?: { revision: string; public_code?: string; default_label?: string };
+  status_options?: { code: string; label: string; version: string }[];
   run_id?: string | null;
   class_chat_available?: boolean;
   activity: {
