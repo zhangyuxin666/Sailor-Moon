@@ -3,7 +3,7 @@
 package com.activityassistant.service.orchestration;
 
 import com.activityassistant.mapper.ActivityWorkflowMapper;
-import com.activityassistant.service.QqService;
+import com.activityassistant.service.ClassNotificationService;
 import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -93,18 +93,13 @@ class TaskIdentitySecurityTest {
 
     @Test
     void revokedOrCrossOrganizationChannelsCannotSend() {
-        QqService qq = mock(QqService.class);
+        ClassNotificationService notifications = mock(ClassNotificationService.class);
         ExecutionJournal journal = mock(ExecutionJournal.class);
-        when(journal.find("key", "send_qq_group_message")).thenReturn(null);
-        when(db.findOrganization(anyString())).thenReturn(
-                Optional.of(Map.of("organization_id", "org")));
-        when(qq.isGroupAuthorized("org", "foreign-group")).thenReturn(false);
-        ActivityOrchestrator guarded = new ActivityOrchestrator(db, null, null, qq, mapper, null, journal, null);
+        when(db.findScope("event")).thenReturn(Optional.of(Map.of("class_id", "own-class")));
+        ActivityOrchestrator guarded = new ActivityOrchestrator(db, null, null, notifications, mapper, null, journal, null);
         assertThatThrownBy(() -> guarded.sendGroupMessage("event", "foreign-group", "private", "manual", "key"))
                 .isInstanceOf(ApiException.class);
-        verify(qq, never()).sendGroup(anyString(), anyString(), anyString());
-        verify(db).findOrganization(anyString());
-        verifyNoMoreInteractions(db);
+        verify(notifications, never()).activity(anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
     private JsonNode plan(String id, String name) throws Exception {

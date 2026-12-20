@@ -60,7 +60,14 @@ public interface RecapMapper {
     @Update("UPDATE activity_recaps SET status='succeeded',body=#{body},generation_json=#{generation},completed_at=clock_timestamp(),error=NULL WHERE id=#{recapId} AND status='generating'")
     void completeRecap(@Param("body") String body, @Param("generation") String generation, @Param("recapId") String recapId);
 
-    @Select("SELECT * FROM activity_recaps WHERE activity_id=#{activityId} ORDER BY version DESC LIMIT 20")
+    // 按快照里的历史状态匹配名称，活动后来结束也不会改变当时的状态码。
+    @Select("""
+            SELECT r.*, d.label AS status_label FROM activity_recaps r
+            LEFT JOIN activity_classes c ON c.activity_id=r.activity_id
+            LEFT JOIN workspace_dictionary d ON d.organization_id=c.organization_id
+                AND d.code=(r.snapshot_json::jsonb ->> 'activity_status') AND d.enabled
+            WHERE r.activity_id=#{activityId} ORDER BY r.version DESC LIMIT 20
+            """)
     List<Map<String, Object>> listRecent(@Param("activityId") String activityId);
 
     @Select("SELECT * FROM activity_recaps WHERE id=#{recapId} AND activity_id=#{activityId}")

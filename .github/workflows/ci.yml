@@ -27,7 +27,6 @@ jobs:
           cache: npm
           cache-dependency-path: |
             web/package-lock.json
-            qq-gateway/package-lock.json
       - uses: actions/setup-python@v7.0.0
         with:
           python-version: '3.12.15'

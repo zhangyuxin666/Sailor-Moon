@@ -1,5 +1,4 @@
-// 提供投递结果核对与提醒重试入口。
-
+// 保留活动提醒的权限校验与失败重试，避免重复创建提醒。
 package com.activityassistant.controller;
 
 import com.activityassistant.service.DeliveryRecoveryService;
@@ -16,11 +15,6 @@ public class DeliveryRecoveryController {
 
     public DeliveryRecoveryController(DeliveryRecoveryService recovery) {
         this.recovery = recovery;
-    }
-
-    @PostMapping("/activities/{id}/deliveries/{deliveryId}/check")
-    public Map<String, Object> check(Authentication auth, @PathVariable String id, @PathVariable String deliveryId) {
-        return recovery.check(AuthController.required(auth), id, deliveryId);
     }
 
     @PostMapping("/activities/{id}/reminders/{reminderId}/retry")

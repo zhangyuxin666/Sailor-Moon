@@ -8,30 +8,28 @@
 |---|---|
 | 业务后端 | Java 21、Spring Boot 3、Spring Security、MyBatis、Flyway |
 | AI/Agent/RAG | Python 3.12、FastAPI、Pydantic 2、psycopg、pgvector |
-| QQ | Node.js 22、QQ Bot SDK |
 | 前端 | React 18、TypeScript、Vite、React Router |
 | 数据库 | PostgreSQL 16 + pgvector（唯一数据库） |
 
 ## 模块边界
 
 ```text
-src/main/java/.../controller   公网业务路由和内部 QQ 入站路由
+src/main/java/.../controller   公网业务路由
 src/main/java/.../service      业务规则、事务、任务和调度
 src/main/java/.../mapper       MyBatis DAO 和 SQL
 src/main/java/.../entity       持久化记录和类型化投影
 src/main/java/.../dto          HTTP 请求模型
 src/main/java/.../security     Cookie 会话与 Spring Security
-src/main/java/.../integration  AI 和 QQ Gateway HTTP 客户端
+src/main/java/.../integration  AI HTTP 客户端
 src/main/resources/db          Flyway 迁移
 ai_service                     AI、Agent、RAG，仅内部接口
-qq-gateway                     QQ 长连接与消息传输
 web                           React 单页应用（Vite 构建，dist 由 Spring Boot 托管）
 ```
 
 规则：
 
 1. 登录、权限、事务、业务状态和副作用属于 Spring Boot。
-2. FastAPI 不创建业务实体、不鉴权浏览器用户、不直接发送 QQ 消息；知识文档向量也由 Spring 写库。
+2. FastAPI 不创建业务实体、不鉴权浏览器用户、不直接发送 群聊消息；知识文档向量也由 Spring 写库。
 3. Node Gateway 不判断业务权限，只验证内部令牌并传递消息。
 4. 数据库事实不能由模型生成；Spring 只向 AI 传递完成任务所需的最小上下文。
 5. 所有表结构变更通过 Flyway；禁止服务启动时临时建业务表。
@@ -52,8 +50,6 @@ mvn spring-boot:run
 
 # Node/Compose 静态检查
 npm --prefix web test
-node --check qq-gateway/server.mjs
-npm --prefix qq-gateway test
 docker compose config --quiet
 
 # 前端（React + TypeScript，目录 web/）
@@ -67,12 +63,10 @@ npm run build    # 生产构建：产出 web/dist
 
 ```powershell
 start.bat
-start.bat -Single -WithQq
 ```
 
 只有修改源码或 Dockerfile 后才使用 `--build`。构建阶段会持久缓存 Maven、npm 和
-pip 下载内容。默认模式为 Nginx + 两个外部 Tomcat；`-Single` 用于单实例开发和
-QQ Gateway。
+pip 下载内容。默认模式为 Nginx 和两个 Tomcat，单实例可用 `-Single`。
 
 访问地址：集群入口 `http://127.0.0.1:18080`，单实例模式
 `http://127.0.0.1:8080`，AI 健康检查 `http://127.0.0.1:8000/health/ready`。
@@ -81,7 +75,7 @@ QQ Gateway。
 
 - 浏览器身份只从 HttpOnly、SameSite=Strict 的 Cookie 读取。
 - 写请求进行 Origin 校验；生产必须启用 HTTPS 和安全 Cookie。
-- 内部 AI/QQ 接口使用不同的高熵令牌。
+- 内部 AI 接口使用高熵令牌。
 - 参数校验失败返回 `422`，业务错误 `400`，未登录/越权 `403`，资源不存在 `404`。
 - 上传文件校验大小、扩展名、用户配额和访问归属。
 - 关键管理操作写入 `audit_logs`。
@@ -91,12 +85,11 @@ QQ Gateway。
 
 - Spring 调度器从 PostgreSQL `background_jobs` 使用 `FOR UPDATE SKIP LOCKED` 抢占任务。
 - Agent Run 明确记录 `planning → execution → delivery`，步骤保存稳定幂等键和结构化输入输出。
-- 表单、消息、日历和 QQ 投递使用稳定幂等键。
+- 表单、消息、日历和 群聊投递使用稳定幂等键。
 - 仅对尚未达到最大尝试次数的后台任务重试。
 - 到期提醒先入持久化任务队列，投递前再次检查 `scheduled` 状态。
 - 外部依赖失败必须记录错误，不得伪造成功状态。
-- AI 调用保留可重试传输策略；QQ 发送不对未知传输结果直接重发，只对明确未发送的临时错误执行有限队列重试。认证、权限和参数错误不自动重试。
-- QQ Gateway 使用持久日志和 Idempotency-Key，结合 Spring 独立事务意图/结果，重启后保留成功或未知事实；未知结果先核对。
+- 群聊投递复用班级行锁和客户端消息标识，重试不会产生重复卡片。
 
 ## 统一检查入口
 
@@ -113,7 +106,7 @@ pwsh -File scripts/check.ps1 -SkipInstall -Python .\.venv\Scripts\python.exe
 pwsh -File scripts/test-backup-contract.ps1
 ```
 
-默认会安装 `web`、`qq-gateway` 的 npm 锁定依赖和 `requirements-test.lock`；不传 `-WithE2E` 时仍检查 Compose 配置，但不运行跨服务流程。`-WithE2E` 不能与 `-SkipDocker` 同用。脚本对测试注入虚假内部令牌和离线地址，Python 在空临时目录执行，Compose 校验不读取本地实际环境文件；真实 QQ 和模型验收需另行记录。
+默认会安装 `web` 的 npm 锁定依赖和 `requirements-test.lock`；不传 `-WithE2E` 时仍检查 Compose 配置，但不运行跨服务流程。`-WithE2E` 不能与 `-SkipDocker` 同用。脚本对测试注入虚假内部令牌和离线地址，Python 在空临时目录执行，Compose 校验不读取本地实际环境文件；真实模型验收需另行记录。
 
 跨服务检查只操作保留测试项目 `sm-ci` 和 `compose.test.yml`，依次覆盖单实例、双 Tomcat，并将报告写到 `target/e2e-single.json`、`target/e2e-cluster.json`。结束时会删除该测试项目及其测试卷；不要把个人或业务数据部署在 `sm-ci` 下。报告的存在和命令说明不代表本次已运行或远端 CI 已通过，应核对当前执行输出。备份/恢复实际流程见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
@@ -123,14 +116,12 @@ pwsh -File scripts/test-backup-contract.ps1
 mvn test
 .\.venv\Scripts\python.exe -m pytest tests_ai -q
 npm --prefix web test
-node --check qq-gateway/server.mjs
-npm --prefix qq-gateway test
 docker compose config --quiet
 docker compose -f compose.cluster.yml config --quiet
 git diff --check
 ```
 
-涉及数据库、跨服务调用或部署的修改还必须在 Docker 全栈上跑一次 `/health/ready` 和登录到活动创建的冒烟流程。测试不得调用真实 QQ 或生产模型。
+涉及数据库、跨服务调用或部署的修改还必须在 Docker 全栈上跑一次 `/health/ready` 和登录到活动创建的冒烟流程。测试不得调用生产模型。
 
 提交前同步规则：API 改动更新 `docs/API.md`；环境变量更新 `.env.example`；数据库改动增加 Flyway；部署改动更新 `README.md`。
 
@@ -150,16 +141,14 @@ V5 新增报名和任务管理结构。创建新迁移，不能修改已共享�
 
 修改取消、报名、任务或执行步骤时遵循活动优先的锁顺序；运行恢复先取得活动锁，避免与取消形成反向锁序。步骤与管理操作写入使用 Spring 事务代理，跨服务只能调用访问方法，不能直接读取代理对象字段。外部通知走已提交的变更队列，失败重试保持原逻辑键。
 
-关键回归包括：最后名额并发、请求重放、动态字段绕过、取消释放名额、历史重复、任务循环和跨活动依赖、改派后的旧账号失权、版本冲突、日历 UID/SEQUENCE、旧提醒失效、执行中取消的步骤边界以及通知失败恢复。单实例数据库通过不代表 Worker 租约、网关重启或未知外部投递全部通过。
+关键回归包括：最后名额并发、请求重放、动态字段绕过、取消释放名额、历史重复、任务循环和跨活动依赖、改派后的旧账号失权、版本冲突、日历 UID/SEQUENCE、旧提醒失效、执行中取消的步骤边界以及通知失败恢复。单实例数据库通过不代表 Worker 租约和集群切换全部通过。
 
 
 ## Worker 与投递回归
 
 修改队列必须验证双 Worker 下长于租约的步骤持续续约、进程退出后接管、旧领取凭证失效、最大时长和有限重试、活动取消不被迟到完成覆盖。领取令牌仅供内部使用，不能暴露在运行 API；回收保持活动优先的锁序。业务写入、步骤与本地幂等结果属于同一事务，不要在编排中绕过 ActivityGate。
 
-修改投递必须覆盖响应丢失、网关重启、SDK 调用在途退出、外发成功后步骤提交前退出。只有确认未发送才可自动重试；不要把404/连接错误或不完整日志解释成未发送。网关去重卷不可随容器删除。测试可注入 SDK 回调替身，但必须调用真实 gateway-http 与 PersistentDeliveryJournal；不能把假 QQ 验收当成平台实网测试。
 
-Node 回归入口 npm --prefix qq-gateway test 包含持久化/并发/崩溃语义。Java 关键回归包含 JobLeaseTest 与 OutboundDeliveryServiceTest；数据库事务与杀进程场景还须在独立 PostgreSQL 和双 Tomcat 上验证，不以 mock 替代。
 
 V6 升级须先停止旧版 Worker，核对并处理旧版在途外发，再整体更新节点；不要混跑缺少租约保护的旧节点。旧版失败/未知投递没有新协议的持久证据，须人工核对，不能将普通重试解释为安全重放。保留原数据库和网关卷，升级/回退前备份另按部署流程完成。
 

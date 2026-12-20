@@ -1,5 +1,17 @@
 // 提供运行状态展示、错误脱敏与问卷字段处理。
 
+// 全部活动页面共用同一套中文名称。业务判断仍使用原始状态码，避免改名影响报名、签到或筛选。
+export const activityLabels = new Map(Object.entries({
+  queued: '待发布', running: '发布中', waiting_input: '待补充', ready: '已发布',
+  failed: '发布失败', finished: '已结束', cancelled: '已取消', pending: '等待执行', succeeded: '已完成',
+}));
+
+export function activityStatusLabel({ status, status_label }: { status: string; status_label?: string | null }) {
+  // 保留已有中文配置。旧字典里的纯英文、空值和未知状态均不直接展示给用户。
+  const label = status_label?.trim();
+  return label && /\p{Script=Han}/u.test(label) ? label : activityLabels.get(status) ?? '状态未知';
+}
+
 /** Presentation rules shared by activity pages. No transport or browser state. */
 export interface RunView {
   id?: string;

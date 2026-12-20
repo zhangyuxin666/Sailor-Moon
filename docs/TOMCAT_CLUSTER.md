@@ -143,21 +143,18 @@ docker compose -f compose.cluster.yml exec -T app1 `
 
 ## 单实例模式
 
-QQ Gateway 在单机和集群均只启动一份。单实例可这样启动：
+单实例可这样启动：
 
 ```powershell
 start.bat -Single -Port 8080
-start.bat -Single -WithQq
 ```
 
 集群模式使用外部 Tomcat；单实例模式仍使用相同 WAR 镜像，只运行一个 Tomcat。
 
 
-## 集群 QQ 与执行恢复
+## 集群执行恢复
 
-start.bat -WithQq 或 docker compose -f compose.cluster.yml --profile qq up -d 启动两个 Tomcat 和一个网关。两节点的 QQ_GATEWAY_URL 相同，网关 QQ_GATEWAY_BACKEND_URL 指向 http://nginx，入站可由任一节点处理；health 依赖机器人就绪，不能仅以 HTTP 端口存在判断连接成功。没有 QQ 凭据时不启用 profile，离线业务仍可用。
-
-qq_delivery_data 保存单实例网关的持久去重日志，两个 Tomcat 共用 PostgreSQL 的 outbound_deliveries。保留这些数据才能在重启后核对，不能运行两份网关共享文件目录。/runs/{id} 的 worker_instance、attempts 和租约诊断帮助定位接管节点；不向浏览器提供内部执行令牌。所有生产故障演练应先在独立环境复现。
+班级消息存入共享 PostgreSQL，双节点通过数据库通知同步在线消息。/runs/{id} 的 worker_instance、attempts 和租约诊断帮助定位接管节点；不向浏览器提供内部执行令牌。所有生产故障演练应先在独立环境复现。
 
 V6 升级须先停止旧版 Worker，核对并处理旧版在途外发，再整体更新节点；不要混跑缺少租约保护的旧节点。旧版失败/未知投递没有新协议的持久证据，须人工核对，不能将普通重试解释为安全重放。保留原数据库和网关卷，升级/回退前备份另按部署流程完成。
 

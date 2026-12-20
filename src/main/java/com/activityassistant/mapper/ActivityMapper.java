@@ -15,6 +15,9 @@ import java.util.Optional;
 
 @Mapper
 public interface ActivityMapper {
+    @Select(ActivityStatusSql.BY_ID)
+    String statusLabel(@Param("id") String id, @Param("status") String status);
+
     @Insert("""
             INSERT INTO activities (id, user_id, title, raw_input, status, created_at)
             VALUES (#{id}, #{username}, #{title}, #{input}, 'queued', #{now})
@@ -22,7 +25,7 @@ public interface ActivityMapper {
     void insertActivity(@Param("id") String id, @Param("username") String username, @Param("title") String title, @Param("input") String input, @Param("now") String now);
 
     @Select("""
-            SELECT c.qq_group_openid, co.organization_id
+            SELECT co.organization_id
             FROM classes c JOIN class_organizations co ON co.class_id=c.id
             WHERE c.id=#{classId}
             """)
@@ -44,14 +47,9 @@ public interface ActivityMapper {
             """)
     void insertWorkflow(@Param("id") String id, @Param("config") String config);
 
-    @Insert("""
-            INSERT INTO activity_channels (activity_id, user_id, group_openid, created_at)
-            VALUES (#{id}, #{username}, #{group}, #{now})
-            """)
-    void insertChannel(@Param("id") String id, @Param("username") String username, @Param("group") String group, @Param("now") String now);
-
     @Select("""
-            SELECT DISTINCT a.*, ac.class_id
+            SELECT DISTINCT a.*, ac.class_id,
+            """ + ActivityStatusSql.LABEL + """
             FROM activities a JOIN activity_classes ac ON ac.activity_id=a.id JOIN class_organizations co ON co.class_id=ac.class_id JOIN organization_members om ON om.organization_id=co.organization_id
             WHERE om.account_id=#{accountId} AND om.role IN ('owner','manager') AND a.user_id=#{username}
             ORDER BY a.created_at DESC
@@ -59,7 +57,8 @@ public interface ActivityMapper {
     List<Map<String, Object>> listManaged(@Param("accountId") String accountId, @Param("username") String username);
 
     @Select("""
-            SELECT DISTINCT a.id, a.title, a.status, a.created_at
+            SELECT DISTINCT a.id, a.title, a.status, a.created_at,
+            """ + ActivityStatusSql.LABEL + """
             FROM activities a JOIN tasks t ON t.activity_id=a.id JOIN activity_task_assignees ata ON ata.task_id=t.id
             WHERE ata.account_id=#{accountId}
             ORDER BY a.created_at DESC
@@ -108,7 +107,7 @@ public interface ActivityMapper {
 
     @Select("""
             SELECT 1
-            FROM activity_channels
+            FROM activity_classes
             WHERE activity_id=#{activityId}
             """)
     Map<String, Object> findChannelRow(@Param("activityId") String activityId);
@@ -158,8 +157,8 @@ public interface ActivityMapper {
     void cancelReminderJob(@Param("reminderId") String reminderId);
 
     @Select("""
-            SELECT group_openid
-            FROM activity_channels
+            SELECT class_id
+            FROM activity_classes
             WHERE activity_id=#{activityId}
             """)
     Map<String, Object> findChannelGroupRow(@Param("activityId") String activityId);

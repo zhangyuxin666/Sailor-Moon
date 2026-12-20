@@ -1,4 +1,4 @@
-// 验证跨组织成员导入、班级及 QQ 权限边界。
+// 验证跨组织成员导入、班级及群聊权限边界。
 
 package com.activityassistant.service;
 
@@ -28,10 +28,10 @@ class ClassroomSecurityTest {
     private final ClassroomMapper db = mock(ClassroomMapper.class);
     private final AuthService auth = mock(AuthService.class);
     private final AuditService audits = mock(AuditService.class);
-    private final QqService qq = mock(QqService.class);
+    private final ClassNotificationService notifications = mock(ClassNotificationService.class);
     private final AppProperties properties = mock(AppProperties.class);
     private final ClassroomService service = new ClassroomService(
-            db, mock(ClassroomSubmissionMapper.class), auth, audits, mock(StorageService.class), qq, properties);
+            db, mock(ClassroomSubmissionMapper.class), auth, audits, mock(StorageService.class), notifications, properties);
     private final AccountPrincipal manager = new AccountPrincipal(
             "manager-id", "manager", "Manager", "", "manager", "active", "2026-10-25", 0);
     private Map<String, Object> classroom;
@@ -45,65 +45,6 @@ class ClassroomSecurityTest {
         when(db.findClass("class-id")).thenReturn(Optional.of(classroom));
         when(db.findMembership("class-id", manager.id()))
                 .thenReturn(Optional.of(Map.of("organization_id", "org-id", "role", "owner")));
-    }
-
-    @Test
-    void firstClassFormOffersBindingCodeBeforeAnyClassExists() {
-        when(properties.qqConfigured()).thenReturn(true);
-        when(db.lockAccount(manager.username())).thenReturn(Optional.of(Map.of("id", manager.id())));
-        when(qq.managerBindingCode(manager.username())).thenReturn("123456");
-
-        assertThat(service.newClassQqBindings(manager))
-                .containsEntry("qq_configured", true).containsEntry("binding_code", "123456");
-
-        var order = inOrder(db, qq);
-        order.verify(db).insertOrganization(anyString(), anyString(), eq(manager.id()), anyString());
-        order.verify(db).addOrganizationOwner(anyString(), eq(manager.id()), anyString());
-        order.verify(qq).managerBindingCode(manager.username());
-        verify(db, never()).insertClass(anyString(), anyString(), anyString(), any(), anyString());
-    }
-
-    @Test
-    void firstClassFormReportsWhenTheQqBotIsUnconfigured() {
-        assertThat(service.newClassQqBindings(manager))
-                .containsEntry("qq_configured", false).containsEntry("binding_code", null);
-
-        verifyNoInteractions(db);
-        verify(qq, never()).managerBindingCode(anyString());
-    }
-
-    @Test
-    void newClassDoesNotInheritAnyQqGroup() {
-        when(auth.organizationOf(manager.id())).thenReturn("org-id");
-
-        Map<String, Object> result = service.createClass(manager, "New class", null);
-
-        assertThat(result).containsEntry("qq_group_bound", false);
-        verifyNoInteractions(qq);
-    }
-
-    @Test
-    void newClassesSaveTheirOwnAuthorizedQqGroup() {
-        when(auth.organizationOf(manager.id())).thenReturn("org-id");
-        when(qq.isGroupAuthorized("org-id", "group-a")).thenReturn(true);
-        when(qq.isGroupAuthorized("org-id", "group-b")).thenReturn(true);
-
-        var first = service.createClass(manager, "Class A", "group-a");
-        var second = service.createClass(manager, "Class B", "group-b");
-
-        assertThat(first).containsEntry("qq_group_bound", true);
-        assertThat(second).containsEntry("qq_group_bound", true);
-        verify(db).insertClass(eq(first.get("id").toString()), eq("Class A"), eq(manager.id()), eq("group-a"), anyString());
-        verify(db).insertClass(eq(second.get("id").toString()), eq("Class B"), eq(manager.id()), eq("group-b"), anyString());
-    }
-
-    @Test
-    void rejectsUnauthorizedQqGroupBeforeCreatingTheClass() {
-        when(auth.organizationOf(manager.id())).thenReturn("org-id");
-
-        assertThatThrownBy(() -> service.createClass(manager, "Class A", "foreign-group"))
-                .isInstanceOf(ApiException.class).hasMessageContaining("本组织");
-        verifyNoInteractions(db);
     }
 
     @Test
@@ -180,75 +121,7 @@ class ClassroomSecurityTest {
     }
 
     @Test
-    void bindingListMasksHistoricalUnauthorizedGroup() {
-        classroom.put("qq_group_openid", "foreign-group");
-        when(qq.authorizedGroups("org-id")).thenReturn(List.of(Map.of(
-                "group_openid", "own-group", "group_label", "Own group")));
-
-        Map<String, Object> result = service.classQqBindings(manager, "class-id");
-
-        assertThat(result).containsEntry("group_openid", null)
-                .containsEntry("qq_group_bound", false).containsEntry("binding_needs_update", true);
-        assertThat((List<?>) result.get("groups")).hasSize(1);
-        assertNoMapperWrites();
-    }
-
-    @Test
-    void classCanBeExplicitlyBoundAfterTheGroupWasConnected() {
-        when(qq.isGroupAuthorized("org-id", "own-group")).thenReturn(true);
-
-        Map<String, Object> result = service.bindClassGroup(manager, "class-id", " own-group ");
-
-        assertThat(result).containsEntry("group_openid", "own-group").containsEntry("qq_group_bound", true);
-        verify(db).updateGroup("own-group", "class-id");
-        verify(audits).write(eq("class.qq_binding_update"), eq(manager.id()), eq("org-id"),
-                eq("class"), eq("class-id"), any());
-    }
-
-    @Test
-    void unauthorizedGroupCannotBeWrittenToAClass() {
-        assertThatThrownBy(() -> service.bindClassGroup(manager, "class-id", "foreign-group"))
-                .isInstanceOf(ApiException.class)
-                .hasMessageContaining("本组织");
-        assertNoMapperWrites();
-        verifyNoInteractions(audits);
-    }
-
-    @Test
-    void classCanBeUnboundWithoutSendingAnyMessage() {
-        classroom.put("qq_group_openid", "old-group");
-
-        Map<String, Object> result = service.bindClassGroup(manager, "class-id", null);
-
-        assertThat(result).containsEntry("group_openid", null).containsEntry("qq_group_bound", false);
-        verify(db).updateGroup(null, "class-id");
-        verifyNoInteractions(qq);
-    }
-
-    @Test
-    void managerCannotReadOrUpdateOtherOrganizationsClassBindings() {
-        when(db.findMembership("class-id", manager.id())).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.classQqBindings(manager, "class-id")).isInstanceOf(ApiException.class);
-        assertThatThrownBy(() -> service.bindClassGroup(manager, "class-id", "group")).isInstanceOf(ApiException.class);
-        assertNoMapperWrites();
-        verifyNoInteractions(qq, audits);
-    }
-
-    @Test
-    void historicalForeignGroupStopsTodoPublicationBeforeAnyInsert() {
-        classroom.put("qq_group_openid", "foreign-group");
-
-        assertThatThrownBy(() -> service.createTodo(manager, "class-id",
-                new ApiModels.TodoCreateRequest("Homework", "", "2026-10-26T12:00:00", "homework")))
-                .isInstanceOf(ApiException.class).hasMessageContaining("重新选择");
-        assertNoMapperWrites();
-        verify(qq, never()).sendGroup(anyString(), anyString(), anyString());
-    }
-
-    @Test
     void siteOnlyTodoDoesNotReadOrSendToTheBoundGroup() {
-        classroom.put("qq_group_openid", "bound-group");
         when(db.listClassAccounts("class-id"))
                 .thenReturn(List.of(Map.of("account_id", "student-id")));
 
@@ -257,7 +130,7 @@ class ClassroomSecurityTest {
 
         assertThat(result).containsEntry("assigned_count", 1);
         verify(db).assignTodo(eq(result.get("id")), eq("student-id"), anyString());
-        verifyNoInteractions(qq);
+        verifyNoInteractions(notifications);
     }
 
     private void existing(String username, String role, String status) {

@@ -3,7 +3,7 @@
 export interface ParticipationActivity {
   id: string;
   title: string;
-  status: string;
+  status: string; status_label?: string;
   event_time?: string | null;
   attendance_open: boolean;
   feedback_open: boolean;
@@ -49,7 +49,7 @@ export interface ParticipationManagementData {
 }
 
 export interface MyParticipation {
-  activity: { id: string; title: string; status: string; event_time?: string | null };
+  activity: { id: string; title: string; status: string; status_label?: string; event_time?: string | null };
   attendance_open: boolean;
   feedback_open: boolean;
   eligible: boolean;

@@ -20,7 +20,8 @@ public interface ClassChatMapper {
                  WHERE co.class_id = c.id AND om.account_id = #{accountId} AND om.role IN ('owner', 'manager'))))
             """;
     String MESSAGES = """
-            SELECT m.sequence, m.sender_id, a.display_name AS sender_name, m.body, m.created_at
+            SELECT m.sequence, m.sender_id, a.display_name AS sender_name, m.body, m.created_at,
+                   CASE WHEN m.client_message_id LIKE 'todo:%' THEN split_part(m.client_message_id, ':', 2) END AS todo_id
             FROM class_chat_messages m JOIN accounts a ON a.id = m.sender_id WHERE m.class_id = #{classId}
             """;
 

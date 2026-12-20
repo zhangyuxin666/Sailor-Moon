@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { sessionRequired } from './session-policy';
 
+// 与 HTTP 状态一起保留业务错误码，区分重新登录、强制改密、权限不足和版本冲突。
 export interface ApiError extends Error {
   data?: unknown;
   status?: number;
@@ -30,18 +31,21 @@ export async function api<T = unknown>(
     headers['Content-Type'] = 'application/json';
   }
   Object.assign(headers, options.headers || {});
-  //公共请求封装位于
+
+  // credentials 让浏览器按 Cookie 规则自动携带会话。脚本无需读取 HttpOnly 中的 JWT。
   const response = await fetch(path, {
     ...options,
     headers,
     credentials: 'include',
   });
 
+  // 根据响应类型解析 JSON 或文本。保存授权等接口可能只返回成功状态和空响应体。
   const contentType = response.headers.get('content-type') || '';
   const data: unknown = contentType.includes('application/json')
     ? await response.json()
     : await response.text();
 
+  // 非成功状态先提取统一的 detail 字段，兼容旧接口返回的文本与多条字段校验错误。
   if (!response.ok) {
     const detail =
       (data as { detail?: string })?.detail ||
@@ -50,13 +54,16 @@ export async function api<T = unknown>(
     const message = Array.isArray(detail)
       ? (detail as Array<{ msg: string }>).map((i) => i.msg).join('；')
       : String(detail);
+    // 将 HTTP 状态和业务码附到 Error 对象。加密表单依靠 status 判断是否需要重取版本。
     const error = new Error(message) as ApiError;
     error.status = response.status;
     error.code = (data as { code?: string })?.code;
     error.data = data;
+    // 临时密码受限时通知认证上下文切换到强制改密状态。
     if (error.code === 'password_change_required') {
       window.dispatchEvent(new Event('activity:password-change-required'));
     }
+    // 只有认证失效才触发重新登录事件。普通权限不足仍通过 throw 交给调用组件展示。
     if (sessionRequired(path, response.status, error.code, message)) {
       window.dispatchEvent(new Event('activity:authentication-required'));
     }
@@ -82,6 +89,7 @@ export function useApi<T>(
   error: string | null;
   reload: () => void;
 } {
+  // useApi 把加载过程、结果和错误保存在同一处，供动态菜单和各业务页复用。
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,25 +100,30 @@ export function useApi<T>(
   const load = useCallback(async () => {
     // 给每次加载分配序号，较旧的请求即使后返回也无法覆盖当前结果。
     const sequence = ++requestSequence.current;
+    // 重新加载时清空旧数据，避免切换组织后暂时显示上个组织的列表。
     setLoading(true);
     setData(null);
     setError(null);
     try {
       const result = await fetcher();
+      // 组件仍挂载且序号对应最新请求时才展示结果，防止较慢的旧请求覆盖刚更新的授权。
       if (mountedRef.current && sequence === requestSequence.current) {
         setData(result);
       }
     } catch (e) {
+      // 旧请求的报错同样不能覆盖新结果。
       if (mountedRef.current && sequence === requestSequence.current) {
         setError(e instanceof Error ? e.message : '请求失败');
       }
     } finally {
+      // 只由最后发出的请求结束加载，防止较早完成的请求提前隐藏加载提示。
       if (mountedRef.current && sequence === requestSequence.current) {
         setLoading(false);
       }
     }
   }, deps);
 
+  // 查询条件改变会重新执行 load；清理时增加序号，让尚未结束的请求自行失效。
   useEffect(() => {
     mountedRef.current = true;
     load();

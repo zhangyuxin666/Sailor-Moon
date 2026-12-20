@@ -40,7 +40,7 @@ public final class ApiModels {
                                         @NotBlank @Size(min = 8, max = 128) String newPassword) {}
     public record PasswordResetRequest(@NotBlank @Size(min = 8, max = 128) String newPassword) {}
     public record PrivacyConsentRequest(boolean accept) {}
-    public record ClassCreateRequest(@NotBlank @Size(max = 80) String name, @Size(max = 255) String groupOpenid) {}
+    public record ClassCreateRequest(@NotBlank @Size(max = 80) String name) {}
 
     public record RosterMember(
             @NotBlank @Size(min = 3, max = 40) String username,
@@ -58,7 +58,10 @@ public final class ApiModels {
             @NotBlank @Size(max = 120) String title,
             @Size(max = 4000) String description,
             @NotBlank String deadline,
-            String kind) {
+            String kind, Boolean notifyClass) {
+        public TodoCreateRequest(String title, String description, String deadline, String kind) {
+            this(title, description, deadline, kind, true);
+        }
         public TodoCreateRequest {
             if (description == null) description = "";
             if (kind == null || kind.isBlank()) kind = "homework";
@@ -72,7 +75,7 @@ public final class ApiModels {
 
     public record ActivityCreateRequest(
             @NotBlank String text,
-            Boolean publishToQq,
+            Boolean notifyClass,
             String classId) {}
 
     public record RegistrationRequest(@NotBlank String name, @NotBlank String contact,
@@ -81,15 +84,6 @@ public final class ApiModels {
                                          @NotBlank @Size(min = 8, max = 80) String requestId) {}
     public record RunInputRequest(@NotNull JsonNode input) {}
     public record TaskUpdateRequest(@NotBlank @Pattern(regexp = "pending|done") String status) {}
-
-    public record QqInboundRequest(
-            String eventType,
-            @NotBlank String groupOpenid,
-            String senderOpenid,
-            String senderName,
-            @NotNull String content,
-            @NotBlank String messageId,
-            String timestamp) {}
 
     public record KnowledgeDocumentRequest(@NotBlank @Size(max = 500) String source,
                                            @NotBlank @Size(max = 100_000) String content,

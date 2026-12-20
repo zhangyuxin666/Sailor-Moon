@@ -82,7 +82,6 @@ if ($forceChange -gt 0) {
 $checks = @(
     @{ Name = "GET /portal/dashboard"; Path = "/portal/dashboard" },
     @{ Name = "GET /portal/activities"; Path = "/portal/activities" },
-    @{ Name = "GET /classes/qq-bindings"; Path = "/classes/qq-bindings" },
     @{ Name = "GET /business-templates"; Path = "/business-templates" },
     @{ Name = "GET /notifications"; Path = "/notifications" },
     @{ Name = "GET /analytics/overview"; Path = "/analytics/overview" }
@@ -99,7 +98,7 @@ $r = Call-Api "POST" "/classes" $payload
 Show-Step "POST /classes" ($r.Code -lt 300) "status=$($r.Code) $($r.Body)"
 
 # 7. 写操作示例：创建活动（202 异步，依赖 AI 服务）
-$payload = @{ text = "下周五举办班级分享会"; publishToQq = $false }
+$payload = @{ text = "下周五举办班级分享会"; notifyClass = $false }
 $r = Call-Api "POST" "/activities" $payload
 Show-Step "POST /activities" ($r.Code -lt 300) "status=$($r.Code) $($r.Body)"
 $created = $null

@@ -44,11 +44,11 @@ $diagrams = @()
 $n=@(
  Node 70 220 210 100 '浏览器|React + TypeScript' '#DDEBF7' '#2E5F91'; Node 70 500 210 90 '公共报名页|回执与取消凭证' '#DDEBF7' '#2E5F91';
  Node 390 210 270 110 'Spring Boot / Tomcat|认证·权限·事务·编排'; Node 390 420 270 95 '后台Worker|租约·心跳·重试·恢复'; Node 390 630 270 95 'FastAPI AI/RAG|切分·Embedding·检索·LLM' '#EADFF4' '#7030A0';
- Node 810 180 250 105 'PostgreSQL + pgvector|唯一业务事实源' '#FFF2CC' '#BF9000'; Node 1090 330 210 90 'RabbitMQ|后端领域事件' '#FCE4D6' '#C65911'; Node 810 510 240 90 '文件存储|上传与分片' '#FFF2CC' '#BF9000'; Node 1090 650 210 90 'QQ Gateway|QQ开放平台' '#F2F2F2' '#595959')
+ Node 810 180 250 105 'PostgreSQL + pgvector|唯一业务事实源' '#FFF2CC' '#BF9000'; Node 1090 330 210 90 'RabbitMQ|后端领域事件' '#FCE4D6' '#C65911'; Node 810 510 240 90 '文件存储|上传与分片' '#FFF2CC' '#BF9000'; Node 1090 650 210 90 '班级群聊|站内消息' '#F2F2F2' '#595959')
 $e=@(Edge 0 2 'HTTPS/JSON + SSE';Edge 1 2 '公开API';Edge 2 3 '持久任务';Edge 2 4 '内部令牌';Edge 2 5 'Spring JDBC';Edge 3 5 '事务/租约';Edge 4 5 '向量检索';Edge 2 6 '发布/消费';Edge 2 7 '授权读写';Edge 3 8 '幂等投递')
 $diagrams += [pscustomobject]@{name='总体架构';file='01-overall-architecture';title='活动管家总体架构';sub='浏览器只访问Spring Boot；AI、消息与数据服务位于内部边界';nodes=$n;edges=$e}
 
-$n=@();$labels=@('1 需求输入|选择班级并描述活动','2 AI分析|意图识别 + RAG + 草案','3 人工确认|修改时间、任务与流程','4 发布入队|保存快照和后台任务','5 工具执行|表单→任务→提醒→QQ','6 参与执行|报名、任务、签到、反馈','7 数据观察|RabbitMQ + SSE大屏','8 活动复盘|统计快照、正文与版本');for($i=0;$i -lt 8;$i++){if($i -lt 4){$x=40+$i*335;$y=220}else{$x=1045-($i-4)*335;$y=500};$fill=if($i -in 1,7){'#EADFF4'}elseif($i -eq 6){'#FCE4D6'}elseif($i -eq 2){'#FFF2CC'}else{'#E2EFDA'};$n+=Node $x $y 275 105 $labels[$i] $fill '#6B7A5A'};$n+=Node 200 700 360 70 '缺少信息|waiting_input → 补充后恢复' '#FFE6E6' '#C00000';$n+=Node 840 700 360 70 '执行失败|有限重试；取消不可覆盖' '#FFE6E6' '#C00000'
+$n=@();$labels=@('1 需求输入|选择班级并描述活动','2 AI分析|意图识别 + RAG + 草案','3 人工确认|修改时间、任务与流程','4 发布入队|保存快照和后台任务','5 工具执行|表单→任务→提醒→群聊','6 参与执行|报名、任务、签到、反馈','7 数据观察|RabbitMQ + SSE大屏','8 活动复盘|统计快照、正文与版本');for($i=0;$i -lt 8;$i++){if($i -lt 4){$x=40+$i*335;$y=220}else{$x=1045-($i-4)*335;$y=500};$fill=if($i -in 1,7){'#EADFF4'}elseif($i -eq 6){'#FCE4D6'}elseif($i -eq 2){'#FFF2CC'}else{'#E2EFDA'};$n+=Node $x $y 275 105 $labels[$i] $fill '#6B7A5A'};$n+=Node 200 700 360 70 '缺少信息|waiting_input → 补充后恢复' '#FFE6E6' '#C00000';$n+=Node 840 700 360 70 '执行失败|有限重试；取消不可覆盖' '#FFE6E6' '#C00000'
 $e=@();for($i=0;$i -lt 7;$i++){$e+=Edge $i ($i+1)};$e+=Edge 2 8 '校验失败';$e+=Edge 4 9 '工具失败'
 $diagrams += [pscustomobject]@{name='活动全流程';file='02-activity-workflow';title='一句话发起活动的业务全流程';sub='AI生成建议，人工确认后由可靠Worker执行';nodes=$n;edges=$e}
 
@@ -60,7 +60,7 @@ $n=@(Node 30 200 190 90 '业务表写入|活动/任务/报名';Node 250 200 180 
 $e=@(Edge 0 1;Edge 1 2;Edge 2 3;Edge 3 4;Edge 3 5;Edge 4 6;Edge 5 6;Edge 6 7;Edge 7 8;Edge 8 9;Edge 9 10 'onerror')
 $diagrams += [pscustomobject]@{name='实时大屏';file='04-realtime-analytics';title='数据大屏实时更新时序';sub='PostgreSQL通知 → RabbitMQ扇出 → SSE；断线时轮询降级';nodes=$n;edges=$e}
 
-$n=@(Node 30 200 200 90 '用户浏览器|HTTPS + SSE' '#DDEBF7' '#2E5F91';Node 280 200 210 90 'Caddy / Nginx|TLS与负载均衡' '#F2F2F2' '#595959';Node 570 140 210 90 'Tomcat API 1|Spring Boot WAR';Node 570 280 210 90 'Tomcat API 2|Spring Boot WAR';Node 850 140 210 90 'FastAPI AI/RAG' '#EADFF4' '#7030A0';Node 850 280 210 90 'RabbitMQ' '#FCE4D6' '#C65911';Node 570 510 240 95 'PostgreSQL + pgvector|持久卷' '#FFF2CC' '#BF9000';Node 850 510 210 90 '上传文件持久卷' '#FFF2CC' '#BF9000';Node 1120 390 210 90 'QQ Gateway|可选profile' '#F2F2F2' '#595959';Node 1080 650 260 90 '外部平台|QQ/短信/微信/模型' '#FFE6E6' '#C00000')
+$n=@(Node 30 200 200 90 '用户浏览器|HTTPS + SSE' '#DDEBF7' '#2E5F91';Node 280 200 210 90 'Caddy / Nginx|TLS与负载均衡' '#F2F2F2' '#595959';Node 570 140 210 90 'Tomcat API 1|Spring Boot WAR';Node 570 280 210 90 'Tomcat API 2|Spring Boot WAR';Node 850 140 210 90 'FastAPI AI/RAG' '#EADFF4' '#7030A0';Node 850 280 210 90 'RabbitMQ' '#FCE4D6' '#C65911';Node 570 510 240 95 'PostgreSQL + pgvector|持久卷' '#FFF2CC' '#BF9000';Node 850 510 210 90 '上传文件持久卷' '#FFF2CC' '#BF9000';Node 1120 390 210 90 '班级群聊|WebSocket' '#F2F2F2' '#595959';Node 1080 650 260 90 '外部平台|短信/微信/模型' '#FFE6E6' '#C00000')
 $e=@(Edge 0 1;Edge 1 2;Edge 1 3;Edge 2 4;Edge 3 4;Edge 2 5;Edge 3 5;Edge 2 6;Edge 3 6;Edge 2 7;Edge 3 7;Edge 2 8;Edge 8 9;Edge 4 9)
 $diagrams += [pscustomobject]@{name='部署拓扑';file='05-deployment-topology';title='生产/集群部署拓扑';sub='公网入口与内部服务隔离，状态保存在共享数据设施';nodes=$n;edges=$e}
 

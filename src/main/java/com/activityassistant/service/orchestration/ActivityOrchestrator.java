@@ -6,7 +6,7 @@ import com.activityassistant.config.AppProperties;
 import com.activityassistant.integration.AiClient;
 import com.activityassistant.mapper.ActivityWorkflowMapper;
 import com.activityassistant.service.AgentRunService;
-import com.activityassistant.service.QqService;
+import com.activityassistant.service.ClassNotificationService;
 import com.activityassistant.service.ActivityGate;
 import com.activityassistant.service.JobLease;
 import com.activityassistant.service.TaskManagementService;
@@ -37,7 +37,7 @@ import java.util.HashSet;
 /**
  * Runs the fixed activity workflow from planning through delivery.
  *
- * <p>This class deliberately has no broad transaction. The workflow calls AI and QQ services,
+ * <p>This class deliberately has no broad transaction. The workflow calls AI and class chat services,
  * so wrapping the whole method would hold a database transaction across network I/O. Step-level
  * consistency is handled by {@link ExecutionJournal} and idempotency keys.</p>
  */
@@ -46,21 +46,17 @@ public class ActivityOrchestrator {
     private final ActivityWorkflowMapper workflowData;
     private final AgentRunService agentRuns;
     private final AiClient ai;
-    private final QqService qq;
+    private final ClassNotificationService notifications;
     private final ObjectMapper mapper;
     private final AppProperties properties;
     private final ExecutionJournal journal;
     private final ActivityGate gate;
-    private com.activityassistant.service.DeliveryLogService deliveryLog;
-    @org.springframework.beans.factory.annotation.Autowired
-    public void deliveryLog(com.activityassistant.service.DeliveryLogService service){deliveryLog=service;}
-
-    public ActivityOrchestrator(ActivityWorkflowMapper workflowData, AgentRunService agentRuns, AiClient ai, QqService qq,
+    public ActivityOrchestrator(ActivityWorkflowMapper workflowData, AgentRunService agentRuns, AiClient ai, ClassNotificationService notifications,
                                 ObjectMapper mapper, AppProperties properties, ExecutionJournal journal, ActivityGate gate) {
         this.workflowData = workflowData;
         this.agentRuns = agentRuns;
         this.ai = ai;
-        this.qq = qq;
+        this.notifications = notifications;
         this.mapper = mapper;
         this.properties = properties;
         this.journal = journal;
@@ -273,9 +269,9 @@ public class ActivityOrchestrator {
     }
 
     private Map<String, Object> deliver(Flow flow, String formId, String reminderId) {
-        // 学习点: delivery 阶段负责外部投递；没有 QQ 群时仍要记录业务结果已经就绪。
+        // 仅向活动关联的班级发送通知，重复执行同一步时沿用原消息标识。
         String group = workflowData.findChannel(flow.activityId())
-                .map(row -> String.valueOf(row.get("group_openid"))).orElse(null);
+                .map(row -> String.valueOf(row.get("class_id"))).orElse(null);
         boolean publishRequested = flag(flow.workflow(), "publish_message", true)
                 && requested(flow.plan(), "publish_message");
         if (group != null && publishRequested) {
@@ -287,11 +283,11 @@ public class ActivityOrchestrator {
                         .append("/forms/").append(formId);
             }
             sendGroupMessage(flow.activityId(), group, announcement.toString(), "announcement",
-                    "qq:announcement:" + flow.activityId());
+                    "chat:announcement:" + flow.activityId());
         }
 
         Map<String, Object> deliverySummary = new LinkedHashMap<>();
-        deliverySummary.put("qq_group_attached", group != null);
+        deliverySummary.put("class_chat_available", group != null);
         deliverySummary.put("published", group != null && publishRequested);
         journal.record(flow.activityId(), "delivery", "complete_delivery", "done",
                 group == null ? "无需外部群投递，业务结果已就绪" : "交付阶段完成",
@@ -311,32 +307,21 @@ public class ActivityOrchestrator {
         return guarded(activityId,"activity_cancelled".equals(kind),()->sendGroupMessageUnchecked(activityId,group,content,kind,key));
     }
     private Map<String,Object> sendGroupMessageUnchecked(String activityId,String group,String content,String kind,String key) {
-        // 学习点: 外部副作用之前先查幂等结果；命中就说明这条消息以前已经成功发过。
-        if(deliveryLog!=null) {
-            var original=workflowData.findOriginalDelivery(key).orElse(null);
-            if(original!=null&&(!group.equals(original.get("target"))||!content.equals(original.get("content"))))throw new ApiException(org.springframework.http.HttpStatus.CONFLICT,"投递标识已用于不同内容");
-        }
-        Map<String,Object> cached=journal.find(key,"send_qq_group_message");
+        // 发送目标只能来自当前活动的班级关系，先校验再读取重试结果。
+        var scope = workflowData.findScope(activityId).orElseThrow(() -> ApiException.forbidden("活动未关联班级"));
+        if (!group.equals(scope.get("class_id"))) throw ApiException.forbidden("不能向其他班级发送活动通知");
+        // 客户端重试时，同一个请求标识只能对应原班级和原内容。
+        var previous = workflowData.findOriginalDelivery("chat:" + key).orElse(null);
+        if (previous != null && (!group.equals(previous.get("target")) || !content.equals(previous.get("content"))))
+            throw ApiException.badRequest("请求标识已用于其他通知");
+        Map<String,Object> cached=journal.find(key,"send_class_message");
         if(cached!=null)return cached;
-        String organizationId = workflowData.findOrganization(activityId)
-                .map(row -> String.valueOf(row.get("organization_id"))).orElse(null);
-        if (!qq.isGroupAuthorized(organizationId, group)) {
-            throw ApiException.forbidden("活动 QQ 群绑定已失效，请重新选择授权群");
-        }
-        if(deliveryLog!=null)deliveryLog.record(activityId,key,kind,group,content,"sending",null,null);
-        try {
-            Map<String,Object> sent=qq.sendGroup(group,content,key);
+        Map<String,Object> sent=notifications.activity(activityId, group, content, kind, key);
             String external=sent.get("id")==null?null:String.valueOf(sent.get("id"));
-            if(deliveryLog!=null)deliveryLog.record(activityId,key,kind,group,content,"sent",external,null);
             Map<String,Object> result=new LinkedHashMap<>();result.put("external_id",external);result.put("recipient",group);result.put("status","sent");
-            journal.save(key,"send_qq_group_message",result);
-            journal.record(activityId,"delivery","publish_qq","done","活动消息已发布到 QQ 群",key,null,result,null);
+            journal.save(key,"send_class_message",result);
+            journal.record(activityId,"delivery","publish_chat","done","活动消息已发布到班级群聊",key,null,result,null);
             return result;
-        }catch(RuntimeException error) {
-            String state=error instanceof ApiException api&&api.status().value()==409?"unknown":"failed";
-            if(deliveryLog!=null)deliveryLog.record(activityId,key,kind,group,content,state,null,PublicErrors.failure(error));
-            throw error;
-        }
     }
 
     private <T> T step(String activityId, String phase, String name, String key, java.util.function.Supplier<T> action) {

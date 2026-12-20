@@ -44,26 +44,8 @@ public class ClassroomController {
     @PostMapping("/classes")
     Map<String, Object> createClass(Authentication authentication,
                                     @Valid @RequestBody ApiModels.ClassCreateRequest body) {
-        return classroom.createClass(AuthController.required(authentication), body.name(), body.groupOpenid());
+        return classroom.createClass(AuthController.required(authentication), body.name());
     }
-
-    @GetMapping("/classes/qq-bindings")
-    Map<String, Object> newClassQqBindings(Authentication authentication) {
-        return classroom.newClassQqBindings(AuthController.required(authentication));
-    }
-
-    @GetMapping("/classes/{classId}/qq-bindings")
-    Map<String, Object> qqBindings(Authentication authentication, @PathVariable String classId) {
-        return classroom.classQqBindings(AuthController.required(authentication), classId);
-    }
-
-    @PutMapping("/classes/{classId}/qq-binding")
-    Map<String, Object> bindQqGroup(Authentication authentication, @PathVariable String classId,
-                                   @Valid @RequestBody ClassQqBindingRequest body) {
-        return classroom.bindClassGroup(AuthController.required(authentication), classId, body.groupOpenid());
-    }
-
-    public record ClassQqBindingRequest(@Size(max = 255) String groupOpenid) {}
 
     @PostMapping("/classes/{classId}/members")
     Map<String, Object> importMembers(Authentication authentication, @PathVariable String classId,

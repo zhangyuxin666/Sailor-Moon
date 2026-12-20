@@ -26,15 +26,12 @@
 
 ## 班级、成员与作业
 
-- `GET /classes/qq-bindings`：创建前获取本组织授权群 `groups`、机器人配置状态 `qq_configured` 和可用的 `binding_code`。
-- `POST /classes`：创建班级，可传入本组织授权的 `group_openid`。
-- `GET /classes/{class_id}/qq-bindings`：除创建前查询的字段外，还返回当前有效的 `group_openid`、`qq_group_bound` 和 `binding_needs_update`。
-- `PUT /classes/{class_id}/qq-binding`：请求 `{"group_openid":"授权群ID"}`，传 `null` 解绑；返回 `class_id`、`group_openid`、`qq_group_bound`。越界或失效绑定拒绝，变更写审计。
+- `POST /classes` 创建班级，群聊按班级成员关系开放。
 - `GET|POST /classes/{class_id}/members`。
 - `POST /classes/{class_id}/members/import-excel`。
 - `GET /classes/member-template.xlsx`。
 - `GET /portal/dashboard`：管理者返回班级和待办；参与者另含 `activity_tasks`，只返回分配给本人账号的活动任务及活动标题、状态、时间。
-- `POST /classes/{class_id}/todos`。
+- `POST /classes/{class_id}/todos` 接收 title、description、deadline、kind 和 notify_class。通知默认开启，可传 false 静默发布。
 - `GET /todos/{todo_id}`。
 - `POST /todos/{todo_id}/submit`：multipart，字段 `note`、可选 `file`。
 - `POST /todos/{todo_id}/remind`。
@@ -43,7 +40,6 @@
 
 成员 JSON/Excel 导入执行整批校验。已有用户名仅在账号有效、角色为参与者且唯一归属当前组织时复用；跨组织、未归属和历史多组织账号被拒绝，不通过导入自动取得其密码重置权限。
 
-在新建班级表单或已有班级的“班级 QQ 群”中获取绑定码，在目标 QQ 群完成绑定后，刷新授权群列表并选择通知群。历史无权群会显示失效，活动通知、作业提醒和群内查询均复查当前组织授权。
 
 ## Agent 草案
 
@@ -54,7 +50,7 @@
 
 活动草案在分析阶段生成 `execution_plan`，含任务账号 ID、物料和提醒安排。页面可编辑标题、说明、活动时间、问卷题目与工作流，并在发布前查看任务和物料。保存及发布时，顶层确认字段覆盖嵌套计划中的对应值，工作流重新形成受限 `tool_intents`。发布把确认快照写入 `activities.plan_json` 和 `agent_runs.plan_json`，与创建运行处于同一事务；执行时复用该快照，不再次调用 AI 规划。问卷保留题目顺序、标签、类型、必填标记及选项，并确保包含姓名和联系方式。历史活动草案缺完整任务安排且仍启用任务分配时，须重新分析后确认。已发布草案在页面只读，可进入发布结果。历史等待运行若完全没有已确认计划，拒绝用空任务/空题目替代，需重新生成草案发布。
 
-AI 只负责意图、规划和文本生成。创建作业、活动、表单、任务、提醒或 QQ 消息的副作用全部由 Spring Boot 执行。
+AI 只负责意图、规划和文本生成。创建作业、活动、表单、任务、提醒或 群聊消息的副作用全部由 Spring Boot 执行。
 
 活动方案包含受限的 `tool_intents`；Spring 按白名单、账号权限和草案工作流执行，不接受模型直接操作数据库或外部平台。
 
@@ -65,11 +61,11 @@ AI 只负责意图、规划和文本生成。创建作业、活动、表单、�
 `POST /activities` 返回 `202 Accepted`：
 
 ```json
-{"class_id":"class-id","text":"下周五举办班级分享会","publish_to_qq":true}
+{"class_id":"class-id","text":"下周五举办班级分享会","notify_class":true}
 ```
 
 ```json
-{"activity_id":"a1b2c3","run_id":"r1b2c3","status":"queued","qq_group_attached":false}
+{"activity_id":"a1b2c3","run_id":"r1b2c3","status":"queued"}
 ```
 
 - `GET /runs/{run_id}`：查询持久化后台任务。
@@ -77,7 +73,7 @@ AI 只负责意图、规划和文本生成。创建作业、活动、表单、�
 - `POST /runs/{run_id}/resume`：补充信息后重新入队；重复调用处于 `pending/running` 的运行是幂等的。
 - `GET /portal/activities`：当前账号可见活动。
 - `GET /activities/{activity_id}`：仅创建者可读，返回 `run_id`、方案、任务、表单、提醒、执行步骤和投递记录；步骤含真实 `status`、`phase`、`attempts`、脱敏错误。
-- `POST /activities/{activity_id}/messages`：手动发送 QQ 通知。
+- `POST /activities/{activity_id}/messages`：手动发送 班级群聊通知。
 - `GET /activities/{activity_id}/form-stats`：仅创建者可读，返回 `form_id`、`title`、`fields`、`count`、`registrations`；每条报名含完整 `extra`，页面按题目标签展示，历史未知字段保留字段名。
 - `POST /activities/{activity_id}/recap`。
 - `POST /reminders/{reminder_id}/cancel`。
@@ -89,16 +85,6 @@ AI 只负责意图、规划和文本生成。创建作业、活动、表单、�
 - `GET /forms/{form_id}`：原生报名页。
 - `GET /public/forms/{form_id}`：报名页元数据。
 - `POST /forms/{form_id}/registrations`：请求字段 `name`、`contact`、可选 `extra`。
-
-## QQ Gateway 内部接口
-
-Node.js 调用 Spring Boot：
-
-- `POST /internal/qq/events`，请求头 `X-Gateway-Token`。
-
-Spring Boot 调用 Node.js：
-
-- `POST /internal/send-group`，请求头 `X-Gateway-Token` 和稳定的 `Idempotency-Key`。
 
 ## AI/RAG 内部接口
 
@@ -190,7 +176,7 @@ RAG 查询携带 `organization_id`，只返回本组织和全局文档。FastAPI
 草案缺信息
   -> agent_runs.status = waiting_input
   -> activities.status = waiting_input
-  -> 本次 background_jobs 结束，不执行 AI/表单/任务/提醒/QQ
+  -> 本次 background_jobs 结束，不执行 AI/表单/任务/提醒/群聊
 
 POST /runs/{run_id}/input
   -> 合并 input_json，更新活动与运行 plan_json、剩余缺口，仍保持 waiting_input
@@ -206,9 +192,9 @@ POST /runs/{run_id}/resume
 
 - `phase=planning`：读取确认快照；直接调用活动接口且没有快照时才生成方案和工具意图。
 - `phase=execution`：Spring 按白名单执行落库动作。
-- `phase=delivery`：Spring 调用 QQ Gateway 等交付通道。
+- `phase=delivery` 根据发布设置写入班级群聊。
 
-跨服务重试保持同一幂等键。后台任务使用 `next_attempt_at` 指数退避，QQ Gateway 在进程内合并相同 `Idempotency-Key` 的并发或重复请求。
+重复投递使用稳定标识，班级锁保证消息的顺序。
 
 ## 时间字段
 
@@ -222,7 +208,7 @@ POST /runs/{run_id}/resume
 - `404`：资源不存在。
 - `409`：唯一性冲突。
 - `422`：结构化请求字段校验失败。
-- `502`：AI 或 QQ Gateway 暂时不可用。
+- `502`：AI 暂时不可用。
 
 ## 报名规则、回执与取消
 
@@ -267,17 +253,9 @@ Flyway V5 增加报名规则/回执、活动与任务版本、任务属性/依�
 - 队列每次领取生成新的随机执行令牌，并增加 lease_version。独立线程续约，默认租约30秒、单次最长600秒、最多3次自动尝试；WORKER_LEASE_SECONDS / WORKER_MAX_SECONDS / WORKER_RECOVERY_MILLIS 可配置。到期回收先获取活动锁，再更新队列和运行状态。资源、权限或参数错误不自动重试。
 - 完成、失败、心跳与步骤提交检查令牌/版本/有效期；过期执行者不能继续提交数据库副作用。数据库语句和锁等待受剩余执行期限约束；外部请求使用独立 HTTP 超时。取消仍在步骤边界生效，已经开始的外部调用可能完成。
 - GET /runs/{id} 增加 worker_instance、lease_version、lease_until、deadline_at、attempts、heartbeat_at 等诊断字段；不返回内部 locked_by 执行令牌。节点信息用于排查，不表示某个节点独占活动。
-- 外部投递先在独立事务提交 outbound_deliveries 意图，状态为 sending/sent/failed/unknown。QQ 网关在调用 SDK 前写入并同步持久日志，成功后同步结果；同键同内容复用成功结果，不同内容409。sending 在重启后按 unknown 处理。
-- failed 仅表示明确未发送（例如网关尚未就绪）；连接中断、响应丢失或 SDK 异常可能已被接收，标为 unknown 并停止自动重发。网关有已成功的持久记录时可安全核对；没有证据则保留 unknown，须人工核对群记录，不能把缺失记录当作未发送。
-- POST /activities/{id}/deliveries/{deliveryId}/check：仅活动创建者且当前群授权有效。核对网关持久记录及内容摘要，确认 sent 后同步投递、提醒/通知及队列；必要时继续未完成的活动流程，复用已完成动作。无法确认返回 status=unknown，不再次发送。旧记录没有逻辑键时提示人工核对。
+- 班级群聊与投递记录在同一事务中提交。作业消息包含 todo_id，学生读取详情时再次检查权限。
 - POST /activities/{id}/reminders/{reminderId}/retry：仅创建者且活动未取消。只对 failed 提醒重置有限预算，使用同一逻辑键；scheduled/sent 重复请求幂等；unknown 先核对，cancelled 不重发。
 - POST /reminders/{id}/cancel 与发送共享活动锁。尚未发起时取消；如果已在途并最终发送，返回 status=sent，页面明确不能撤回。提醒失败/未知原因和历史记录保留，扫描不会给同一逻辑提醒新增投递日志。
-- 手动通知页面保留失败请求标识，遇到相同内容的未知投递时先核对；成功核对后清理对应文本。此机制不承诺 QQ 平台、SDK 内部行为或丢失持久卷后的绝对只发送一次。
-
-### 网关查询与持久卷
-
-GET /internal/deliveries/{encodedKey} 仅接受 X-Gateway-Token，返回 status、payload_hash 和可用的 external_id，不回传群消息正文。QQ_DELIVERY_PATH 默认 /app/data/deliveries；Compose 使用 qq_delivery_data 持久卷，不能在网关重建时清空，也不要启动多个机器人实例共享此文件日志目录。目录损坏或不可读时按未知结果处理，禁止绕过日志直接发送。
-
 
 ## 知识资料、生成依据与日期确认
 

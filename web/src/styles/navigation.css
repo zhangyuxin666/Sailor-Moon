@@ -1,0 +1,20 @@
+/* 复用侧栏色板和图标，一级标题负责展开，二级文字负责跳转。 */
+.ws-sidebar .ws-nav { min-height: 0; overflow-y: auto; align-content: start; }
+.ws-nav .nav-heading {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px;
+  min-height: 44px; font: inherit; font-size: 14px; color: #ffe5b1; background: none;
+  border: 0; cursor: pointer; text-align: left;
+}
+.ws-nav .nav-heading:hover, .ws-nav .nav-heading[aria-expanded=true] { background: #77492b; color: #fff0c7; }
+.ws-nav .nav-heading:focus-visible { outline: 2px solid #ffedb1; outline-offset: -3px; }
+.ws-nav .nav-heading i { width: 8px; height: 8px; margin-left: auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ws-nav .nav-heading[aria-expanded=true] i { transform: rotate(225deg); }
+.ws-sidebar .ws-nav .nav-children { margin: 4px 0 4px 23px; padding-left: 9px; border-left: 2px solid #c99458; }
+.ws-sidebar .ws-nav .nav-children a { min-height: 37px; margin: 2px 0; padding: 5px 10px; font-size: 13px; }
+/* 窄屏让子菜单独占一行，避免折叠内容挤压其他标题。 */
+@media (max-width: 980px) {
+  .ws-sidebar .ws-nav[aria-label] { display: flex; flex-wrap: wrap; justify-content: center; max-height: 38dvh; }
+  .ws-nav .nav-section { display: contents; }
+  .ws-sidebar .ws-nav .nav-heading { width: auto; font-size: 12px; padding: 6px 8px; gap: 6px; min-height: 38px; }
+  .ws-sidebar .ws-nav .nav-children:not([hidden]) { display: flex; order: 3; flex: 1 0 100%; flex-wrap: wrap; justify-content: center; margin: 0; padding: 0; border: 0; background: #754728; }
+}

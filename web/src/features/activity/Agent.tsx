@@ -12,13 +12,13 @@ import { registrationQuestions, validateFormFields, visibleOperationalError } fr
 import type { DashboardData, DraftDetail, DraftItem, DraftListResponse, DraftWorkflow, PublicFormField, PublishResult } from '../../types';
 
 const INTENT_LABELS: Record<DraftDetail['intent_type'], string> = {
-  assignment: '收作业', activity: '组织活动', survey: '收集信息', notice: '发 QQ 通知',
+  assignment: '收作业', activity: '组织活动', survey: '收集信息', notice: '发班级通知',
 };
 const EXAMPLES = [
   { label: '收作业', text: '本周五前收齐全班的软件测试实验报告，提交 PDF' },
   { label: '组织活动', text: '下周五下午两点在教学楼 A302 开班会，提前半小时站内提醒，不用分工' },
   { label: '收集信息', text: '用问卷统计大家下周空闲时间' },
-  { label: '发 QQ 通知', text: '发到 QQ 群通知大家明天下午两点到教学楼集合' },
+  { label: '发班级通知', text: '发到班级群聊通知大家明天下午两点到教学楼集合' },
 ];
 const FIELDSET_STYLE = { border: 0, margin: 0, padding: 0, minWidth: 0, display: 'grid', gap: 15 };
 
@@ -69,7 +69,6 @@ export default function Agent() {
   const isActivity = intentType === 'activity';
   const isSurvey = intentType === 'survey';
   const sendsToGroup = workflow.publish_message ?? intentType === 'notice';
-  const groupNotBound = classes.find((item) => item.id === current?.class_id)?.qq_group_openid === null;
   const needsForm = isSurvey || (isActivity && !!workflow.create_form);
   const reviewing = current !== null && !showComposer;
 
@@ -200,11 +199,7 @@ export default function Agent() {
     if (isActivity && !eventTime) { showToast('请先填写活动开始时间', 'error'); return; }
     if (intentType === 'assignment' && !deadline) { showToast('请先填写作业截止时间', 'error'); return; }
     if (intentType === 'notice' && workflow.publish_message === false) {
-      showToast('QQ 通知需要勾选发送到 QQ 群。也可以改成活动或作业，在站内发布。', 'error');
-      return;
-    }
-    if (sendsToGroup && groupNotBound) {
-      showToast('所选班级还未绑定 QQ 群，请在成员管理中绑定后再发送。', 'error');
+      showToast('班级通知需要勾选发送到班级群聊。也可以改成活动或作业，在站内发布。', 'error');
       return;
     }
     actionInFlight.current = true; setPublishing(true);
@@ -288,12 +283,10 @@ export default function Agent() {
         ? `发布时创建建议的 ${tasks.length} 项任务，可在「分工预览」核对。`
         : '这份草案没有可用的分工方案。可取消勾选，或返回修改需求后重新生成。' }] : []),
     ] : []),
-    { key: 'publish_message', label: '发送到 QQ 群', help: groupNotBound
-      ? '班级尚未绑定 QQ 群，可在「成员管理」中绑定。'
-      : '勾选后同步到所选班级绑定的 QQ 群。' },
+    { key: 'publish_message', label: '通知班级群聊', help: '发布后，班级成员可以在群聊中查看通知。' },
   ];
   const activeOptions = options.filter(({ key }) => key === 'publish_message' ? sendsToGroup : workflow[key]);
-  const resultLabel = intentType === 'assignment' ? '作业与待办' : intentType === 'notice' ? '班级 QQ 群' : '活动管理';
+  const resultLabel = intentType === 'assignment' ? '作业与待办' : intentType === 'notice' ? '班级群聊' : '活动管理';
 
   return (
     <>
@@ -388,8 +381,8 @@ export default function Agent() {
             </details>}
             {isActivity && !!plan?.materials?.length && <details className="agent-details"><summary>物料清单</summary><ul>{plan.materials.map((material, index) => <li key={index}>{material}</li>)}</ul></details>}
             <details className="agent-details"><summary>查看生成依据</summary><GenerationInfo value={current.draft.generation as Generation | undefined} /></details>
-            {!published && <p className="agent-result-note">{intentType === 'notice' ? '确认后会尝试发送到班级绑定的 QQ 群。' : <>
-              发布后可在「{resultLabel}」查看{sendsToGroup ? '，并同步到班级 QQ 群' : ''}。{needsForm && '可在详情页复制填写链接。'}
+            {!published && <p className="agent-result-note">{intentType === 'notice' ? '确认后会尝试发送到班级群聊。' : <>
+              发布后可在「{resultLabel}」查看{sendsToGroup ? '，并同步到班级群聊' : ''}。{needsForm && '可在详情页复制填写链接。'}
             </>}</p>}
             <div className="publish-bar">
               {published ? <button type="button" className="ws-button" onClick={() => navigate(resultTarget(current))}>查看发布结果</button> : <>

@@ -26,7 +26,6 @@ export interface ClassInfo {
   id: string;
   name: string;
   member_count?: number;
-  qq_group_openid?: string | null;
 }
 
 /** 待办/作业摘要（出现在 /portal/dashboard 的 todos 列表中） */
@@ -177,6 +176,7 @@ export interface AuditLogResponse {
 
 /** 活动列表项 */
 export interface ActivityItem {
+  status_label?: string;
   id: string;
   title: string;
   status: 'queued' | 'running' | 'ready' | 'failed' | 'finished' | string;
@@ -251,7 +251,7 @@ export interface ActivityStep {
   attempts?: number;
 }
 
-/** QQ 投递记录 */
+/** 通知记录 */
 export interface ActivityDelivery {
   id: string;
   logical_key?: string;
@@ -263,11 +263,12 @@ export interface ActivityDelivery {
 /** 活动详情 */
 export interface ActivityDetail {
   run_id?: string | null;
-  qq_group_attached?: boolean;
+  class_chat_available?: boolean;
   activity: {
     id: string;
     title?: string;
     status: string;
+    status_label?: string;
     raw_input?: string;
     version?: number;
     cancel_reason?: string;

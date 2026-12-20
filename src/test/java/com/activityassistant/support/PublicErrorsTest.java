@@ -23,7 +23,6 @@ class PublicErrorsTest {
     void emptyErrorsStayEmptyAndFailuresRemainActionable() {
         assertThat(PublicErrors.message(null)).isNull();
         assertThat(PublicErrors.message("")).isNull();
-        assertThat(PublicErrors.message("QQ Gateway 502")).contains("检查群连接");
         assertThat(PublicErrors.message("活动时间格式无效")).contains("补充");
         assertThat(PublicErrors.failure(new IllegalStateException("unexpected"))).contains("重试");
         assertThat(PublicErrors.failure(new RuntimeException(""))).contains("重试");

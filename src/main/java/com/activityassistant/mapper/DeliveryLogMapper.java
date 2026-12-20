@@ -12,7 +12,7 @@ public interface DeliveryLogMapper {
             INSERT INTO delivery_events
                 (id, activity_id, kind, channel, target, content, status, external_id,
                  error, created_at, completed_at, logical_key)
-            VALUES (#{id}, #{activity}, #{kind}, 'qq_group', #{target}, #{content},
+            VALUES (#{id}, #{activity}, #{kind}, 'class_chat', #{target}, #{content},
                     #{status}, #{external}, #{error}, #{now}, #{completedAt}, #{key})
             ON CONFLICT (logical_key) WHERE logical_key IS NOT NULL DO UPDATE SET
                 status = EXCLUDED.status,

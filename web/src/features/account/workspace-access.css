@@ -1,14 +1,22 @@
+/* 组织名和角色信息占第一行，页签单独换行，避免多个按钮挤压标题。 */
 .rbac .ws-header nav { flex-basis: 100%; margin-top: 8px; }
+/* 宽屏左侧为角色或成员列表，右侧为编辑表单。顶部对齐，短列表不随表单拉长。 */
 .rbac-columns { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
+/* 操作按钮和班级选项允许自动换行，避免超出卡片。 */
 .rbac-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* 成员较多时仅列表内部滚动，保留旁边的编辑区。 */
 .rbac-scroll { max-height: 520px; overflow: auto; margin-top: 12px; }
+/* 每个角色用一行卡片组合名称、范围、人数和操作，长标识允许换行。 */
 .rbac-row { display: grid; gap: 8px; padding: 14px 4px; border-bottom: 1px solid #ad763e; overflow-wrap: anywhere; }
+/* 权限目录用边框和标题分组，按钮权限缩进到所属页面下方。 */
 .rbac-tree { border: 1px solid #be9157; margin: 12px 0 0; padding: 10px 14px; min-width: 0; }
 .rbac-tree legend { color: #674326; font-size: 13px; padding: 0 6px; }
 .rbac-tree .rbac-actions:not(:empty) { margin: 8px 0 0 22px; }
 .rbac-tree > div + div { margin-top: 8px; }
+/* 较长的中文提示可换行，避免挤出工作台边框。 */
 .rbac small, .rbac p { line-height: 1.65; }
 .rbac .ws-panel { overflow-wrap: anywhere; }
+/* 窄屏改为上下排列，缩短列表滚动区，让用户更容易看到下方表单。 */
 @media (max-width: 1000px) {
   .rbac-columns { grid-template-columns: minmax(0,1fr); gap: 0; }
   .rbac-scroll { max-height: 245px; }
