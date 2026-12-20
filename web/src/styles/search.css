@@ -4,7 +4,6 @@
 
 .search-page-simple {
   margin: 0 auto;
-  padding-top: 36px;
 }
 
 .public-search-shell {
@@ -44,11 +43,6 @@
   padding: 24px;
   background: #fffaf0;
   box-shadow: 0 14px 38px #102a4b44;
-}
-
-.search-page > .workspace-heading p {
-  margin: 5px 0 0;
-  color: var(--ink-soft);
 }
 
 .search-health {

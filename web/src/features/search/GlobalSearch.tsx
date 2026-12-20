@@ -138,7 +138,7 @@ export default function GlobalSearch() {
 
   return (
     <section className="workspace-page search-page search-page-simple">
-      <header className="workspace-heading">
+      <header className="ws-header workspace-heading">
         <div>
           <h1>全局搜索</h1>
           <p>搜索活动、班级、任务、作业、模板和知识资料，自动提供联想、错别字纠正和结果高亮。</p>

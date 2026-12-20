@@ -3,35 +3,6 @@
   max-width: 1180px;
 }
 
-.logs-kicker {
-  margin: 0 0 4px;
-  color: #6b8e3f;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: .16em;
-}
-
-.logs-heading {
-  align-items: flex-end;
-}
-
-.logs-heading p:last-child {
-  max-width: 680px;
-  margin: 6px 0 0;
-  color: var(--ink-soft);
-}
-
-.logs-sticker-field {
-  position: absolute;
-  top: 8px;
-  right: 180px;
-  display: flex;
-  gap: 10px;
-  color: #d19b3f;
-  font-size: 20px;
-  opacity: .65;
-}
-
 .logs-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -592,10 +563,6 @@
 }
 
 @media (max-width: 620px) {
-  .logs-sticker-field {
-    display: none;
-  }
-
   .logs-metrics,
   .logs-legend,
   .logs-interest-grid {

@@ -212,10 +212,9 @@ export default function Logs() {
   };
 
   return <div className="workspace-page logs-page">
-    <div className="logs-sticker-field" aria-hidden="true"><i>⌕</i><i>✉</i><i>◈</i></div>
-    <header className="workspace-heading logs-heading">
+    <header className="ws-header workspace-heading">
       <div>
-        <p className="logs-kicker">OBSERVABILITY CENTER</p>
+        <p className="ws-kicker">OBSERVABILITY CENTER</p>
         <h1>日志与行为中心</h1>
         <p>把异常、接口操作、登录轨迹、业务审计和行为兴趣放在同一个地方查询。</p>
       </div>
