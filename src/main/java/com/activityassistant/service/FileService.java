@@ -173,6 +173,7 @@ public class FileService {
         String key = storageKey(account.id(), filename);
         String digest;
         try {
+            // 用分片序号和摘要核对上传状态，识别需要补传的分片。
             Map<Integer, String> checksums = new HashMap<>();
             for (Map<String, Object> row : fileAssets.listChecksums(uploadId)) {
                 checksums.put(((Number) row.get("chunk_index")).intValue(), String.valueOf(row.get("sha256")));

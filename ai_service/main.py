@@ -41,6 +41,7 @@ def ready():
     return {"status": "ready", "database": "ok", "rag": "pgvector"}
 
 
+# 先取知识库或附件中的相关片段，再交给模型生成策划，并随结果返回检索依据。
 @app.post("/internal/ai/plan", dependencies=[Depends(require_internal_token)])
 def plan(body: PlanRequest):
     if body.reference_document is None:

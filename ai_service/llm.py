@@ -162,6 +162,7 @@ title 必须是 4 至 20 个汉字左右的简短名词短语，例如“AI工�
     def _fallback_info(pending=None):
         return GenerationInfo(mode="offline",fallback_reason="model_unavailable" if settings.llm_api_key else "not_configured",pending_fields=pending or [])
 
+    # 根据后端传入的汇总数据生成复盘文字，模型不可用时从同一统计快照生成摘要。
     def recap_result(self, title: str, stats: dict, tasks: str) -> dict:
         allowed={"registration_active","registration_cancelled","tasks_total","tasks_done","tasks_unassigned","reminders_total","attendance_configured","attendance_eligible","attendance_checked_in","attendance_absent","feedback_count","feedback_rating_sum"}
         safe={key:value for key,value in stats.items() if key in allowed and type(value) is int and value>=0}

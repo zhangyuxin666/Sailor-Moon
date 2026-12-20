@@ -140,6 +140,7 @@ class RagStore:
                 )
             return list(cursor.fetchall())
 
+    # 返回模型可用的参考文本及前端可展示的来源，让生成结果可以回溯到原资料。
     def retrieve(self, organization_id: str, query: str, *, query_vector: list[float] | None = None) -> tuple[str,dict]:
         profile=self.embeddings.profile()
         try:

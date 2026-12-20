@@ -33,6 +33,7 @@ public class BehaviorStreamBridge {
 
     // 定时发送数据库中的待发布事件，成功确认后标记。
     // 发送后事务回滚可能重发，因此下游需要按事件编号去重。
+    // 定时把数据库中的行为事件转发到 Kafka，供 Flink 持续消费。
     @Scheduled(fixedDelay = 5_000)
     @Transactional(rollbackFor = Exception.class)
     public void publish() throws Exception {

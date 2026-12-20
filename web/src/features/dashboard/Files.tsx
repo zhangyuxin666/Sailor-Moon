@@ -34,6 +34,7 @@ export default function Files() {
     setTask(value);
     try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch { /* 当前页面仍保留任务。 */ }
   }
+  // 用文件摘要识别原文件，续传时根据服务端记录补传缺失或校验失败的分片。
   async function upload() {
     if (!file || locked.current) return;
     locked.current = true; stop.current = false; setBusy(true); setError('');

@@ -86,6 +86,7 @@ public class AnalyticsStreamService {
     }
 
     /** 每 30 秒发送 ping 保持连接并清理断开的订阅，不推送统计快照。 */
+    // 定时维护 SSE 长连接，让连接状态可以持续检测。
     @Scheduled(fixedDelay = 30_000)
     void heartbeat() {
         for (Subscription subscription : subscriptions) {

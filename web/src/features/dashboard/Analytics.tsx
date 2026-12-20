@@ -86,6 +86,7 @@ export default function Analytics() {
   useEffect(() => {
     let fallback: number | undefined;
     const query = `days=${days}${classId ? `&class_id=${encodeURIComponent(classId)}` : ''}`;
+    // 带会话建立 SSE 长连接，让后端主动推送当前筛选范围的统计结果。
     const source = new EventSource(`/analytics/stream?${query}`, { withCredentials: true });
 
     // snapshot 携带完整统计结果；更新 React 状态后，指标和图表自动重新渲染。

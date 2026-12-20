@@ -1,0 +1,6 @@
+# 本机沿用原项目数据，避免工作目录改名后 Compose 创建另一份空数据库。
+# 该数据卷必须已存在；此配置仅用于当前电脑。
+volumes:
+  postgres_data:
+    external: true
+    name: sailor-moon_postgres_data

@@ -195,6 +195,7 @@ export default function Agent() {
     } finally { actionInFlight.current = false; if (mounted.current) setSaving(false); }
   }
 
+  // 发布由用户确认触发，先保存当前草案，再把草案交给后端执行。
   async function handlePublish() {
     if (!current || actionInFlight.current || busy || published) return;
     if (isActivity && !eventTime) { showToast('请先填写活动开始时间', 'error'); return; }

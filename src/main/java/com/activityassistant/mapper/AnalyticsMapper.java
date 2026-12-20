@@ -36,6 +36,7 @@ public interface AnalyticsMapper {
             """)
     long countMembers(@Param("scope") Scope scope);
 
+    // MyBatis 复用统计范围 SQL，并绑定业务参数，让各项指标使用一致的统计口径。
     @Select(SCOPED + """
             SELECT count(*) FROM scoped
             </script>

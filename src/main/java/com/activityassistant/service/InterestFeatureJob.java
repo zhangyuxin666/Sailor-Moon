@@ -30,6 +30,7 @@ public class InterestFeatureJob {
         this.mapper = mapper;
     }
 
+    // 定时重算待更新的用户兴趣特征，供推荐业务读取。
     @Scheduled(fixedDelayString = "${app.behavior.recompute-interval-ms:60000}",
             initialDelayString = "${app.behavior.recompute-initial-delay-ms:30000}")
     @Transactional(rollbackFor = Exception.class)

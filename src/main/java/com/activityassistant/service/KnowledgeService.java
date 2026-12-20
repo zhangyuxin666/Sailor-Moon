@@ -35,6 +35,7 @@ public class KnowledgeService {
     private void manager(AccountPrincipal account){if(!account.isManager())throw ApiException.forbidden("只有管理者可以维护知识库");}
     private String vector(JsonNode result){var values=result.path("embedding");if(!values.isArray()||values.size()!=1536)throw ApiException.badRequest("嵌入向量维度必须为1536");List<String> list=new ArrayList<>();for(var v:values){if(!v.isNumber()||!Double.isFinite(v.asDouble()))throw ApiException.badRequest("嵌入向量无效");list.add(Double.toString(v.asDouble()));}return "["+String.join(",",list)+"]";}
     private String profile(JsonNode result){String value=result.path("embedding_profile").asText();if(value.isBlank()||value.length()>160)throw ApiException.badRequest("缺少向量模型标识");return value;}
+    // 按文档 ID 替换该文档的片段及向量，修改一份资料只需要更新对应记录。
     private void replaceChunks(String documentId,int documentVersion,JsonNode result){
         String embeddingProfile=profile(result);JsonNode chunks=result.path("chunks");
         if(!chunks.isArray()||chunks.isEmpty())throw ApiException.badRequest("AI服务未返回有效文档分片");

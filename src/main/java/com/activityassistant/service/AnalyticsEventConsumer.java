@@ -17,6 +17,7 @@ public class AnalyticsEventConsumer {
     }
 
     // 消费者：收到刷新通知后请求重新统计，消息本身不用于累加指标。
+    // 接收跨实例的大屏更新通知，交给当前实例刷新其 SSE 客户端。
     @RabbitListener(queues = "#{analyticsEventsQueue.name}")
     public void onAnalyticsChanged(String sourceTable) {
         stream.requestBroadcast();

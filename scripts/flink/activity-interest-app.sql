@@ -49,6 +49,7 @@ FROM (
     SELECT *, ROW_NUMBER() OVER (
         PARTITION BY window_start, window_end, account_id, event_id ORDER BY event_time ASC
     ) AS row_num
+    -- 先按事件时间开窗去重，避免同一行为在窗口内被重复计入兴趣分。
     FROM TABLE(TUMBLE(TABLE activity_behavior, DESCRIPTOR(event_time), INTERVAL '1' MINUTE))
     WHERE event_id IS NOT NULL
 )

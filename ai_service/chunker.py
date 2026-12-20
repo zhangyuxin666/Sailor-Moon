@@ -18,6 +18,7 @@ def _normalize_text(content: str) -> str:
     # 清除整篇文档开头和结尾的空白
     return text.strip()
 
+# 按句子边界和重叠窗口切分文本，保留切点附近的上下文，为向量化提供片段。
 def split_document(
     content: str,
     chunk_size: int = 500,
