@@ -1,5 +1,6 @@
 // 显示组织大屏图表，处理 SSE 与出错后的轮询。
 
+import { activityStatusLabel } from '../../lib/activity-view';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import DataState from '../../components/DataState';
 import { api } from '../../lib/api';
@@ -8,8 +9,7 @@ import '../../styles/analytics.css';
 import '../../styles/analytics-live.css';
 
 const statusNames: Record<string, string> = {
-  queued: '排队中', waiting_input: '待补充', ready: '进行中', finished: '已完成',
-  cancelled: '已取消', failed: '失败', pending: '待完成', done: '已完成', unassigned: '未分配',
+  pending: '待完成', done: '已完成', unassigned: '未分配',
 };
 
 function JunimoSticker({ color = 'green', mood = 'happy', className = '' }: {
@@ -45,12 +45,12 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
   </div>;
 }
 
-function StatusBars({ data }: { data: StatusPoint[] }) {
+function StatusBars({ data, activity = false }: { data: StatusPoint[]; activity?: boolean }) {
   const max = Math.max(1, ...data.map((item) => item.value));
   return <div className="analytics-bars">
     {data.length === 0 && <div className="analytics-no-data">暂无数据</div>}
     {data.map((item) => <div className="analytics-bar" key={item.status}>
-      <div><span>{statusNames[item.status] ?? item.status}</span><strong>{item.value}</strong></div>
+      <div><span>{activity ? activityStatusLabel(item) : statusNames[item.status] ?? '状态未知'}</span><strong>{item.value}</strong></div>
       <i><b style={{ width: `${item.value / max * 100}%` }} /></i>
     </div>)}
   </div>;
@@ -160,7 +160,7 @@ export default function Analytics() {
       </div>
       <div className="analytics-grid thirds">
         <section className="analytics-panel harvest-panel"><span className="pixel-sticker" aria-hidden="true">🌱</span><span className="panel-sticker-label">今日收获</span><div className="analytics-title"><div><h2>活动状态</h2><p>全部活动的当前阶段</p></div></div>
-          <StatusBars data={data.activity_status} /></section>
+          <StatusBars activity data={data.activity_status} /></section>
         <section className="analytics-panel task-panel"><span className="pixel-sticker" aria-hidden="true">📜</span><span className="panel-sticker-label blue">协作进度</span><div className="analytics-title"><div><h2>任务状态</h2><p>完成情况与分工完整度</p></div></div>
           <StatusBars data={data.task_status} /></section>
         <section className="analytics-panel participation-panel"><span className="pixel-sticker" aria-hidden="true">💗</span><JunimoSticker color="pink" className="panel-junimo" /><div className="analytics-title"><div><h2>参与效果</h2><p>签到与活动反馈</p></div></div>

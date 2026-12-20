@@ -34,9 +34,6 @@ import java.util.Set;
 
 @Service
 public class ClassroomService {
-    private DeliveryLogService deliveryLog;
-    @org.springframework.beans.factory.annotation.Autowired
-    public void deliveryLog(DeliveryLogService service){this.deliveryLog=service;}
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
             ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".zip", ".png", ".jpg", ".jpeg");
 
@@ -45,32 +42,31 @@ public class ClassroomService {
     private final AuthService auth;
     private final AuditService audits;
     private final StorageService storage;
-    private final QqService qq;
+    private final ClassNotificationService notifications;
     private final AppProperties properties;
 
     public ClassroomService(ClassroomMapper classroomData, ClassroomSubmissionMapper submissions,
-                            AuthService auth, AuditService audits, StorageService storage, QqService qq, AppProperties properties) {
+                            AuthService auth, AuditService audits, StorageService storage, ClassNotificationService notifications, AppProperties properties) {
         this.classroomData = classroomData;
         this.submissions = submissions;
         this.auth = auth;
         this.audits = audits;
         this.storage = storage;
-        this.qq = qq;
+        this.notifications = notifications;
         this.properties = properties;
     }
 
     @Transactional
-    public Map<String, Object> createClass(AccountPrincipal account, String name, String groupOpenid) {
+    public Map<String, Object> createClass(AccountPrincipal account, String name) {
         requireManager(account);
         String now = LocalDateTime.now().toString();
         String organizationId = ensureOrganization(account);
-        String group = authorizedClassGroup(organizationId, groupOpenid);
         String id = Ids.shortId();
-        classroomData.insertClass(id, name.trim(), account.id(), group, now);
+        classroomData.insertClass(id, name.trim(), account.id(), now);
         classroomData.linkOrganization(id, organizationId);
         audits.write("class.create", account.id(), organizationId, "class", id, Map.of("name", name.trim()));
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("id", id); result.put("name", name.trim()); result.put("qq_group_bound", group != null);
+        result.put("id", id); result.put("name", name.trim());
         return result;
     }
 
@@ -83,58 +79,6 @@ public class ClassroomService {
         Map<String, Object> result = new LinkedHashMap<>(classroom);
         result.put("organization_id", membership.get("organization_id"));
         return result;
-    }
-
-    @Transactional
-    public Map<String, Object> newClassQqBindings(AccountPrincipal account) {
-        requireManager(account);
-        String organizationId = properties.qqConfigured()
-                ? ensureOrganization(account) : auth.organizationOf(account.id());
-        return qqBindingOptions(account, organizationId);
-    }
-
-    private Map<String, Object> qqBindingOptions(AccountPrincipal account, String organizationId) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("groups", qq.authorizedGroups(organizationId));
-        result.put("qq_configured", properties.qqConfigured());
-        result.put("binding_code", organizationId == null ? null : qq.managerBindingCode(account.username()));
-        return result;
-    }
-
-    public Map<String, Object> classQqBindings(AccountPrincipal account, String classId) {
-        Map<String, Object> classroom = requireClassManager(classId, account);
-        String organizationId = String.valueOf(classroom.get("organization_id"));
-        Object current = classroom.get("qq_group_openid");
-        boolean valid = current != null && qq.isGroupAuthorized(organizationId, String.valueOf(current));
-        Map<String, Object> result = qqBindingOptions(account, organizationId);
-        result.put("group_openid", valid ? current : null);
-        result.put("qq_group_bound", valid);
-        result.put("binding_needs_update", current != null && !valid);
-        return result;
-    }
-
-    @Transactional
-    public Map<String, Object> bindClassGroup(AccountPrincipal account, String classId, String groupOpenid) {
-        Map<String, Object> classroom = requireClassManager(classId, account);
-        String organizationId = String.valueOf(classroom.get("organization_id"));
-        String group = authorizedClassGroup(organizationId, groupOpenid);
-        classroomData.updateGroup(group, classId);
-        audits.write("class.qq_binding_update", account.id(), organizationId, "class", classId,
-                Map.of("previous_group", classroom.get("qq_group_openid") == null ? "" : classroom.get("qq_group_openid"),
-                        "group_openid", group == null ? "" : group));
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("class_id", classId);
-        result.put("group_openid", group);
-        result.put("qq_group_bound", group != null);
-        return result;
-    }
-
-    private String authorizedClassGroup(String organizationId, String groupOpenid) {
-        if (groupOpenid == null || groupOpenid.isBlank()) return null;
-        String group = groupOpenid.trim();
-        if (group.length() > 255 || !qq.isGroupAuthorized(organizationId, group))
-            throw ApiException.forbidden("只能选择本组织管理者已授权的 QQ 群");
-        return group;
     }
 
     @Transactional
@@ -230,16 +174,16 @@ public class ClassroomService {
 
     @Transactional
     public Map<String, Object> createTodo(AccountPrincipal account, String classId, ApiModels.TodoCreateRequest body) {
-        return createTodo(account, classId, body, true);
+        return createTodo(account, classId, body, !Boolean.FALSE.equals(body.notifyClass()));
     }
 
     @Transactional
     public Map<String, Object> createTodo(AccountPrincipal account, String classId, ApiModels.TodoCreateRequest body,
-                                          boolean publishToQq) {
+                                          boolean notifyClass) {
         requireManager(account);
         String deadline = normalizeTime(body.deadline(), "截止时间格式无效");
         Map<String, Object> classroom = requireClassManager(classId, account);
-        String classGroup = publishToQq ? validatedClassGroup(classroom) : null;
+        String classGroup = notifyClass ? classId : null;
         String id = Ids.shortId();
         String now = LocalDateTime.now().toString();
         String kind = body.kind() == null || body.kind().isBlank() ? "homework" : body.kind();
@@ -391,13 +335,11 @@ public class ClassroomService {
         List<String> names = classroomData.listMissingNames(todoId)
                 .stream().map(row -> String.valueOf(row.get("display_name"))).toList();
         if (names.isEmpty()) return Map.of("status", "skipped", "message", "所有人都已完成", "missing", names);
-        String classGroup = validatedClassGroup(todo);
-        if (classGroup == null) throw ApiException.notFound("班级尚未绑定 QQ 群");
+        String classGroup = String.valueOf(todo.get("class_id"));
+        // 只在教师端返回名单，群内提醒不公开未交学生姓名。
         Map<String, Object> delivery = sendAndRecord(todoId, classGroup,
-                "【未完成提醒】" + todo.get("title") + "\n截止时间：" + todo.get("deadline") + "\n以下同学尚未完成：" + String.join("、", names) + "\n请尽快登录活动管家平台提交。",
+                "【作业提醒】" + todo.get("title") + "\n截止时间：" + todo.get("deadline") + "\n尚未完成的同学请及时提交。",
                 scheduled ? "scheduled" : "manual",stableKey);
-        if ("failed".equals(delivery.get("status")))
-            throw new ApiException(HttpStatus.BAD_GATEWAY, "QQ 消息发送失败：" + delivery.get("error"));
         return Map.of("status", "sent", "missing", names, "delivery", delivery);
     }
 
@@ -405,36 +347,12 @@ public class ClassroomService {
         requireClassManager(classId, account);
         return classroomData.listClassMembers(classId);
     }
-
-    public Map<String,Object> sendAndRecord(String todoId,String groupOpenid,String content,String kind){return sendAndRecord(todoId,groupOpenid,content,kind,null);}
-    public Map<String, Object> sendAndRecord(String todoId, String groupOpenid, String content, String kind,String stableKey) {
-        String key=stableKey==null?"todo:"+todoId+":"+kind+":"+ActivityGate.hash(content):stableKey;
-        var previous=classroomData.findOutbound(key).orElse(null);
-        if(previous!=null) {
-            if(!groupOpenid.equals(previous.get("group_openid")))throw ApiException.badRequest("提醒渠道已变化，请重新确认通知");
-            content=String.valueOf(previous.get("content"));
-        }
-        if(deliveryLog!=null)deliveryLog.todo(todoId,key,kind,content,"sending",null,null);
-        try {
-            var result=qq.sendGroup(groupOpenid,content,key);
-            if(deliveryLog!=null)deliveryLog.todo(todoId,key,kind,content,"sent",(String)result.get("id"),null);
-            return result;
-        }catch(RuntimeException error) {
-            String state=error instanceof ApiException e&&e.status().value()==409?"unknown":"failed";
-            if(deliveryLog!=null)deliveryLog.todo(todoId,key,kind,content,state,null,com.activityassistant.support.PublicErrors.failure(error));
-            if("unknown".equals(state))throw error;
-            return Map.of("status","failed","error",com.activityassistant.support.PublicErrors.failure(error));
-        }
+    private Map<String,Object> sendAndRecord(String todo, String room, String content, String kind) {
+        return sendAndRecord(todo, room, content, kind, "publish:" + todo);
     }
 
-    private String validatedClassGroup(Map<String, Object> classroom) {
-        Object group = classroom.get("qq_group_openid");
-        if (group == null) return null;
-        Object organizationId = classroom.get("organization_id");
-        if (organizationId == null || !qq.isGroupAuthorized(String.valueOf(organizationId), String.valueOf(group))) {
-            throw ApiException.badRequest("班级 QQ 群绑定已失效，请重新选择本组织授权的群");
-        }
-        return String.valueOf(group);
+    private Map<String,Object> sendAndRecord(String todo, String room, String content, String kind, String key) {
+        return notifications.todo(todo, room, content, kind, key == null ? Ids.shortId() : key);
     }
 
     private String ensureOrganization(AccountPrincipal account) {

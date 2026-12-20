@@ -29,19 +29,19 @@ public class AgentDraftService {
     private final ActivityService activities;
     private final AiClient ai;
     private final AuditService audits;
-    private final QqService qq;
+    private final ClassNotificationService notifications;
     private final ObjectMapper mapper;
     private final RunLifecycleService lifecycle;
 
     public AgentDraftService(AgentDraftMapper drafts, ClassroomService classroom, ActivityService activities, AiClient ai,
-                             AuditService audits, QqService qq, ObjectMapper mapper,
+                             AuditService audits, ClassNotificationService notifications, ObjectMapper mapper,
                              RunLifecycleService lifecycle) {
         this.drafts = drafts;
         this.classroom = classroom;
         this.activities = activities;
         this.ai = ai;
         this.audits = audits;
-        this.qq = qq;
+        this.notifications = notifications;
         this.mapper = mapper;
         this.lifecycle = lifecycle;
     }
@@ -274,14 +274,9 @@ public class AgentDraftService {
         }
         if (!draft.path("workflow").path("publish_message").asBoolean(true))
             throw ApiException.badRequest("此通知草案已关闭群消息。仅站内发布请使用作业与待办或活动草案。");
-        Map<String, Object> classInfo = classroom.requireClassManager(classId, account);
-        if (classInfo.get("qq_group_openid") == null) throw ApiException.badRequest("班级尚未绑定 QQ 群，无法发布通知");
-        String group = String.valueOf(classInfo.get("qq_group_openid"));
-        if (!qq.isGroupAuthorized(String.valueOf(classInfo.get("organization_id")), group))
-            throw ApiException.forbidden("班级 QQ 群绑定已失效，请重新选择授权群");
-        Map<String, Object> sent = qq.sendGroup(group,
-                "【班级通知】" + draft.path("title").asText() + "\n" + draft.path("description").asText(draft.path("summary").asText()),
-                "agent-notice:" + current.get("id"));
+        classroom.requireClassManager(classId, account);
+        var sent = notifications.notice(classId, account.id(), "【班级通知】" + draft.path("title").asText()
+                + "\n" + draft.path("description").asText(draft.path("summary").asText()), "notice:" + current.get("id"));
         return new PublishOutcome("notice", sent.get("id") == null ? Ids.shortId() : String.valueOf(sent.get("id")),
                 null, "queued", List.of());
     }

@@ -26,14 +26,17 @@
     </properties>
 
     <dependencies>
+        <!-- 提供 Spring AOP 与 AspectJ 注解支持，工作台审计和电话解密通过环绕通知执行。 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aop</artifactId>
         </dependency>
+        <!-- 提供 Redis 连接和字符串模板，供登录限流、缓存回填和 Lua 脚本使用。 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
+        <!-- 引入 JWT 签名与验证相关库。项目使用 Nimbus 签发令牌，并由自己的过滤器核对会话。 -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-oauth2-jose</artifactId>

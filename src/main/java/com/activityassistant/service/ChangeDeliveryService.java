@@ -31,8 +31,8 @@ public class ChangeDeliveryService {
                 changes.cancel(id, LocalDateTime.now().toString());
                 return null;
             }
-            String group=changes.findChannel(activityId).map(r->String.valueOf(r.get("group_openid"))).orElse(null);
-            // Registration policy changes are visible on the form and do not spam the QQ group.
+            String group=changes.findChannel(activityId).map(r->String.valueOf(r.get("class_id"))).orElse(null);
+            // 报名规则已在表单展示，不重复发送到班级群聊。
             boolean local=group==null || String.valueOf(event.get("kind")).startsWith("registration_");
             if(!local)orchestrator.sendGroupMessage(activityId,group,String.valueOf(event.get("content")),"cancel".equals(event.get("kind"))?"activity_cancelled":"activity_change","change:"+id);
             changes.complete(id, local ? "local" : "sent", LocalDateTime.now().toString());

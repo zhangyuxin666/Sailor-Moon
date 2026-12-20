@@ -39,9 +39,9 @@
 <rect x="850" y="510" width="210" height="90" rx="14" fill="#FFF2CC" stroke="#BF9000" stroke-width="2" filter="url(#shadow)"/>
 <text x="955" y="555" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="#263322">上传文件持久卷</text>
 <rect x="1120" y="390" width="210" height="90" rx="14" fill="#F2F2F2" stroke="#595959" stroke-width="2" filter="url(#shadow)"/>
-<text x="1225" y="424" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="#263322">QQ Gateway</text>
-<text x="1225" y="448" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="13" font-weight="normal" fill="#263322">可选profile</text>
+<text x="1225" y="424" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="#263322">班级群聊</text>
+<text x="1225" y="448" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="13" font-weight="normal" fill="#263322">WebSocket</text>
 <rect x="1080" y="650" width="260" height="90" rx="14" fill="#FFE6E6" stroke="#C00000" stroke-width="2" filter="url(#shadow)"/>
 <text x="1210" y="684" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="#263322">外部平台</text>
-<text x="1210" y="708" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="13" font-weight="normal" fill="#263322">QQ/短信/微信/模型</text>
+<text x="1210" y="708" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="13" font-weight="normal" fill="#263322">短信/微信/模型</text>
 </svg>

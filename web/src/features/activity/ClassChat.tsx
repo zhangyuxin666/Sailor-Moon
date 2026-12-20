@@ -1,7 +1,7 @@
 // 提供班级聊天室切换、消息历史与发送，通过 WebSocket 通知和 HTTP 查询同步消息。
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { mergeMessages, startChat } from './chat-reliability';
 import DataState from '../../components/DataState';
 import { api, useApi } from '../../lib/api';
@@ -14,6 +14,7 @@ type Message = {
   sender_id: string;
   sender_name: string;
   body: string;
+  todo_id?: string;
   created_at: string;
 };
 
@@ -167,6 +168,7 @@ function Conversation({ roomId }: { roomId: string }) {
                 <time dateTime={message.created_at}>{timeFormat.format(new Date(message.created_at))}</time>
               </div>
               <p>{message.body}</p>
+              {message.todo_id && <Link className="ws-button light" to={'/assignments?todo=' + encodeURIComponent(message.todo_id)}>查看作业</Link>}
             </li>
           ))}
         </ul>

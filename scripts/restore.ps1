@@ -2,7 +2,7 @@
 .SYNOPSIS
 Restore a verified backup ONLY to an explicitly selected, empty isolated Compose target.
 .DESCRIPTION
-Create target postgres and stopped app/gateway containers first. Start only postgres;
+Create target postgres and stopped app containers first. Start only postgres;
 leave every other target-project service stopped and all external database/file writers
 off. The target project name must differ from the manifest source, its database must
 be empty, and every attachment/log mount must be empty and separate from source stores.
@@ -35,9 +35,11 @@ $containers = @(Get-BackupContainers $context)
 $database = Get-BackupDatabase $containers
 Assert-BackupWritersStopped $context $database
 Assert-BackupDatabaseEmpty $database
-$needsQq = @($manifest.storage | Where-Object { $_.kind -ceq 'qq-deliveries' }).Count -gt 0
-$stores = @(Get-BackupStorage $containers -IncludeQq:$needsQq)
-if ($stores.Count -ne @($manifest.storage).Count) { throw 'Target QQ inclusion must match the backup; refusing to omit or invent a delivery journal.' }
+$stores = @(Get-BackupStorage $containers)
+# 旧备份里的外部投递日志仍参与校验，原归档保留在备份目录，不再挂载到业务服务。
+$activeStores = @($manifest.storage | Where-Object { $_.kind -cne 'qq-deliveries' })
+if ($stores.Count -ne $activeStores.Count) { throw 'Target storage must match the backup.' }
+if ($activeStores.Count -lt @($manifest.storage).Count) { Write-Warning 'Legacy delivery journal retained in the source backup only.' }
 $databaseStore = Get-BackupMount $database ((Invoke-BackupSql $database 'SHOW data_directory').Trim()) 'database'
 Assert-BackupStoreDirectory $database $databaseStore
 $targets = @($stores | ForEach-Object { ConvertTo-BackupStorageRecord $_ }) + @((ConvertTo-BackupStorageRecord $databaseStore))
@@ -48,7 +50,7 @@ if ($context.Engine -ceq $manifest.source.engine_id) {
         }
     }
 }
-for ($i=0; $i -lt $targets.Count; $i++) { for ($j=$i+1; $j -lt $targets.Count; $j++) { if (Test-BackupSameStorage $targets[$i] $targets[$j]) { throw 'Target database/uploads/QQ stores must be separate.' } } }
+for ($i=0; $i -lt $targets.Count; $i++) { for ($j=$i+1; $j -lt $targets.Count; $j++) { if (Test-BackupSameStorage $targets[$i] $targets[$j]) { throw 'Target database/uploads stores must be separate.' } } }
 foreach ($store in $stores) { Assert-BackupStoreEmpty $database $store }
 $remote = '/tmp/activity-restore-' + [Guid]::NewGuid().ToString('N') + '.dump'
 try {
@@ -70,7 +72,7 @@ try {
     $null = Invoke-BackupDocker @('exec', $database.Id, 'rm', '-f', $remote)
     $remote = ''
     Assert-BackupWritersStopped $context $database
-    Write-Output "Restore complete into isolated project '$ProjectName'. Services remain stopped; verify database, attachments and QQ journal before starting them."
+    Write-Output "Restore complete into isolated project '$ProjectName'. Services remain stopped; verify database and attachments before starting them."
 } finally {
     if ($remote) {
         try { $null = Invoke-BackupDocker @('exec', $database.Id, 'rm', '-f', $remote) }

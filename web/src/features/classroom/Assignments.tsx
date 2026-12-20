@@ -5,11 +5,12 @@ import AssignmentAttachment, { attachmentKey } from '../../components/Assignment
 import ExportActions from '../../components/ExportActions';
 /**
  * 作业与待办页 /assignments
- * 管理者：查看完成进度、提醒未完成人员、查看提交详情
+ * 管理者：查看完成进度、在班级群聊催交、查看提交详情
  * 参与者：查看作业、提交完成说明和文件
  */
-import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import PublishAssignment from './PublishAssignment';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, useApi } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../components/Toast';
@@ -28,7 +29,7 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
   const { account } = useAuth();
   const { showToast } = useToast();
   const isManager = account?.role === 'manager';
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const requestedTodo = params.get('todo');
   const autoOpenedTodo = useRef<string | null>(null);
 
@@ -90,8 +91,10 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
     }
   }
 
+  const composing = isManager && params.get('new') === '1';
   useEffect(() => {
-    if (!requestedTodo || autoOpenedTodo.current === requestedTodo) return;
+    if (!requestedTodo) { autoOpenedTodo.current = null; return; }
+    if (autoOpenedTodo.current === requestedTodo) return;
     if (!data?.todos?.some((item) => item.id === requestedTodo)) return;
     autoOpenedTodo.current = requestedTodo;
     void openDetail(requestedTodo);
@@ -102,6 +105,11 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
   }
 
   function finishClose() {
+    if (requestedTodo) {
+      const next = new URLSearchParams(params);
+      next.delete('todo');
+      setParams(next, { replace: true });
+    }
     detailSequence.current += 1;
     setDetail(null);
     setSelectedTodoId(null);
@@ -120,7 +128,7 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
     try {
       const r = await api<RemindResult>(`/todos/${id}/remind`, { method: 'POST' });
       showToast(
-        r.missing?.length ? `已提醒 ${r.missing.length} 人` : (r.message ?? '已提醒'),
+        r.missing?.length ? `已发送群提醒，仍有 ${r.missing.length} 人未交` : (r.message ?? '已提醒'),
       );
     } catch (e) {
       showToast(e instanceof Error ? e.message : '提醒失败', 'error');
@@ -152,17 +160,18 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
 
   return (
     <>
-      {isManager && <Notifications />}
-      {!embedded && <header className="ws-header">
+      {!embedded && !composing && <header className="ws-header">
         <div>
           <p className="ws-kicker">ASSIGNMENTS</p>
           <h1>作业与待办</h1>
-          <p>{isManager ? '查看班级作业进度并提醒未完成人员。' : '查看班级作业、截止时间和提交状态。'}</p>
+          <p>{isManager ? '查看班级作业进度并在班级群聊催交。' : '查看班级作业、截止时间和提交状态。'}</p>
         </div>
       </header>}
 
+      {isManager && data && <PublishAssignment classes={data.classes ?? []}
+        onPublished={id => { setFilter('all'); reload(); void openDetail(id); }} />}
       <DataState loading={loading} error={error} onRetry={reload} loadingText="正在加载作业…" />
-      {!loading && !error && data && <section className="ws-panel" style={{ marginTop: 13 }}>
+      {!loading && !error && data && !composing && <section className="ws-panel" style={{ marginTop: 13 }}>
         <div className="ws-panel-title">
           <div>
             <h2>全部作业</h2>
@@ -212,6 +221,12 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
         </div>
       </section>}
 
+      {/* 通知与发布表单分开，避免长列表把发布按钮挤出首屏。 */}
+      {isManager && !composing && <details className="ws-panel workspace-disclosure">
+        <summary>我的变更通知</summary>
+        <Notifications />
+      </details>}
+
       <dialog
         ref={dialogRef}
         className="account-dialog scroll-dialog"
@@ -238,7 +253,7 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
                 {detail.todo.description && <p>{detail.todo.description}</p>}
                 <div className="publish-bar">
                   <button className="ws-button" disabled={reminding} onClick={() => handleRemind(detail.todo.id)}>
-                    {reminding ? '正在发送…' : '提醒未完成人员'}
+                    {reminding ? '正在发送…' : '在班级群聊催交'}
                   </button>
                 </div>
                 <ExportActions todoId={String(detail.todo.id)}/>

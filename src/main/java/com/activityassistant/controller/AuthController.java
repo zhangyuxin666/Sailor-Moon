@@ -47,6 +47,7 @@ public class AuthController {
     private final AppProperties properties;
     private final ObjectMapper objectMapper;
 
+    // 认证服务负责登录和会话，账号管理服务负责重置及审计等业务，控制器负责 HTTP 数据格式。
     public AuthController(AuthService auth, AccountAdministrationService accounts, AppProperties properties,
                           ObjectMapper objectMapper) {
         this.auth = auth;
@@ -61,9 +62,11 @@ public class AuthController {
         AccountPrincipal account = optional(authentication);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("initialized", auth.initialized());
+        // 未登录时也返回初始化状态，前端据此区分首次建号与日常登录。
         if (account == null) {
             result.put("account", null);
         } else {
+            // 从公开字段副本补充隐私同意状态，避免返回认证服务内部的凭证信息。
             Map<String, Object> publicAccount = account.toPublicMap();
             publicAccount.put("privacy_accepted", accounts.hasAcceptedPrivacy(account.id()));
             result.put("account", publicAccount);
@@ -82,6 +85,7 @@ public class AuthController {
     @PostMapping("/auth/login")
     ResponseEntity<Map<String, Object>> login(@Valid @RequestBody ApiModels.LoginRequest body,
                                                HttpServletRequest request) {
+        // 来源地址用于限流，User-Agent 用于登录日志。登录成功后统一由 withCookie 写响应。
         return withCookie(auth.login(body, request.getRemoteAddr(), request.getHeader("User-Agent")));
     }
 
@@ -94,6 +98,7 @@ public class AuthController {
     // 退出登录：删除数据库中的当前会话，并让浏览器中的 Cookie 立即过期。
     @PostMapping("/auth/logout")
     ResponseEntity<Map<String, String>> logout(HttpServletRequest request) {
+        // 服务端删除摘要并让浏览器清除同名 Cookie。两步分别处理会话撤销与本地凭证清理。
         auth.logout(rawToken(request));
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, expiredCookie().toString()).body(Map.of("status", "ok"));
     }
@@ -132,6 +137,7 @@ public class AuthController {
     // 个人数据导出：把当前账号相关数据作为 JSON 附件下载。
     @GetMapping("/account/export")
     ResponseEntity<byte[]> export(Authentication authentication) throws JsonProcessingException {
+        // 账号来自当前认证上下文，下载时只导出本人数据。
         Map<String, Object> payload = accounts.export(required(authentication));
         byte[] data = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(payload).getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)
@@ -145,31 +151,37 @@ public class AuthController {
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, expiredCookie().toString()).body(result);
     }
 
+    // 要求登录的控制器复用此方法，缺少有效主体时抛出业务异常，阻止继续读写。
     static AccountPrincipal required(Authentication authentication) {
         AccountPrincipal account = optional(authentication);
         if (account == null) throw ApiException.forbidden("请先登录");
         return account;
     }
 
+    // 公开接口允许匿名访问。Spring 的匿名主体不是 AccountPrincipal，因此这里返回 null。
     static AccountPrincipal optional(Authentication authentication) {
         return authentication != null && authentication.getPrincipal() instanceof AccountPrincipal account ? account : null;
     }
 
+    // 登录、注册和首次初始化共用响应格式。JWT 放在 Set-Cookie 响应头，响应体仅包含公开账号字段。
     private ResponseEntity<Map<String, Object>> withCookie(AuthService.LoginResult result) {
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, sessionCookie(properties, result.token()).toString())
                 .body(result.account().toPublicMap());
     }
 
+    // HttpOnly 限制脚本直接读取令牌。Secure 由部署配置控制，SameSite=Strict 限制跨站携带。
     static ResponseCookie sessionCookie(AppProperties properties, String token) {
         return ResponseCookie.from(AuthService.SESSION_COOKIE, token).httpOnly(true).secure(properties.cookieSecure())
                 .sameSite("Strict").path("/").maxAge(Duration.ofDays(properties.sessionDays())).build();
     }
 
+    // 退出时使用相同的 Cookie 名和路径并设置零存活时间，浏览器据此清除旧值。
     private ResponseCookie expiredCookie() {
         return ResponseCookie.from(AuthService.SESSION_COOKIE, "").httpOnly(true).secure(properties.cookieSecure())
                 .sameSite("Strict").path("/").maxAge(Duration.ZERO).build();
     }
 
+    // 从请求中取得要撤销的原令牌。数据库按它的摘要删除，不能凭用户提交的账号 ID 注销他人。
     static String rawToken(HttpServletRequest request) {
         if (request.getCookies() == null) return null;
         return Arrays.stream(request.getCookies()).filter(cookie -> AuthService.SESSION_COOKIE.equals(cookie.getName()))

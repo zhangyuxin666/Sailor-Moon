@@ -56,18 +56,21 @@ def main():
                     "healthcheck": {"test": ["CMD-SHELL", "pg_isready -U activity -d activity"], "interval": "2s", "timeout": "3s", "retries": 60}},
                 "api": {
                     "image": image, "ports": ["127.0.0.1::8080"],
+                    # 与集群部署保持一致。复制出的 api2 也挂载项目独立的测试密钥卷，才能验签同一登录会话。
+                    "volumes": ["activity_keys:/run/activity-keys"],
                     "environment": {
+                        "KEY_DIRECTORY": "/run/activity-keys",
+                        "RABBITMQ_ENABLED": "false", "SEARCH_ENABLED": "false",
                         "SPRING_DATASOURCE_URL": "jdbc:postgresql://postgres:5432/activity",
                         "SPRING_DATASOURCE_USERNAME": "activity", "SPRING_DATASOURCE_PASSWORD": "activity",
                         "DB_READ_ENABLED": "true", "DB_READ_USERNAME": "activity_reader",
                         "DB_READ_PASSWORD": "offline-reader-password",
                         "DB_READ_URL": "jdbc:postgresql://postgres-replica:5432/activity?connectTimeout=2&socketTimeout=4",
-                        "AI_SERVICE_URL": "http://127.0.0.1:1", "QQ_GATEWAY_URL": "http://127.0.0.1:1",
-                        "AI_INTERNAL_TOKEN": "offline-ai-token", "QQ_GATEWAY_TOKEN": "offline-qq-token",
-                        "QQ_BOT_APP_ID": "", "QQ_BOT_APP_SECRET": "",
+                        "AI_SERVICE_URL": "http://127.0.0.1:1",
+                        "AI_INTERNAL_TOKEN": "offline-ai-token",
                         "CATALINA_OPTS": "-Xms128m -Xmx384m -Dfile.encoding=UTF-8"},
                     "depends_on": {"postgres": {"condition": "service_healthy"}}}},
-            "volumes": {"postgres_data": {}}}), encoding="utf-8")
+            "volumes": {"postgres_data": {}, "activity_keys": {}}}), encoding="utf-8")
         specification = json.loads(config.read_text(encoding="utf-8"))
         specification["services"]["api2"] = json.loads(json.dumps(specification["services"]["api"]))
         for node in ("api", "api2"):

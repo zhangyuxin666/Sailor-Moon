@@ -6,8 +6,8 @@
 
 - [ActivityAssistantApplication.java](../src/main/java/com/activityassistant/ActivityAssistantApplication.java)：Spring Boot 启动与 WAR 容器入口。
 - [pom.xml](../pom.xml)：Java 21、Spring Boot 3.5.16、WAR、测试依赖及 `web/dist` 资源打包。
-- [application.yml](../src/main/resources/application.yml)：数据库/Flyway、上传、会话、AI/QQ 地址与环境变量映射。
-- [Dockerfile.api](../deploy/docker/Dockerfile.api)：React 构建、Maven 打包和外部 Tomcat 运行；AI、网关分别使用 [Dockerfile.ai](../deploy/docker/Dockerfile.ai)、[Dockerfile.gateway](../deploy/docker/Dockerfile.gateway)。
+- [application.yml](../src/main/resources/application.yml)：数据库/Flyway、上传、会话、AI 地址与环境变量映射。
+- [Dockerfile.api](../deploy/docker/Dockerfile.api)：React 构建、Maven 打包和外部 Tomcat 运行；AI 使用 [Dockerfile.ai](../deploy/docker/Dockerfile.ai)。
 - [scripts/run.ps1](../scripts/run.ps1)：`start.bat` 调用的启动、构建选项与就绪等待。部署模式见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 - [scripts/check.ps1](../scripts/check.ps1)：锁文件安装、测试、前端/WAR 构建、Compose 与可选离线跨服务检查；参数见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 - `scripts/qa/` 存放独立验收工具。可用 `python scripts/qa/smoke_check.py --base-url http://127.0.0.1:18080` 检查正在运行的集群。
@@ -32,10 +32,10 @@
 - `service/orchestration/ActivityOrchestrator`、`ExecutionJournal`、`RunStatus`：受限工具流程、步骤幂等和运行协议；`AgentRunService`、`RunLifecycleService` 维护运行状态与补充/恢复。
 - `service/BackgroundJobService`、`JobScheduler`、`JobLease`：数据库领取、独立心跳、执行凭证、超时与有限恢复。
 - `service/ActivityGate`、`RegistrationService`、`TaskManagementService`、`ActivityManagementService`：活动锁、报名、依赖/指派、生命周期/日历与变更事务。
-- `service/OutboundStore`、`OutboundDeliveryService`、`DeliveryLogService`、`ChangeDeliveryService`、`QqService`：持久投递、未知结果、变更通知与 QQ 业务授权。
+- `service/ClassNotificationService` 将作业、活动和提醒发送到对应班级。
 - `service/KnowledgeService`、`RecapStore`、`RecapService`：知识权限/向量版本、统计快照及复盘持久化。
 - `service/ParticipationService`、`ExportService`、`TemplateService`：签到反馈快照、受限列 CSV、模板和幂等应用草案。
-- `integration/` 封装 AI 和 QQ 网关的内部 HTTP 调用。`persistence/ReplicaReads` 管理从库读取。`support/` 提供业务异常、时间、ID 和 CSV 等公共能力。
+- `integration/` 封装 AI的内部 HTTP 调用。`persistence/ReplicaReads` 管理从库读取。`support/` 提供业务异常、时间、ID 和 CSV 等公共能力。
 
 阅读一次复杂活动建议按 `AgentController → AgentDraftService → ActivityService → BackgroundJobService/JobScheduler → ActivityOrchestrator → 业务工具/ExecutionJournal` 追踪；接口精确方法和路径以 [API.md](API.md) 及 Controller 为准。
 
@@ -52,17 +52,16 @@
 
 前端构建为 Vite 静态产物，部署时由同一 WAR 托管，不需要生产环境另跑 Vite。`web/package.json` 列出开发、构建和测试脚本。
 
-## 4. AI 与 QQ
+## 4. AI 与群聊
 
 - [ai_service/main.py](../ai_service/main.py)：内部令牌校验、健康、规划、草案、复盘、回复、嵌入和检索入口；不开浏览器业务路由。
 - `ai_service/models.py`：Pydantic 请求/结果结构；`llm.py`：模型调用与离线规则；`rag.py`：向量来源和组织过滤检索；`config.py`：环境配置。
-- [qq-gateway/server.mjs](../qq-gateway/server.mjs)：QQ 连接与入站事件；`gateway-http.mjs`：内部消息 HTTP；`delivery-cache.mjs`、`persistent-delivery.mjs`：并发合并和持久投递日志。
 
-AI 不创建业务实体，网关不代替组织权限校验，业务副作用由 Java 控制。
+AI 不创建业务实体，业务副作用由 Java 控制。
 
 ## 5. 数据、测试与修改约定
 
-[数据库脚本说明](DATABASE.md) 解释 V19 建库基线及历史升级，SQL 为字段/约束的准确信息。Java 测试位于 `src/test/java`，AI 测试位于 `tests_ai`，前端测试位于 `web/tests`，网关测试由其 `package.json` 指定。命令统一见 [DEVELOPMENT.md](DEVELOPMENT.md)，本文不重复测试数量或声称全部通过。
+[数据库脚本说明](DATABASE.md) 解释 V19 建库基线及历史升级，SQL 为字段/约束的准确信息。Java 测试位于 `src/test/java`，AI 测试位于 `tests_ai`，前端测试位于 `web/tests`。命令统一见 [DEVELOPMENT.md](DEVELOPMENT.md)，本文不重复测试数量或声称全部通过。
 
 修改业务时从功能主责出发，联动 Controller、服务、前端类型/页面、API 文档及必要测试；结构变化增加 Flyway 迁移，不改已执行的历史脚本。真实密钥、业务附件、临时截图和个人任务记录不属于共享源码交付。
 

@@ -1,26 +1,25 @@
 <#
 .SYNOPSIS
-Create a verified, quiescent PostgreSQL + attachment + optional QQ log backup.
+Create a verified PostgreSQL and attachment backup.
 .DESCRIPTION
 Stop ALL selected-project services except postgres first, including AI, app nodes,
-gateways and external database clients. This script never stops/starts services.
+and external database clients. This script never stops/starts services.
 Created app containers are required to inspect the actual STORAGE_LOCAL_PATH mount;
-relative paths are resolved against container WorkingDir. Every created QQ gateway
-is included; -IncludeQq also rejects a missing gateway container. Only a PostgreSQL
-custom dump and the two data directories are archived, never Compose/.env files.
+relative paths are resolved against container WorkingDir.
+Only a PostgreSQL
+custom dump and the uploads directory are archived, never Compose/.env files.
 A complete manifest and atomic directory rename are written only after verification.
 Keep the backup private: database data and attachments contain personal information.
 Requires Docker with Linux containers and GNU tar in the existing postgres image.
 .EXAMPLE
-.\scripts\backup.ps1 -ComposeFile compose.prod.yml -EnvFile .env.production -ProjectName activity-prod -IncludeQq -OutputDirectory D:\Backups\activity
+.\scripts\backup.ps1 -ComposeFile compose.prod.yml -EnvFile .env.production -ProjectName activity-prod -OutputDirectory D:\Backups\activity
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ComposeFile,
     [Parameter(Mandatory)][string]$ProjectName,
     [string]$EnvFile = '',
-    [string]$OutputDirectory = '',
-    [switch]$IncludeQq
+    [string]$OutputDirectory = ''
 )
 # 备份数据库及持久化数据。
 
@@ -29,7 +28,7 @@ $context = Get-BackupContext $ComposeFile $EnvFile $ProjectName
 $containers = @(Get-BackupContainers $context)
 $database = Get-BackupDatabase $containers
 Assert-BackupWritersStopped $context $database
-$stores = @(Get-BackupStorage $containers -IncludeQq:$IncludeQq)
+$stores = @(Get-BackupStorage $containers)
 $databaseStore = Get-BackupMount $database ((Invoke-BackupSql $database 'SHOW data_directory').Trim()) 'database'
 Assert-BackupStoreDirectory $database $databaseStore
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))

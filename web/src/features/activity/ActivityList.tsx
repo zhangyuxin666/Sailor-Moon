@@ -1,15 +1,11 @@
 // 展示当前用户可见的活动列表与筛选。
 
+import { activityStatusLabel } from '../../lib/activity-view';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
 import DataState from '../../components/DataState';
 import { formatDate } from '../../lib/utils';
 import type { ActivityListResponse, DraftListResponse } from '../../types';
-
-const statusLabels: Record<string, string> = {
-  queued: '待发布', running: '发布中', ready: '已发布', failed: '发布失败',
-  finished: '已结束', waiting_input: '待补充', cancelled: '已取消',
-};
 
 export default function ActivityList() {
   const [params, setParams] = useSearchParams();
@@ -34,7 +30,7 @@ export default function ActivityList() {
     ...(data?.published.activities ?? []).map((item) => ({
       href: '/activity/' + encodeURIComponent(item.id),
       title: item.title,
-      status: statusLabels[item.status] ?? item.status,
+      status: activityStatusLabel(item),
       color: ['ready', 'finished'].includes(item.status) ? 'green' : '',
       date: item.created_at,
       className: '',
@@ -45,17 +41,20 @@ export default function ActivityList() {
   return (
     <div className="workspace-page">
       <header className="ws-header workspace-heading">
-        <h1>任务管理</h1>
-        <Link className="ws-button" to="/activity/new">＋ 新建活动</Link>
+        <h1>活动管理</h1>
+        <div className="ws-actions">
+          <Link className="ws-button" to="/activity/new">发布活动</Link>
+          <Link className="ws-button light" to="/assignments?new=1">布置作业</Link>
+        </div>
       </header>
-      <section className="ws-panel" aria-label="任务列表">
+      <section className="ws-panel" aria-label="活动列表">
         <div className="workspace-search ws-form">
-          <input type="search" aria-label="搜索任务标题" placeholder="搜索任务标题" value={query}
+          <input type="search" aria-label="搜索活动标题" placeholder="搜索活动标题" value={query}
             onChange={(event) => setParams(event.target.value ? { q: event.target.value } : {}, { replace: true })} />
         </div>
-        <DataState loading={loading} error={error} onRetry={reload} loadingText="正在读取任务…"
+        <DataState loading={loading} error={error} onRetry={reload} loadingText="正在读取活动…"
           empty={!loading && !error && results.length === 0}
-          emptyText={query.trim() ? '没有找到匹配的任务' : '暂无任务'} />
+          emptyText={query.trim() ? '没有找到匹配的任务' : '暂无活动'} />
         {results.length > 0 && <div className="ws-list">
           {results.map((item) => <Link key={item.href} className="ws-list-item workspace-row" to={item.href}>
             <span>

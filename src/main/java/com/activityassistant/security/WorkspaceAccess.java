@@ -4,14 +4,17 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import java.util.List;
 
+// 组件名对应权限表达式中的 @workspaceAccess。Spring Security 在调用受保护方法前解析表达式。
 @Component("workspaceAccess")
 public class WorkspaceAccess {
     private final JdbcTemplate db;
 
+    // 用 Spring 管理的 JDBC 连接访问 PostgreSQL，问号参数由驱动绑定。
     public WorkspaceAccess(JdbcTemplate db) {
         this.db = db;
     }
 
+    // 先检查身份，再用组织、账号、权限码查有效授权视图。EXISTS 只需要找到一条满足条件的授权。
     public boolean hasPermi(AccountPrincipal actor, String org, String permission) {
         return actor != null && Boolean.TRUE.equals(db.queryForObject("""
                 select exists(select 1 from workspace_access
@@ -19,7 +22,10 @@ public class WorkspaceAccess {
                 """,Boolean.class,org,actor.id(),permission));
     }
 
+    /** 同一账号可以用一个角色看全组织班级概览，用另一个角色只看本班活动。两个范围按权限码分别计算。 */
     public List<String> classes(AccountPrincipal actor, String org, String permission) {
+        // 外层限定组织，内层只考察授予当前操作的角色。ALL 覆盖本组织，MEMBER 查询实际成员关系，
+        // CUSTOM 必须匹配同一角色的指定班级。EXISTS 实现并集，排序保证相同范围生成稳定缓存键。
         return db.queryForList("""
                 select co.class_id from class_organizations co
                 where co.organization_id=? and exists (

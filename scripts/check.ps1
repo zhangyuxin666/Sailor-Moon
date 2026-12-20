@@ -34,14 +34,13 @@ $safeEnvironment = @{
     COMPOSE_FILE = ""; COMPOSE_PROFILES = ""; COMPOSE_ENV_FILES = ""
     POSTGRES_PASSWORD = "ci-only-password"; DOMAIN = "ci.invalid"
     DB_READ_ENABLED = "false"; DB_READ_PASSWORD = "ci-only-reader-password"; DB_REPLICATION_PASSWORD = "ci-only-replication-password"
-    AI_INTERNAL_TOKEN = "ci-only-ai-token"; QQ_GATEWAY_TOKEN = "ci-only-gateway-token"
-    QQ_BOT_APP_ID = ""; QQ_BOT_APP_SECRET = ""; QQ_SANDBOX = "true"
+    AI_INTERNAL_TOKEN = "ci-only-ai-token"
     LLM_API_KEY = ""; EMBEDDING_API_KEY = ""; EMBEDDING_BASE_URL = ""
     LLM_BASE_URL = "http://127.0.0.1:1/v1"
     DATABASE_URL = "postgresql://ci:ci@127.0.0.1:1/ci"
     SPRING_DATASOURCE_URL = "jdbc:postgresql://127.0.0.1:1/ci"
     SPRING_DATASOURCE_USERNAME = "ci"; SPRING_DATASOURCE_PASSWORD = "ci"
-    AI_SERVICE_URL = "http://127.0.0.1:1"; QQ_GATEWAY_URL = "http://127.0.0.1:1"
+    AI_SERVICE_URL = "http://127.0.0.1:1"
     PYTHONPATH = $projectRoot; PYTHONPYCACHEPREFIX = (Join-Path $scratch "pycache")
     E2E_PORT = "18401"; APP_PORT = "18401"; AI_PORT = "18402"
     APP1_PORT = "18403"; APP2_PORT = "18404"
@@ -89,7 +88,6 @@ try {
     Assert-Version $Maven @("--version") 'Apache Maven 3\.(9|[1-9]\d+)\.' "Maven 3.x (3.9 or later)"
     if (-not $SkipInstall) {
         Invoke-Checked "npm" @("ci", "--prefix", "web")
-        Invoke-Checked "npm" @("ci", "--prefix", "qq-gateway")
         $venv = Join-Path $scratch "venv"
         Invoke-Checked $Python @("-m", "venv", $venv)
         $testPython = Join-Path $venv $(if ($IsWindows) { "Scripts/python.exe" } else { "bin/python" })
@@ -97,10 +95,6 @@ try {
     }
     Invoke-Checked $testPython @("-m", "pip", "check")
     Invoke-Checked "npm" @("test", "--prefix", "web")
-    Invoke-Checked "npm" @("test", "--prefix", "qq-gateway")
-    foreach ($module in Get-ChildItem -LiteralPath (Join-Path $projectRoot "qq-gateway") -Filter "*.mjs" -File) {
-        Invoke-Checked "node" @("--check", $module.FullName)
-    }
     # Settings reads cwd/.env. Run Python tests with no local env file and fake process settings.
     Push-Location $scratch
     try { Invoke-Checked $testPython @("-B", "-m", "pytest", "-p", "no:cacheprovider", (Join-Path $projectRoot "tests_ai"), "-q") }
@@ -119,7 +113,7 @@ try {
         foreach ($file in @("compose.yml", "compose.prod.yml", "compose.cluster.yml")) {
             # Resolve optional env_file paths in scratch, where no .env or .env.production exists.
             Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination (Join-Path $scratch $file)
-            Invoke-Checked "docker" @("compose", "--env-file", $emptyEnv, "--project-directory", $scratch, "-p", "sm-config-ci", "-f", (Join-Path $scratch $file), "--profile", "qq", "config", "--quiet")
+            Invoke-Checked "docker" @("compose", "--env-file", $emptyEnv, "--project-directory", $scratch, "-p", "sm-config-ci", "-f", (Join-Path $scratch $file), "config", "--quiet")
             Write-Host "[check] $file validates with fake values and no local env files."
         }
         Copy-Item -LiteralPath (Join-Path $projectRoot 'compose.replication.yml') -Destination (Join-Path $scratch 'compose.replication.yml')
@@ -149,7 +143,6 @@ try {
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "--profile", $mode, "exec", "-T", $apiService, "java", "-version") 'version "21[\."]' "Container Java 21"
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "--profile", $mode, "exec", "-T", $apiService, "java", "-cp", "/usr/local/tomcat/lib/catalina.jar", "org.apache.catalina.util.ServerInfo") 'Apache Tomcat/10\.1\.' "Container Tomcat 10.1"
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "exec", "-T", "ai", "python", "--version") '^Python 3\.12\.' "Container Python 3.12"
-            Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "exec", "-T", "qq-gateway", "node", "--version") '^v22\.' "Container Node.js 22"
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "exec", "-T", "postgres", "postgres", "--version") 'PostgreSQL\) 16\.' "Container PostgreSQL 16"
             # Preserve the shared database, uploads and outbox while switching the public port.
             if ($mode -eq "single") { Invoke-Compose @("--profile", "single", "stop", "api") }

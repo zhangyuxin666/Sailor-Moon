@@ -3,7 +3,6 @@ param(
     [ValidateRange(0, 65535)]
     [int]$Port = 0,
     [switch]$NoBrowser,
-    [switch]$WithQq,
     [switch]$Build,
     [switch]$Single,
     [switch]$ReadWriteSplit
@@ -61,12 +60,6 @@ if ($readWriteMode) {
     $composeArguments += @('-f', 'compose.replication.yml')
     $env:DB_READ_ENABLED = 'true'
 } else { $env:DB_READ_ENABLED = 'false' }
-$qqAppId = Get-DotEnvValue "QQ_BOT_APP_ID"
-$qqSecret = Get-DotEnvValue "QQ_BOT_APP_SECRET"
-$wantQq = $WithQq -or (-not [string]::IsNullOrWhiteSpace($qqAppId) -and -not [string]::IsNullOrWhiteSpace($qqSecret))
-if ($wantQq) {
-    $composeArguments += @("--profile", "qq")
-}
 $composeArguments += @("up", "-d")
 if ($clusterMode) {
     $composeArguments += "--remove-orphans"

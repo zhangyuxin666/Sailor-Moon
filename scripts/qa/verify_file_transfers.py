@@ -51,8 +51,8 @@ try:
     until(lambda:subprocess.run(['docker','exec',name,'pg_isready','-U','filetest','-d','filetest'],capture_output=True).returncode==0)
     env=dict(os.environ,SERVER_PORT='18403',PUBLIC_BASE_URL=base,
         SPRING_DATASOURCE_URL='jdbc:postgresql://127.0.0.1:18543/filetest',SPRING_DATASOURCE_USERNAME='filetest',SPRING_DATASOURCE_PASSWORD='offline-file-test',
-        AI_SERVICE_URL='http://127.0.0.1:9',AI_INTERNAL_TOKEN='offline-file-test-ai',QQ_GATEWAY_URL='http://127.0.0.1:9',QQ_GATEWAY_TOKEN='offline-file-test-qq',
-        QQ_BOT_APP_ID='',QQ_BOT_APP_SECRET='',STORAGE_LOCAL_PATH=str(out/'uploads'),UPLOAD_MAX_MB='5',USER_STORAGE_QUOTA_MB='200',DB_READ_ENABLED='false')
+        AI_SERVICE_URL='http://127.0.0.1:9',AI_INTERNAL_TOKEN='offline-file-test-ai',
+        STORAGE_LOCAL_PATH=str(out/'uploads'),UPLOAD_MAX_MB='5',USER_STORAGE_QUOTA_MB='200',DB_READ_ENABLED='false')
     with (out/'app.log').open('wb') as log:
         process=subprocess.Popen([args.java,'-Dfile.encoding=UTF-8','-jar',str(war)],cwd=out,env=env,stdout=log,stderr=subprocess.STDOUT)
     until(lambda:client.get('/health/ready').is_success)

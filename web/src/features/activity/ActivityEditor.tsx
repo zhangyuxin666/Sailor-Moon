@@ -77,7 +77,7 @@ function NewActivity() {
   if (mode === 'manual') return <ActivityForm classes={classes} classId={classId} onBack={() => setMode('choose')} />;
 
   return <div className="workspace-page workspace-editor">
-    <Link className="ws-button light workspace-back" to="/activity">‹ 返回任务管理</Link>
+    <Link className="ws-button light workspace-back" to="/activity">‹ 返回活动管理</Link>
     <header className="ws-header workspace-heading"><h1>{mode === 'ai' ? 'AI 生成活动' : '新建活动'}</h1></header>
     {mode === 'ai' ? <form className="ws-panel ws-form" onSubmit={generate}>
       <label>描述你想举办的活动
@@ -143,6 +143,7 @@ function ActivityForm({ draft, classId, classes, onBack }: {
   const [title, setTitle] = useState(draft?.draft.title ?? '');
   const [description, setDescription] = useState(draft?.draft.description || draft?.draft.summary || '');
   const [eventTime, setEventTime] = useState(isoToLocal(draft?.draft.event_time));
+  const [notifyClass, setNotifyClass] = useState(draft?.draft.workflow.publish_message ?? true);
   const [createForm, setCreateForm] = useState(draft?.draft.workflow.create_form ?? false);
   const [fields, setFields] = useState<PublicFormField[]>(registrationQuestions(draft?.draft.form_fields ?? []));
   const initialAnswers = draft?.draft.input as { answers?: Record<string, string> } | undefined;
@@ -186,7 +187,7 @@ function ActivityForm({ draft, classId, classes, onBack }: {
         title: title.trim(),
         description: description.trim(),
         event_time: localToISO(eventTime),
-        workflow: { publish_message: false, ...draft?.draft.workflow, create_form: createForm },
+        workflow: { ...draft?.draft.workflow, publish_message: notifyClass, create_form: createForm },
         form_fields: formFields,
         input: { ...(draft?.draft.input as object), answers: Object.fromEntries(Object.entries(answers).filter(([, value]) => value.trim())) },
       };
@@ -219,7 +220,7 @@ function ActivityForm({ draft, classId, classes, onBack }: {
 
   return <div className="workspace-page workspace-editor">
     {onBack ? <button className="ws-button light workspace-back" type="button" disabled={!!action} onClick={onBack}>‹ 返回创建方式</button>
-      : <Link className="ws-button light workspace-back" to="/activity">‹ 返回任务管理</Link>}
+      : <Link className="ws-button light workspace-back" to="/activity">‹ 返回活动管理</Link>}
     <header className="ws-header workspace-heading">
       <h1>{draft ? '编辑活动' : '人工手写活动'}</h1>
       {saved && <span className="ws-tag amber">编辑中</span>}
@@ -237,6 +238,7 @@ function ActivityForm({ draft, classId, classes, onBack }: {
           <input maxLength={5000} value={answers[question] ?? ''} onChange={(event) => setAnswers({ ...answers, [question]: event.target.value })} />
         </label>)}
         <label className="workspace-check"><input type="checkbox" checked={createForm} onChange={(event) => setCreateForm(event.target.checked)} /> 开放报名表单</label>
+        <label className="workspace-check"><input type="checkbox" checked={notifyClass} onChange={e => setNotifyClass(e.target.checked)} /> 发布时通知班级群聊</label>
         {createForm && <section className="workspace-questions" aria-label="报名表单">
           <h2>报名表单</h2>
           <p>默认必填：{fields.filter((field) => field.name === 'name' || field.name === 'contact').map((field) => field.label).join('、')}</p>
@@ -262,7 +264,7 @@ function ActivityForm({ draft, classId, classes, onBack }: {
       {error && <p className="auth-error" role="alert">{error}</p>}
       <div className="workspace-submit">
         <button className="ws-button light" type="button" disabled={!!action} onClick={() => void save(false)}>{action === 'save' ? '正在保存…' : '保存草稿'}</button>
-        <button className="ws-button" type="submit" disabled={!!action}>{action === 'publish' ? '正在提交…' : '提交'}</button>
+        <button className="ws-button" type="submit" disabled={!!action}>{action === 'publish' ? '正在发布…' : '发布活动'}</button>
       </div>
     </form>
   </div>;

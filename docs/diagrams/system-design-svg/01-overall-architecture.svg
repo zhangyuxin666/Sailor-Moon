@@ -48,6 +48,6 @@
 <text x="930" y="544" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="#263322">文件存储</text>
 <text x="930" y="568" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="13" font-weight="normal" fill="#263322">上传与分片</text>
 <rect x="1090" y="650" width="210" height="90" rx="14" fill="#F2F2F2" stroke="#595959" stroke-width="2" filter="url(#shadow)"/>
-<text x="1195" y="684" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="#263322">QQ Gateway</text>
-<text x="1195" y="708" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="13" font-weight="normal" fill="#263322">QQ开放平台</text>
+<text x="1195" y="684" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="#263322">班级群聊</text>
+<text x="1195" y="708" text-anchor="middle" dominant-baseline="middle" font-family="Microsoft YaHei" font-size="13" font-weight="normal" fill="#263322">站内消息</text>
 </svg>

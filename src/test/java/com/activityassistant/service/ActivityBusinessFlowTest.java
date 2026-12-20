@@ -33,7 +33,7 @@ class ActivityBusinessFlowTest {
     private final ReplicaReads replicaReads = mock(ReplicaReads.class);
     private final ActivityMapper activityMapper = mock(ActivityMapper.class);
     private final ActivityService service = new ActivityService(replicaReads, activityMapper, mock(BackgroundJobService.class), runs,
-            mock(ClassroomService.class), mock(QqService.class), new ObjectMapper(), mock(ActivityOrchestrator.class),
+            mock(ClassroomService.class), new ObjectMapper(), mock(ActivityOrchestrator.class),
             mock(ExecutionJournal.class), mock(RunLifecycleService.class),registrationService,taskService,gate);
     private final AccountPrincipal student = new AccountPrincipal("student-id", "student", "同名", "", "participant", "active", "now", 0);
 

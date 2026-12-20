@@ -25,7 +25,7 @@
 
 ### 2.2 系统边界
 
-系统内部包含 React Web、Spring Boot 业务后端、FastAPI AI/RAG 服务、PostgreSQL/pgvector、RabbitMQ 和可选 QQ Gateway。短信、微信、QQ 开放平台及大模型/Embedding 服务属于外部系统。未配置外部凭据时，核心站内业务应继续工作，并明确显示降级状态。
+系统内部包含 React Web、Spring Boot 业务后端、FastAPI AI/RAG 服务、PostgreSQL/pgvector、RabbitMQ 。短信、微信及大模型/Embedding 服务属于外部系统。未配置外部凭据时，核心站内业务应继续工作，并明确显示降级状态。
 
 ## 3. 用户角色与权限
 
@@ -50,7 +50,7 @@
 4. PostgreSQL 16 是唯一业务事实源；pgvector 保存文档向量；Flyway 管理数据库结构版本。
 5. RabbitMQ 发布后端领域事件；当前用于实时数据大屏的跨实例刷新通知。
 6. SSE 保持服务器到浏览器的单向长连接，用于数据大屏和站内通知实时更新。
-7. QQ Gateway 负责 QQ 平台长连接与消息发送，Spring Boot 仍负责业务权限和幂等。
+7. 班级群聊复用 WebSocket 推送变更，Spring Boot 仍负责业务权限和幂等。
 
 ## 5. 模块设计
 
@@ -70,7 +70,7 @@
 - `security`：会话认证、安全过滤、密码哈希和访问控制。
 - `service`：活动、班级、任务、报名、签到、反馈、文件、模板、复盘和知识库业务。
 - `orchestration`：Agent运行协议、步骤日志、工具编排和恢复。
-- `integration`：FastAPI 与 QQ Gateway 客户端。
+- `integration`：FastAPI 客户端。
 - `persistence`：Spring JDBC 数据访问、主从读路由和事务。
 - `config`：应用、登录方式、RabbitMQ和安全配置。
 
@@ -103,7 +103,7 @@
 3. FastAPI结合RAG资料返回结构化草案；不可用时返回离线规则建议。
 4. 管理员修改标题、时间、任务、表单和流程开关并确认发布。
 5. Spring Boot保存确认快照，创建活动、运行记录和后台任务。
-6. Worker按固定工具集合执行表单、任务、日历、提醒和QQ投递。
+6. Worker按固定工具集合执行表单、任务、日历、提醒和群聊通知。
 7. 参与者报名、执行任务、提交材料、签到和反馈。
 8. 数据变化通过RabbitMQ和SSE更新数据大屏。
 9. 管理员结束活动并生成复盘；复盘保存统计快照、正文、版本和生成信息。
@@ -175,11 +175,11 @@ Spring Boot从登录身份确定 `organization_id`，而不是信任浏览器传
 
 ## 10. 接口设计原则
 
-- 浏览器仅调用Spring Boot业务接口，不直接调用FastAPI、数据库或QQ Gateway。
+- 浏览器仅调用Spring Boot业务接口，不直接调用FastAPI、数据库。
 - API使用JSON；文件上传/下载和SSE按相应媒体类型处理。
 - 登录身份来自服务端会话Cookie，敏感资源不接受客户端指定组织作为授权依据。
 - FastAPI内部接口要求 `X-Internal-Token`。
-- QQ Gateway接口要求独立网关令牌与 `Idempotency-Key`。
+
 - 参数错误返回4xx；服务异常返回受控错误，不向前端泄露密钥、JDBC地址或内部堆栈。
 
 主要接口分组包括 `/auth`、`/account`、`/classes`、`/agent`、`/activities`、`/tasks`、`/forms`、`/participation`、`/knowledge`、`/business-templates`、`/analytics`、`/notifications` 和 `/files`。完整字段契约以 `docs/API.md` 和代码中的请求模型为准。
@@ -203,9 +203,9 @@ Spring Boot从登录身份确定 `organization_id`，而不是信任浏览器传
 - RabbitMQ负责实例间事件分发；SSE负责服务端到浏览器的实时推送。
 - 大屏事件使用300ms防抖；RabbitMQ异常时单实例本地广播降级。
 - 前端SSE异常时自动轮询；服务端心跳清理失效连接。
-- PostgreSQL、上传目录和QQ投递日志纳入备份；恢复必须在隔离项目中验证。
+- PostgreSQL、上传目录和密钥纳入备份；恢复必须在隔离项目中验证。
 
-当前RabbitMQ大屏事件属于“缓存失效通知”，不是业务事实。若将QQ、提醒等关键业务迁入消息队列，应补充事务Outbox、Publisher Confirm、死信队列和消费幂等。
+当前RabbitMQ大屏事件属于“缓存失效通知”，不是业务事实。若将提醒等关键业务迁入消息队列，应补充事务Outbox、Publisher Confirm、死信队列和消费幂等。
 
 ## 13. 部署设计
 
@@ -213,7 +213,7 @@ Spring Boot从登录身份确定 `organization_id`，而不是信任浏览器传
 
 ### 13.1 单实例开发
 
-`compose.yml`启动PostgreSQL、RabbitMQ、FastAPI、Spring Boot/Tomcat，并可选启动QQ Gateway。浏览器访问 `http://127.0.0.1:8080`。
+`compose.yml`启动PostgreSQL、RabbitMQ、FastAPI、Spring Boot/Tomcat。浏览器访问 `http://127.0.0.1:8080`。
 
 ### 13.2 双实例演示
 
@@ -221,7 +221,7 @@ Spring Boot从登录身份确定 `organization_id`，而不是信任浏览器传
 
 ### 13.3 生产部署
 
-`compose.prod.yml`由Caddy提供HTTPS入口。数据库、RabbitMQ、AI与网关仅在内部网络通信，生产凭据通过独立环境文件注入，数据与上传文件使用持久卷。
+`compose.prod.yml`由Caddy提供HTTPS入口。数据库、RabbitMQ、AI仅在内部网络通信，生产凭据通过独立环境文件注入，数据与上传文件使用持久卷。
 
 ## 14. 测试与质量保证
 
@@ -231,7 +231,7 @@ Spring Boot从登录身份确定 `organization_id`，而不是信任浏览器传
 - Compose：配置展开、健康检查和单/双实例集成验证。
 - 关键验收：跨组织拒绝、重复请求幂等、容量并发、任务接管、SSE降级、备份恢复。
 
-截至2026-11-21的本地验证记录为Java 268项测试无失败、AI 35项测试通过、前端生产构建通过。测试数量不替代真实QQ、远程模型和生产并发环境的验收。
+截至2026-11-21的本地验证记录为Java 268项测试无失败、AI 35项测试通过、前端生产构建通过。测试数量不替代真实远程模型和生产并发环境的验收。
 
 ## 15. 已知限制与演进建议
 
@@ -240,7 +240,7 @@ Spring Boot从登录身份确定 `organization_id`，而不是信任浏览器传
 3. 为RabbitMQ生产者、消费者、防抖和多实例SSE增加专项集成测试。
 4. 按组织、班级和周期合并相同大屏查询，降低高并发统计开销。
 5. 关键异步业务采用事务Outbox、确认、重试、死信和幂等消费。
-6. 使用真实QQ、短信、微信和模型凭据完成实网验收。
+6. 使用真实短信、微信和模型凭据完成实网验收。
 7. 增加指标、日志聚合、消息积压告警和容量压测。
 
 ## 16. Visio图纸清单

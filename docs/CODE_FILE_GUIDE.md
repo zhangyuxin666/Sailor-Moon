@@ -32,7 +32,6 @@
 | Java 接口 | [`src/main/java/com/activityassistant/controller/DeliveryRecoveryController.java`](../src/main/java/com/activityassistant/controller/DeliveryRecoveryController.java) | 提供投递结果核对与提醒重试入口 |
 | Java 接口 | [`src/main/java/com/activityassistant/controller/ExportController.java`](../src/main/java/com/activityassistant/controller/ExportController.java) | 提供业务 CSV 下载接口并设置响应头 |
 | Java 接口 | [`src/main/java/com/activityassistant/controller/FileController.java`](../src/main/java/com/activityassistant/controller/FileController.java) | 提供分片上传、进度、完成、取消、文件列表与下载等接口 |
-| Java 接口 | [`src/main/java/com/activityassistant/controller/InternalQqController.java`](../src/main/java/com/activityassistant/controller/InternalQqController.java) | 接收来自 QQ 网关的内部事件 |
 | Java 接口 | [`src/main/java/com/activityassistant/controller/KnowledgeController.java`](../src/main/java/com/activityassistant/controller/KnowledgeController.java) | 提供知识资料维护和重索引接口 |
 | Java 接口 | [`src/main/java/com/activityassistant/controller/LoginMethodsController.java`](../src/main/java/com/activityassistant/controller/LoginMethodsController.java) | 提供微信扫码、手机号验证码及绑定和解绑接口 |
 | Java 接口 | [`src/main/java/com/activityassistant/controller/ManagementController.java`](../src/main/java/com/activityassistant/controller/ManagementController.java) | 提供报名设置、取消、改期、任务管理、变更记录和站内通知接口 |
@@ -79,10 +78,7 @@
 | Java 业务 | [`src/main/java/com/activityassistant/service/orchestration/AgentResult.java`](../src/main/java/com/activityassistant/service/orchestration/AgentResult.java) | 定义编排结束返回的执行结果 |
 | Java 业务 | [`src/main/java/com/activityassistant/service/orchestration/ExecutionJournal.java`](../src/main/java/com/activityassistant/service/orchestration/ExecutionJournal.java) | 记录步骤开始、完成、失败及之前结果的复用 |
 | Java 业务 | [`src/main/java/com/activityassistant/service/orchestration/RunStatus.java`](../src/main/java/com/activityassistant/service/orchestration/RunStatus.java) | 定义运行状态及状态协议 |
-| Java 业务 | [`src/main/java/com/activityassistant/service/OutboundDeliveryService.java`](../src/main/java/com/activityassistant/service/OutboundDeliveryService.java) | 用幂等键执行外部投递并处理不确定结果 |
-| Java 业务 | [`src/main/java/com/activityassistant/service/OutboundStore.java`](../src/main/java/com/activityassistant/service/OutboundStore.java) | 保存和推进外部投递状态、凭据与幂等记录 |
 | Java 业务 | [`src/main/java/com/activityassistant/service/ParticipationService.java`](../src/main/java/com/activityassistant/service/ParticipationService.java) | 管理开放设置、参与者快照、签到、反馈和到场统计 |
-| Java 业务 | [`src/main/java/com/activityassistant/service/QqService.java`](../src/main/java/com/activityassistant/service/QqService.java) | 处理 QQ 群授权、群消息事件及活动通知业务 |
 | Java 业务 | [`src/main/java/com/activityassistant/service/RecapService.java`](../src/main/java/com/activityassistant/service/RecapService.java) | 核验权限、调用 AI 生成复盘，并管理生成结果 |
 | Java 业务 | [`src/main/java/com/activityassistant/service/RecapStore.java`](../src/main/java/com/activityassistant/service/RecapStore.java) | 保存可信统计快照、复盘版本及状态 |
 | Java 业务 | [`src/main/java/com/activityassistant/service/RegistrationService.java`](../src/main/java/com/activityassistant/service/RegistrationService.java) | 处理报名容量、截止、并发锁、重复提交、回执与取消 |
@@ -117,9 +113,7 @@
 | MyBatis SQL | [`src/main/java/com/activityassistant/mapper/KnowledgeMapper.java`](../src/main/java/com/activityassistant/mapper/KnowledgeMapper.java) | 文档与分片、向量版本、去重和索引数据 SQL |
 | MyBatis SQL | [`src/main/java/com/activityassistant/mapper/LoginMethodMapper.java`](../src/main/java/com/activityassistant/mapper/LoginMethodMapper.java) | 登录绑定、验证码、微信授权状态与会话相关 SQL |
 | MyBatis SQL | [`src/main/java/com/activityassistant/mapper/ManagementMapper.java`](../src/main/java/com/activityassistant/mapper/ManagementMapper.java) | 活动管理查询、通知列表和变更记录相关 SQL |
-| MyBatis SQL | [`src/main/java/com/activityassistant/mapper/OutboundMapper.java`](../src/main/java/com/activityassistant/mapper/OutboundMapper.java) | 外部投递的幂等键、锁定与状态持久化 SQL |
 | MyBatis SQL | [`src/main/java/com/activityassistant/mapper/ParticipationMapper.java`](../src/main/java/com/activityassistant/mapper/ParticipationMapper.java) | 参与者快照、签到、反馈、开放状态及统计 SQL |
-| MyBatis SQL | [`src/main/java/com/activityassistant/mapper/QqMapper.java`](../src/main/java/com/activityassistant/mapper/QqMapper.java) | QQ 群、绑定码及权限关联数据 SQL |
 | MyBatis SQL | [`src/main/java/com/activityassistant/mapper/RecapMapper.java`](../src/main/java/com/activityassistant/mapper/RecapMapper.java) | 复盘统计、快照、版本和生成记录 SQL |
 | MyBatis SQL | [`src/main/java/com/activityassistant/mapper/RegistrationMapper.java`](../src/main/java/com/activityassistant/mapper/RegistrationMapper.java) | 表单锁定、报名计数、保存、回执及取消 SQL |
 | MyBatis SQL | [`src/main/java/com/activityassistant/mapper/ReplicationMapper.java`](../src/main/java/com/activityassistant/mapper/ReplicationMapper.java) | 读取 PostgreSQL 主从复制及 WAL 状态 |
@@ -134,7 +128,7 @@
 | Java 持久化模型 | [`src/main/java/com/activityassistant/entity/NewRegistration.java`](../src/main/java/com/activityassistant/entity/NewRegistration.java) | 封装插入报名记录时所需字段 |
 | Java 持久化模型 | [`src/main/java/com/activityassistant/entity/SubmissionFile.java`](../src/main/java/com/activityassistant/entity/SubmissionFile.java) | 描述作业提交关联文件的数据 |
 | Java 配置 | [`src/main/java/com/activityassistant/config/DatabaseMigrationConfig.java`](../src/main/java/com/activityassistant/config/DatabaseMigrationConfig.java) | 使用 Flyway 基线初始化空库，并让旧库按原始历史继续校验和升级 |
-| Java 配置 | [`src/main/java/com/activityassistant/config/AppProperties.java`](../src/main/java/com/activityassistant/config/AppProperties.java) | 集中读取应用参数，包括会话、存储、AI 和 QQ 配置 |
+| Java 配置 | [`src/main/java/com/activityassistant/config/AppProperties.java`](../src/main/java/com/activityassistant/config/AppProperties.java) | 集中读取应用参数，包括会话、存储、AI配置 |
 | Java 配置 | [`src/main/java/com/activityassistant/config/HttpClientConfig.java`](../src/main/java/com/activityassistant/config/HttpClientConfig.java) | 注册供服务间调用使用的 HTTP 客户端 |
 | Java 配置 | [`src/main/java/com/activityassistant/config/LoginMethodProperties.java`](../src/main/java/com/activityassistant/config/LoginMethodProperties.java) | 读取微信扫码和短信登录相关配置 |
 | Java 配置 | [`src/main/java/com/activityassistant/config/RabbitEventConfig.java`](../src/main/java/com/activityassistant/config/RabbitEventConfig.java) | 声明 RabbitMQ 主题交换机、每实例临时队列和大屏路由绑定 |
@@ -145,7 +139,6 @@
 | 认证安全 | [`src/main/java/com/activityassistant/security/PasswordHasher.java`](../src/main/java/com/activityassistant/security/PasswordHasher.java) | 用 PBKDF2 对密码加盐派生并校验 |
 | 认证安全 | [`src/main/java/com/activityassistant/security/SessionAuthenticationFilter.java`](../src/main/java/com/activityassistant/security/SessionAuthenticationFilter.java) | 从 Cookie 查会话、建立 Spring Security 身份并限制未改初始密码账号 |
 | 服务调用 | [`src/main/java/com/activityassistant/integration/AiClient.java`](../src/main/java/com/activityassistant/integration/AiClient.java) | 封装 Java 对 FastAPI 内部接口的调用 |
-| 服务调用 | [`src/main/java/com/activityassistant/integration/QqGatewayClient.java`](../src/main/java/com/activityassistant/integration/QqGatewayClient.java) | 封装 Java 对 QQ 网关发送及投递查询接口的调用 |
 | 数据源 | [`src/main/java/com/activityassistant/persistence/ReplicaReads.java`](../src/main/java/com/activityassistant/persistence/ReplicaReads.java) | 管理只读连接池、WAL 同步屏障、从库回退和分流计数 |
 | Java 公共工具 | [`src/main/java/com/activityassistant/support/ApiException.java`](../src/main/java/com/activityassistant/support/ApiException.java) | 携带业务错误信息和 HTTP 状态的异常 |
 | Java 公共工具 | [`src/main/java/com/activityassistant/support/ChunkChecksumException.java`](../src/main/java/com/activityassistant/support/ChunkChecksumException.java) | 标识上传分片校验和不一致 |
@@ -182,7 +175,7 @@
 | 前端业务 | [`web/src/features/activity/RecapPanel.tsx`](../web/src/features/activity/RecapPanel.tsx) | 提供复盘生成、历史版本和结果展示 |
 | 前端业务 | [`web/src/features/activity/RunPanel.tsx`](../web/src/features/activity/RunPanel.tsx) | 呈现运行步骤、缺失信息、补充与恢复操作 |
 | 前端业务 | [`web/src/features/classroom/Assignments.tsx`](../web/src/features/classroom/Assignments.tsx) | 展示班级作业，支持提交或管理作业 |
-| 前端业务 | [`web/src/features/classroom/Members.tsx`](../web/src/features/classroom/Members.tsx) | 管理成员名册、导入和班级 QQ 群相关操作 |
+| 前端业务 | `web/src/features/classroom/Members.tsx` | 班级成员管理 |
 | 前端业务 | [`web/src/features/classroom/ParticipantTasks.tsx`](../web/src/features/classroom/ParticipantTasks.tsx) | 展示分配给参与者的任务并支持更新状态 |
 | 前端业务 | [`web/src/features/dashboard/Analytics.tsx`](../web/src/features/dashboard/Analytics.tsx) | 显示组织大屏图表，处理 SSE 与出错后的轮询 |
 | 前端业务 | [`web/src/features/dashboard/Favorites.tsx`](../web/src/features/dashboard/Favorites.tsx) | 展示当前账号收藏的活动 |
@@ -236,12 +229,6 @@
 | AI 服务 | [`ai_service/rag.py`](../ai_service/rag.py) | 生成或降级计算嵌入，按组织和模型配置检索相关分片 |
 | AI 服务 | [`ai_service/requirements.lock`](../ai_service/requirements.lock) | 锁定 AI 服务 Python 运行依赖 |
 | AI 服务 | [`ai_service/requirements.txt`](../ai_service/requirements.txt) | 声明对应 Python 环境需要安装的依赖 |
-| QQ 网关 | [`qq-gateway/delivery-cache.mjs`](../qq-gateway/delivery-cache.mjs) | 合并相同幂等键的并发请求并缓存投递结果 |
-| QQ 网关 | [`qq-gateway/gateway-http.mjs`](../qq-gateway/gateway-http.mjs) | 提供内部消息传输与投递查询 HTTP 接口 |
-| QQ 网关 | [`qq-gateway/package-lock.json`](../qq-gateway/package-lock.json) | 锁定相应 Node 项目依赖的实际解析版本 |
-| QQ 网关 | [`qq-gateway/package.json`](../qq-gateway/package.json) | 定义相应 Node 项目的依赖、启动和测试脚本 |
-| QQ 网关 | [`qq-gateway/persistent-delivery.mjs`](../qq-gateway/persistent-delivery.mjs) | 将网关投递记录持久化以供重启后查询 |
-| QQ 网关 | [`qq-gateway/server.mjs`](../qq-gateway/server.mjs) | 启动 QQ 网关，接收 QQ 连接与入站事件 |
 | Flink 演示 | [`scripts/flink/activity-interest-app.sql`](../scripts/flink/activity-interest-app.sql) | 定义真实业务流的 Flink 去重、窗口聚合及 Kafka 输出 |
 | Flink 演示 | [`scripts/flink/activity-interest-stream.sql`](../scripts/flink/activity-interest-stream.sql) | 定义模拟行为事件的 Flink 窗口演示和结果输出 |
 | Flink 演示 | [`scripts/flink/app.ps1`](../scripts/flink/app.ps1) | 启动 Kafka/Flink 栈并部署真实业务 Flink SQL 作业 |
@@ -259,7 +246,6 @@
 | 构建与运维 | [`compose.yml`](../compose.yml) | 编排开发单实例 API、AI、PostgreSQL、RabbitMQ 等服务 |
 | 构建与运维 | [`deploy/docker/Dockerfile.ai`](../deploy/docker/Dockerfile.ai) | 构建运行 FastAPI 的 Python 镜像 |
 | 构建与运维 | [`deploy/docker/Dockerfile.api`](../deploy/docker/Dockerfile.api) | 构建 React、打包 WAR，并放入外部 Tomcat 运行镜像 |
-| 构建与运维 | [`deploy/docker/Dockerfile.gateway`](../deploy/docker/Dockerfile.gateway) | 构建运行 QQ 网关的 Node.js 镜像 |
 | 构建与运维 | [`deploy/postgres/pg_hba.conf`](../deploy/postgres/pg_hba.conf) | 定义 PostgreSQL 客户端与复制连接认证规则 |
 | 构建与运维 | [`deploy/postgres/setup-primary.sh`](../deploy/postgres/setup-primary.sh) | 初始化主库复制账号及其所需权限 |
 | 构建与运维 | [`deploy/postgres/start-replica.sh`](../deploy/postgres/start-replica.sh) | 以主库基础备份初始化并启动 PostgreSQL 从库 |
@@ -296,7 +282,7 @@
 | Java 测试 | [`src/test/java/com/activityassistant/service/AuthRegistrationDatabaseTest.java`](../src/test/java/com/activityassistant/service/AuthRegistrationDatabaseTest.java) | 用数据库验证注册的持久化行为 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/AuthRegistrationTest.java`](../src/test/java/com/activityassistant/service/AuthRegistrationTest.java) | 验证账号注册逻辑、输入及约束 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/AuthServiceSecurityTest.java`](../src/test/java/com/activityassistant/service/AuthServiceSecurityTest.java) | 验证改密成功撤销所有会话及错误密码处理 |
-| Java 测试 | [`src/test/java/com/activityassistant/service/ClassroomSecurityTest.java`](../src/test/java/com/activityassistant/service/ClassroomSecurityTest.java) | 验证跨组织成员导入、班级及 QQ 权限边界 |
+| Java 测试 | [`src/test/java/com/activityassistant/service/ClassroomSecurityTest.java`](../src/test/java/com/activityassistant/service/ClassroomSecurityTest.java) | 验证跨组织成员导入、班级及群聊权限边界 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/ConfirmedPlansTest.java`](../src/test/java/com/activityassistant/service/ConfirmedPlansTest.java) | 验证人工确认字段覆盖生成计划并保留有效任务、物料和表单结构 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/ExportServiceTest.java`](../src/test/java/com/activityassistant/service/ExportServiceTest.java) | 验证数据导出范围与生成结果 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/FileServiceTest.java`](../src/test/java/com/activityassistant/service/FileServiceTest.java) | 验证文件服务上传、校验或权限相关规则 |
@@ -308,9 +294,7 @@
 | Java 测试 | [`src/test/java/com/activityassistant/service/orchestration/AgentProtocolTest.java`](../src/test/java/com/activityassistant/service/orchestration/AgentProtocolTest.java) | 验证上下文与结果输出的协议字段 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/orchestration/RunStatusTest.java`](../src/test/java/com/activityassistant/service/orchestration/RunStatusTest.java) | 验证状态值、解析及终止状态 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/orchestration/TaskIdentitySecurityTest.java`](../src/test/java/com/activityassistant/service/orchestration/TaskIdentitySecurityTest.java) | 验证同名用户通过账号 ID 区分、班级范围和历史计划身份处理 |
-| Java 测试 | [`src/test/java/com/activityassistant/service/OutboundDeliveryServiceTest.java`](../src/test/java/com/activityassistant/service/OutboundDeliveryServiceTest.java) | 验证外部投递和状态处理 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/ParticipationRulesTest.java`](../src/test/java/com/activityassistant/service/ParticipationRulesTest.java) | 验证签到、反馈和开放设置的业务限制 |
-| Java 测试 | [`src/test/java/com/activityassistant/service/QqAuthorizationTest.java`](../src/test/java/com/activityassistant/service/QqAuthorizationTest.java) | 验证群授权、绑定码、组织范围及跨组织拒绝 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/RecapPrivacyTest.java`](../src/test/java/com/activityassistant/service/RecapPrivacyTest.java) | 验证复盘流程的数据范围和隐私约束 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/RegistrationReplayTest.java`](../src/test/java/com/activityassistant/service/RegistrationReplayTest.java) | 验证重复报名请求的重放处理 |
 | Java 测试 | [`src/test/java/com/activityassistant/service/RunLifecycleServiceTest.java`](../src/test/java/com/activityassistant/service/RunLifecycleServiceTest.java) | 验证补充信息、恢复条件及重试预算更新 |
@@ -334,14 +318,11 @@
 | AI 测试 | [`tests_ai/test_llm.py`](../tests_ai/test_llm.py) | 验证模型调用的处理及离线生成逻辑 |
 | AI 测试 | [`tests_ai/test_rag_chunk_search.py`](../tests_ai/test_rag_chunk_search.py) | 验证知识分片的检索范围和结果处理 |
 | AI 测试 | [`tests_ai/test_task_identity.py`](../tests_ai/test_task_identity.py) | 验证任务负责人账号身份的处理 |
-| QQ 测试 | [`qq-gateway/delivery-cache.test.mjs`](../qq-gateway/delivery-cache.test.mjs) | 测试网关内存投递缓存和并发合并 |
-| QQ 测试 | [`qq-gateway/persistent-delivery.test.mjs`](../qq-gateway/persistent-delivery.test.mjs) | 测试持久投递记录、恢复及重复请求 |
 | 验收与 CI | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | 配置 GitHub Actions 构建、测试、复制验收和报告归档 |
 | 验收与 CI | [`scripts/check.ps1`](../scripts/check.ps1) | 运行项目跨语言测试、构建、Compose 检查与可选离线验收 |
 | 验收与 CI | [`scripts/qa/e2e_offline.py`](../scripts/qa/e2e_offline.py) | 离线运行跨服务端到端业务验收 |
 | 验收与 CI | [`scripts/qa/fixtures/Dockerfile.api-runtime`](../scripts/qa/fixtures/Dockerfile.api-runtime) | 用既有构建产物创建离线验收用的 API 镜像 |
 | 验收与 CI | [`scripts/qa/fixtures/Dockerfile.api-runtime.dockerignore`](../scripts/qa/fixtures/Dockerfile.api-runtime.dockerignore) | 约束验收镜像的构建上下文 |
-| 验收与 CI | [`scripts/qa/fixtures/offline-gateway.mjs`](../scripts/qa/fixtures/offline-gateway.mjs) | 为离线验收模拟 QQ 网关响应 |
 | 验收与 CI | [`scripts/qa/smoke_check.py`](../scripts/qa/smoke_check.py) | 对已运行服务做基本 HTTP 冒烟检查 |
 | 验收与 CI | [`scripts/qa/test_readwrite.py`](../scripts/qa/test_readwrite.py) | 验证真实 PostgreSQL 复制、从库分流、回退与恢复 |
 | 验收与 CI | [`scripts/qa/verify_file_transfers.py`](../scripts/qa/verify_file_transfers.py) | 验收文件断点传输并记录结果 |

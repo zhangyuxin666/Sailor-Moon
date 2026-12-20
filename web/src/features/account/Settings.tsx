@@ -15,6 +15,7 @@ import ValleyCharacterEditor, { storedAppearance, type CharacterAppearance } fro
 import { formatDate } from '../../lib/utils';
 import type { AuditLogResponse } from '../../types';
 
+// 操作审计只读取 detail_json 中的固定结果码。旧记录缺少字段或格式异常时留空，不把原始详情直接渲染出来。
 function auditResult(detail?: string) {
   if (!detail) return '';
   try {
@@ -23,6 +24,7 @@ function auditResult(detail?: string) {
   } catch { return ''; }
 }
 
+// 设置目录用 managerOnly 标记仅供管理者查看的审计入口。
 const settingsItems = [
   { key: 'account', label: '账号' }, { key: 'avatar', label: '头像' },
   { key: 'privacy', label: '隐私与数据' },
@@ -34,6 +36,7 @@ export default function Settings() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  // 先按基础角色过滤目录。强制改密时固定展示账号页，忽略 URL 中其他设置选项。
   const isManager = account?.role === 'manager';
   const mustChangePassword = passwordChangeRequired(account);
   const items = settingsItems.filter((item) => !item.managerOnly || isManager);
@@ -49,6 +52,7 @@ export default function Settings() {
   const [loggingOut, setLoggingOut] = useState(false);
 
   // 操作审计（仅管理者发起请求）
+  // 仅在审计页面加载最近记录。普通账号即使手工修改查询参数，也不会通过这里加载管理者日志。
   const { data: auditData, loading: auditLoading, error: auditError, reload: reloadAudit } = useApi<AuditLogResponse>(
     () =>
       showAudit
@@ -57,6 +61,7 @@ export default function Settings() {
     [showAudit],
   );
 
+  // 修改密码先检查重复提交、最小长度与两次输入一致性，原密码是否正确由服务器判断。
   async function handleChangePassword(e: FormEvent) {
     e.preventDefault();
     if (changing) return;
@@ -70,6 +75,7 @@ export default function Settings() {
     }
     setChanging(true);
     try {
+      // 只提交当前密码和新密码，目标账号由当前登录身份决定。
       await api('/auth/change-password', {
         method: 'POST',
         body: JSON.stringify({
@@ -77,6 +83,7 @@ export default function Settings() {
           new_password: newPassword,
         }),
       });
+      // 成功后清除输入，退出旧会话并跳转。登录页根据路由状态显示改密成功信息。
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -89,6 +96,7 @@ export default function Settings() {
     }
   }
 
+  // 主动退出与改密不能同时提交。退出完成后替换历史记录，减少回退到旧设置页的情况。
   async function handleLogout() {
     if (loggingOut || changing) return;
     setLoggingOut(true);
@@ -102,6 +110,7 @@ export default function Settings() {
     }
   }
 
+  // 没有指定设置项时显示当前角色有权使用的目录。
   if (!section) return <div className="workspace-page">
     <header className="ws-header workspace-heading"><h1>设置</h1></header>
     <section className="ws-panel" aria-label="设置选项">
@@ -118,6 +127,7 @@ export default function Settings() {
         <h1>{mustChangePassword ? '请先修改密码' : section.label}</h1>
       </header>
 
+      {/* 强制改密期间给出受限原因。改密成功后当前 Cookie 失效，需要使用新密码重新登录。 */}
       {mustChangePassword && <p className="reason-box" role="status">修改密码前，仅可修改密码或退出账号。修改成功后请使用新密码重新登录。</p>}
 
       <div className="ws-grid">
@@ -131,6 +141,7 @@ export default function Settings() {
               </p>
             </div>
           </div>
+          {/* 表单中的旧密码用于身份核验，新密码用于生成新的加盐摘要，确认密码只用于前端比对。 */}
           <form className="ws-form" onSubmit={handleChangePassword}>
             <label>
               当前密码
@@ -175,13 +186,16 @@ export default function Settings() {
           </form>
         </section>}
 
+        {/* 账号完成强制改密后才挂载登录方式和紧急电话表单，后者只读取本人的脱敏数据。 */}
         {showAccount && !mustChangePassword && <LoginMethodSettings />}
         {showAccount && !mustChangePassword && <PrivateContact />}
 
+        {/* 用用户名区分头像编辑器实例，避免账号切换后复用旧的外观编辑状态。 */}
         {section.key === 'avatar' && account && <AvatarSettings key={account.username} username={account.username}
           name={account.display_name} role={isManager ? '管理者' : '参与者'} />}
 
         {/* 隐私与数据 */}
+        {/* 隐私页集中提供本人数据和协议相关入口。 */}
         {section.key === 'privacy' && <section className="ws-panel">
           <div className="ws-panel-title">
             <div>
@@ -200,6 +214,7 @@ export default function Settings() {
         </section>}
 
         {/* 登录会话 */}
+        {/* 退出按钮与上方的改密提交共用忙碌状态，避免重叠操作。 */}
         {showAccount && <section className="ws-panel">
           <div className="ws-panel-title">
             <div>
@@ -214,6 +229,7 @@ export default function Settings() {
       </div>
 
       {/* 操作审计（仅管理者） */}
+      {/* 管理者可以主动刷新审计列表。记录按后端返回顺序展示，空列表和加载失败分别处理。 */}
       {showAudit && (
         <section className="ws-panel" style={{ marginTop: 13 }}>
           <div className="ws-panel-title">
@@ -247,10 +263,12 @@ export default function Settings() {
   );
 }
 
+// 头像外观按当前用户名读写本地偏好，与登录凭证和权限分开保存。
 function AvatarSettings({ username, name, role }: { username: string; name: string; role: string }) {
   const { showToast } = useToast();
   const [appearance, setAppearance] = useState<CharacterAppearance>(() => storedAppearance(username));
 
+  // 保存后通知 Layout 刷新头像，无需重新申请会话。
   function save() {
     try {
       localStorage.setItem('valley-character:' + username, JSON.stringify(appearance));

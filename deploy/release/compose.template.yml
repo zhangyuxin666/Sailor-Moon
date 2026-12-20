@@ -77,8 +77,6 @@ services:
       SEARCH_SYNC_MODE: ${SEARCH_SYNC_MODE:-dual-write}
       SEARCH_INDEX_NAME: ${SEARCH_INDEX_NAME:-activity-search-v1}
       SEARCH_DEEP_INDEX_NAME: ${SEARCH_DEEP_INDEX_NAME:-activity-search-deep-v1}
-      QQ_GATEWAY_URL: http://qq-gateway:3000
-      QQ_GATEWAY_TOKEN: ${QQ_TOKEN:?}
       PUBLIC_BASE_URL: http://127.0.0.1:${APP_PORT:-18080}
       STORAGE_LOCAL_PATH: /app/data/uploads
       APP_INSTANCE_NAME: app-1

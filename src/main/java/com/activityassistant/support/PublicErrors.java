@@ -13,8 +13,6 @@ public final class PublicErrors {
         if(text.startsWith("投递结果未知"))return "投递结果未知，已停止自动重发，请核对投递记录";
         if(text.contains("租约")||text.contains("任务超时"))return "执行租约到期或任务超时，请检查运行后重试";
         if (text.startsWith("AI 服务")) return "AI 服务暂时不可用，请稍后重试";
-        if (text.startsWith("QQ Gateway") || text.startsWith("QQ 消息"))
-            return "QQ 消息暂时未能送达，请检查群连接后重试";
         if (text.contains("负责人")) return "任务负责人已失效或缺少账号信息，请重新确认方案";
         if (text.contains("活动时间") || text.contains("时间格式"))
             return "活动时间无效或尚未确认，请补充后继续";

@@ -86,7 +86,12 @@ public class ParticipationService {
         String now=LocalDateTime.now().toString();if(old==null)participation.insertFeedback(id,actor.id(),rating,comment,now,now);else participation.updateFeedback(rating,comment,now,id,actor.id());
         gate.audit(id,actor.id(),"participation.feedback","activity",id,Map.of("version",current+1));return remember(id,actor,request,"feedback",payload,Map.of("activity_id",id,"rating",rating,"comment",comment,"version",current+1));
     }
-    private Map<String,Object> basic(Map<String,Object> activity){var result=new LinkedHashMap<String,Object>();for(String key:List.of("id","title","status"))result.put(key,activity.get(key));result.put("event_time",gate.parse(activity.get("plan_json")).path("event_time").asText());return result;}
+    private Map<String,Object> basic(Map<String,Object> activity){var result=new LinkedHashMap<String,Object>();for(String key:List.of("id","title","status"))result.put(key,activity.get(key));
+        // 签到详情沿用活动列表的名称，签到和反馈权限仍由原状态码决定。
+        result.put("status_label", participation.statusLabel(String.valueOf(activity.get("id")), String.valueOf(activity.get("status"))));
+        result.put("event_time",gate.parse(activity.get("plan_json")).path("event_time").asText());
+        return result;
+    }
     @Transactional
     public Map<String,Object> mine(String id,AccountPrincipal actor){var activity=gate.lock(id);member(id,actor.id());var result=new LinkedHashMap<String,Object>(settings(id));result.put("activity",basic(activity));boolean eligible=rostered(id,actor.id());result.put("eligible",eligible);result.put("message",eligible?"":"尚未进入成员快照，请联系创建者再次保存开放设置");var check=participation.findCheckIn(id,actor.id()).orElse(null);result.put("checked_in",check!=null);result.put("checked_in_at",check==null?null:check.get("checked_in_at"));result.put("feedback",participation.findFeedback(id,actor.id()).orElse(null));return result;}
     public Map<String,Object> activities(AccountPrincipal actor){

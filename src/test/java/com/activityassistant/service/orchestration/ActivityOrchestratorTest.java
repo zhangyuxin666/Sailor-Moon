@@ -6,7 +6,7 @@ import com.activityassistant.config.AppProperties;
 import com.activityassistant.integration.AiClient;
 import com.activityassistant.mapper.ActivityWorkflowMapper;
 import com.activityassistant.service.AgentRunService;
-import com.activityassistant.service.QqService;
+import com.activityassistant.service.ClassNotificationService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -39,10 +39,10 @@ class ActivityOrchestratorTest {
         FakeDb db = new FakeDb(activity);
         FakeAgentRuns agentRuns = new FakeAgentRuns();
         FakeAiClient ai = new FakeAiClient(properties(), plan);
-        FakeQqService qq = new FakeQqService();
+        FakeClassNotificationService chat = new FakeClassNotificationService();
         FakeJournal journal = new FakeJournal();
         ActivityOrchestrator orchestrator = new ActivityOrchestrator(
-                db, agentRuns, ai, qq, mapper, properties(), journal, null);
+                db, agentRuns, ai, chat, mapper, properties(), journal, null);
 
         // 学习点: Act：只执行一次完整的活动编排。
         Map<String, Object> result = orchestrator.run("a1");
@@ -56,13 +56,13 @@ class ActivityOrchestratorTest {
                 "start", "phase:planning", "planned", "phase:execution", "phase:delivery", "complete");
         assertThat(journal.steps()).containsSubsequence(
                 "generate_plan", "create_form", "assign_tasks", "create_calendar_event",
-                "schedule_reminder", "publish_qq", "complete_delivery");
+                "schedule_reminder", "publish_chat", "complete_delivery");
         assertThat(journal.keys()).containsSubsequence(
                 "plan:a1", "form:a1", "tasks:a1", "cal:a1", "reminder:a1",
-                "qq:announcement:a1", "delivery:a1");
+                "chat:announcement:a1", "delivery:a1");
         assertThat(db.updates).contains("running:a1");
         assertThat(db.updates).contains("ready:a1");
-        assertThat(qq.sentContents).hasSize(1);
+        assertThat(chat.sentContents).hasSize(1);
     }
 
     @Test
@@ -76,10 +76,10 @@ class ActivityOrchestratorTest {
         FakeDb db = new FakeDb(activity);
         FakeAgentRuns agentRuns = new FakeAgentRuns();
         FakeAiClient ai = new FakeAiClient(properties(), samplePlan());
-        FakeQqService qq = new FakeQqService();
+        FakeClassNotificationService chat = new FakeClassNotificationService();
         FakeJournal journal = new FakeJournal();
         ActivityOrchestrator orchestrator = new ActivityOrchestrator(
-                db, agentRuns, ai, qq, mapper, properties(), journal, null);
+                db, agentRuns, ai, chat, mapper, properties(), journal, null);
 
         Map<String, Object> first = orchestrator.run("a1");
         Map<String, Object> second = orchestrator.run("a1");
@@ -91,7 +91,7 @@ class ActivityOrchestratorTest {
         assertThat(db.formInserts).isEqualTo(1);
         assertThat(db.taskInserts).isEqualTo(1);
         assertThat(db.reminderInserts).isEqualTo(1);
-        assertThat(qq.sentContents).hasSize(1);
+        assertThat(chat.sentContents).hasSize(1);
     }
 
     @Test
@@ -105,10 +105,10 @@ class ActivityOrchestratorTest {
         FakeAgentRuns agentRuns = new FakeAgentRuns();
         agentRuns.run = Map.of("input_json", "{\"event_time\":\"2026-10-20T19:00:00\"}");
         FakeAiClient ai = new FakeAiClient(properties(), samplePlan());
-        FakeQqService qq = new FakeQqService();
+        FakeClassNotificationService chat = new FakeClassNotificationService();
         FakeJournal journal = new FakeJournal();
         ActivityOrchestrator orchestrator = new ActivityOrchestrator(
-                db, agentRuns, ai, qq, mapper, properties(), journal, null);
+                db, agentRuns, ai, chat, mapper, properties(), journal, null);
 
         orchestrator.run("a1");
 
@@ -133,7 +133,7 @@ class ActivityOrchestratorTest {
         FakeDb db = new FakeDb(activity);
         FakeAiClient ai = new FakeAiClient(properties(), samplePlan());
         ActivityOrchestrator orchestrator = new ActivityOrchestrator(
-                db, new FakeAgentRuns(), ai, new FakeQqService(), mapper, properties(), new FakeJournal(), null);
+                db, new FakeAgentRuns(), ai, new FakeClassNotificationService(), mapper, properties(), new FakeJournal(), null);
 
         Map<String, Object> result = orchestrator.run("a1");
 
@@ -149,10 +149,10 @@ class ActivityOrchestratorTest {
         plan.set("tool_intents", mapper.createArrayNode());
         FakeDb db = new FakeDb(activityWithPlan(plan));
         FakeAiClient ai = new FakeAiClient(properties(), samplePlan());
-        FakeQqService qq = new FakeQqService();
+        FakeClassNotificationService chat = new FakeClassNotificationService();
         FakeJournal journal = new FakeJournal();
         ActivityOrchestrator orchestrator = new ActivityOrchestrator(
-                db, new FakeAgentRuns(), ai, qq, mapper, properties(), journal, null);
+                db, new FakeAgentRuns(), ai, chat, mapper, properties(), journal, null);
 
         orchestrator.run("a1");
 
@@ -160,8 +160,8 @@ class ActivityOrchestratorTest {
         assertThat(db.formInserts).isZero();
         assertThat(db.taskInserts).isZero();
         assertThat(db.reminderInserts).isZero();
-        assertThat(qq.sentContents).isEmpty();
-        assertThat(journal.steps()).doesNotContain("create_form", "assign_tasks", "create_calendar_event", "schedule_reminder", "publish_qq");
+        assertThat(chat.sentContents).isEmpty();
+        assertThat(journal.steps()).doesNotContain("create_form", "assign_tasks", "create_calendar_event", "schedule_reminder", "publish_chat");
     }
 
     @Test
@@ -172,7 +172,7 @@ class ActivityOrchestratorTest {
         FakeAgentRuns runs = new FakeAgentRuns();
         FakeJournal journal = new FakeJournal();
         ActivityOrchestrator orchestrator = new ActivityOrchestrator(
-                db, runs, ai, new FakeQqService(), mapper, properties(), journal, null);
+                db, runs, ai, new FakeClassNotificationService(), mapper, properties(), journal, null);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> orchestrator.run("a1"))
                 .isInstanceOf(com.activityassistant.support.ApiException.class);
@@ -220,7 +220,7 @@ class ActivityOrchestratorTest {
 
     private AppProperties properties() {
         return new AppProperties("http://localhost", false, 1, 1, 1, "/tmp",
-                "Asia/Shanghai", "http://ai.local", "token", "", "", "", "", Duration.ofSeconds(1));
+                "Asia/Shanghai", "http://ai.local", "token", Duration.ofSeconds(1));
     }
 
     private static final class FakeDb implements ActivityWorkflowMapper {
@@ -303,7 +303,7 @@ class ActivityOrchestratorTest {
         }
 
         @Override public Map<String, Object> findChannelRow(String activityId) {
-            return Map.of("group_openid", "group-1");
+            return Map.of("class_id", "c1");
         }
 
         @Override public Map<String, Object> findOriginalDeliveryRow(String key) {
@@ -385,23 +385,17 @@ class ActivityOrchestratorTest {
         }
     }
 
-    private static final class FakeQqService extends QqService {
-        // 学习点: FakeQqService 不连接 QQ，只记录发送内容，供测试断言没有重复发送。
+    private static final class FakeClassNotificationService extends ClassNotificationService {
+        // 只记录群聊内容，检查同一任务的重试不会重复通知。
         private final List<String> sentContents = new ArrayList<>();
 
-        private FakeQqService() {
-            super(null, null, null, null);
+        private FakeClassNotificationService() {
+            super(null, null, null);
         }
-
         @Override
-        public boolean isGroupAuthorized(String organizationId, String groupOpenid) {
-            return "org-1".equals(organizationId) && "group-1".equals(groupOpenid);
-        }
-
-        @Override
-        public Map<String, Object> sendGroup(String groupOpenid, String content, String idempotencyKey) {
+        public Map<String, Object> activity(String activity, String room, String content, String kind, String key) {
             sentContents.add(content);
-            return Map.of("id", "qq-1");
+            return Map.of("id", "chat-1");
         }
     }
 

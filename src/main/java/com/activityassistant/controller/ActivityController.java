@@ -5,7 +5,6 @@ package com.activityassistant.controller;
 import com.activityassistant.dto.ApiModels;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.service.ActivityService;
-import com.activityassistant.service.QqService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -25,11 +24,9 @@ import java.util.Map;
 @RestController
 public class ActivityController {
     private final ActivityService activities;
-    private final QqService qq;
 
-    public ActivityController(ActivityService activities, QqService qq) {
+    public ActivityController(ActivityService activities) {
         this.activities = activities;
-        this.qq = qq;
     }
 
     @PostMapping("/activities")
@@ -37,17 +34,12 @@ public class ActivityController {
                                                 @Valid @RequestBody ApiModels.ActivityCreateRequest body) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(activities.create(AuthController.required(authentication), body.text(),
-                        body.publishToQq() == null || body.publishToQq(), body.classId()));
+                        body.notifyClass() == null || body.notifyClass(), body.classId()));
     }
 
     @GetMapping("/portal/activities")
     Map<String, Object> list(Authentication authentication) {
         return Map.of("activities", activities.list(AuthController.required(authentication)));
-    }
-
-    @GetMapping("/integrations/qq/status")
-    Map<String, Object> qqStatus(Authentication authentication) {
-        return qq.status(AuthController.required(authentication).username());
     }
 
     @PostMapping("/activities/{activityId}/messages")

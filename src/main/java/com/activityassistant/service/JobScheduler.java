@@ -26,20 +26,18 @@ public class JobScheduler {
     private final ActivityOrchestrator orchestrator;
     private final AgentRunService agentRuns;
     private final ClassroomService classroom;
-    private final QqService qq;
     private final AppProperties properties;
     private final ActivityGate gate;
     private final ChangeDeliveryService changes;
 
     public JobScheduler(JobSchedulerMapper scheduler, BackgroundJobService jobs, ActivityOrchestrator orchestrator, AgentRunService agentRuns,
-                        ClassroomService classroom, QqService qq, AppProperties properties, ActivityGate gate, ChangeDeliveryService changes, BackgroundJobMapper jobMapper) {
+                        ClassroomService classroom, AppProperties properties, ActivityGate gate, ChangeDeliveryService changes, BackgroundJobMapper jobMapper) {
         this.scheduler = scheduler;
         this.jobMapper = jobMapper;
         this.jobs = jobs;
         this.orchestrator = orchestrator;
         this.agentRuns = agentRuns;
         this.classroom = classroom;
-        this.qq = qq;
         this.properties = properties;
         this.gate = gate;
         this.changes = changes;
@@ -144,7 +142,7 @@ public class JobScheduler {
         String key = "reminder:" + reminderId;
         if (scheduler.findReceipt(key).isEmpty()) {
             String group = scheduler.findActivityChannel(activityId)
-                    .map(row -> String.valueOf(row.get("group_openid"))).orElse(null);
+                    .map(row -> String.valueOf(row.get("class_id"))).orElse(null);
             Map<String, Object> result;
             if (group != null) result = orchestrator.sendGroupMessage(
                     activityId, group, String.valueOf(reminder.get("message")), "reminder", key);

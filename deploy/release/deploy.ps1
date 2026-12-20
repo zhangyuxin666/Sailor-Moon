@@ -38,7 +38,7 @@ try {
     if(!(Test-Path .env)){
         if($Action -ne 'Start'){throw 'No runtime .env'}
         $settings=Get-Content .env.example -Raw
-        foreach($key in 'DB_PASS','MQ_PASS','AI_TOKEN','QQ_TOKEN'){
+        foreach($key in 'DB_PASS','MQ_PASS','AI_TOKEN'){
             $settings=$settings.Replace("GENERATE_$key",[guid]::NewGuid().ToString('N'))
         }
         $settings | Set-Content .env -Encoding ascii

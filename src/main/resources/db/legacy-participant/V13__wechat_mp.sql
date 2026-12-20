@@ -1,0 +1,1 @@
+ALTER TABLE wechat_login_states ADD COLUMN IF NOT EXISTS subject VARCHAR(200);

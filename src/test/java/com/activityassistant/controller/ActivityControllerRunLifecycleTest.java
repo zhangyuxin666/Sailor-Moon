@@ -5,7 +5,6 @@ package com.activityassistant.controller;
 import com.activityassistant.dto.ApiModels;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.service.ActivityService;
-import com.activityassistant.service.QqService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -22,7 +21,7 @@ import static org.mockito.Mockito.when;
 class ActivityControllerRunLifecycleTest {
     private final ActivityService activities = mock(ActivityService.class);
     private final ActivityController controller = new ActivityController(
-            activities, mock(QqService.class));
+            activities);
     private final AccountPrincipal account = new AccountPrincipal(
             "u1", "manager", "Manager", "", "manager", "active", "2026-10-18", 0);
     private final UsernamePasswordAuthenticationToken authentication =
