@@ -14,6 +14,9 @@ import java.util.Optional;
 
 @Mapper
 public interface ParticipationMapper {
+    @Select(ActivityStatusSql.BY_ID)
+    String statusLabel(@Param("id") String id, @Param("status") String status);
+
     @Select("""
             SELECT 1
             FROM activity_classes
@@ -184,7 +187,9 @@ public interface ParticipationMapper {
     }
 
     @Select("""
-            SELECT DISTINCT a.id,a.title,a.status,a.plan_json,COALESCE(p.attendance_open,false) attendance_open,COALESCE(p.feedback_open,false) feedback_open,(ci.account_id IS NOT NULL) checked_in,(f.account_id IS NOT NULL) feedback_submitted
+            SELECT DISTINCT a.id,a.title,a.status,a.plan_json,
+            """ + ActivityStatusSql.LABEL + """
+            ,COALESCE(p.attendance_open,false) attendance_open,COALESCE(p.feedback_open,false) feedback_open,(ci.account_id IS NOT NULL) checked_in,(f.account_id IS NOT NULL) feedback_submitted
             FROM activities a
             JOIN activity_classes ac ON ac.activity_id=a.id
             JOIN class_organizations co ON co.class_id=ac.class_id AND co.organization_id=ac.organization_id

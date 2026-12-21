@@ -1,12 +1,12 @@
 # 活动管家（Activity Assistant）
 
-面向班级和社团的活动协作平台：管理者用自然语言描述事务，系统生成可编辑草案，并在确认后完成作业收集、活动报名、任务分工、QQ 通知、日历提醒和复盘。
+面向班级和社团的活动协作平台：管理者用自然语言描述事务，系统生成可编辑草案，并在确认后完成作业收集、活动报名、任务分工、班级群聊通知、日历提醒和复盘。
 
 活动详情支持报名容量、截止与关闭、取消报名、整体取消和改期；任务支持说明、期限、优先级、前置依赖、待分配及改派。变更记录显示通知状态并支持失败重试，参与者按账号收到站内通知。管理操作及并发边界见 [API 文档](docs/API.md)。
 
 系统边界、部署模式与已知限制见 [架构说明](docs/ARCHITECTURE.md)，团队职责见 [协作分工](docs/TEAM.md)。
 
-组织权限、班委工作台、活动状态字典、JWT、Redis 和紧急联系电话加密的使用与部署见 [权限与安全配置](docs/WORKSPACE_SECURITY.md)。学习实现原理可跟着 [八项功能动手教程](docs/SECURITY_WALKTHROUGH.md) 操作。升级后需要重新登录，备份时请单独保管密钥。
+组织权限、教务工作台、活动状态字典、JWT、Redis 和紧急联系电话加密的使用与部署见 [权限与安全配置](docs/WORKSPACE_SECURITY.md)。学习实现原理可跟着 [八项功能动手教程](docs/SECURITY_WALKTHROUGH.md) 操作。升级后需要重新登录，备份时请单独保管密钥。
 
 ## 项目结构
 
@@ -15,12 +15,11 @@
 | [`src/main/`](src/main/) | Spring Boot 后端，Java 包按接口、服务和持久化分层，资源目录包含 Flyway 迁移 |
 | [`web/`](web/) | React 前端，业务页面按领域放在 `src/features/` |
 | [`ai_service/`](ai_service/) | FastAPI 服务，负责 AI 推理、知识切分和 RAG 检索 |
-| [`qq-gateway/`](qq-gateway/) | Node.js QQ 消息网关 |
 | [`deploy/`](deploy/) | 容器镜像定义、反向代理配置和 PostgreSQL 复制配置 |
 | [`scripts/`](scripts/) | 启动、检查、备份、恢复和迁移入口，`qa/` 管理验收与测试夹具，`flink/` 管理流处理演示，`docs/` 管理文档生成工具 |
 | [`docs/`](docs/) | 接口、架构、部署与交付资料 |
 
-Java、前端、AI 和网关测试分别位于 `src/test/`、`web/tests/`、`tests_ai/` 和 `qq-gateway/`。后端分层见 [项目结构图](docs/diagrams/spring-boot-project-structure.png)。
+Java、前端和 AI测试分别位于 `src/test/`、`web/tests/`和 `tests_ai/`。后端分层见 [项目结构图](docs/diagrams/spring-boot-project-structure.png)。
 
 根目录的 `compose.yml` 用于本地单机，`compose.cluster.yml` 用于双 Tomcat，`compose.prod.yml` 用于生产，`compose.test.yml` 用于隔离测试。读写分离通过 `compose.replication.yml` 叠加。Kafka 与 Flink 的演示和业务接入步骤见 [部署说明](docs/DEPLOYMENT.md#9-kafka--flink-兴趣特征演示)。
 
@@ -49,12 +48,11 @@ Java、前端、AI 和网关测试分别位于 `src/test/`、`web/tests/`、`tes
 - **Tomcat 10.1 × 2**：分别运行同一份活动管家 WAR，包含 React 前端和 Spring Boot API。
 - **Spring Boot**：负责 React 前端托管、Spring Security、账号/组织/班级、作业、活动、表单、文件、审计、持久化任务队列和定时提醒。
 - **FastAPI**：仅提供带内部令牌的 AI、Agent 推理和 RAG 接口，不承载浏览器业务 API，也不产生业务副作用。
-- **Node.js QQ Gateway**：单个可选的 QQ WebSocket 网关，可供单机或双 Tomcat 共用，持久日志跨重启保留。
 - **PostgreSQL + pgvector**：唯一数据库。Flyway 创建业务表和 `rag_documents` 向量表。
 - **Elasticsearch 8.15**：全文检索、联想、纠错高亮、语义 kNN 和千万级深分页演示。
 - **React 前端**：Vite + React + TypeScript 单页应用，源码位于 `web/`，构建产物 `web/dist` 由 Spring Boot 打包托管（同源，原接口路径不变）。
 
-服务间调用使用 `AI_INTERNAL_TOKEN` 和 `QQ_GATEWAY_TOKEN`。模型未配置时，AI 服务使用确定性的离线规则；未配置嵌入模型时，RAG 使用本地哈希向量作为开发降级方案。
+服务间调用使用 `AI_INTERNAL_TOKEN`。模型未配置时，AI 服务使用确定性的离线规则；未配置嵌入模型时，RAG 使用本地哈希向量作为开发降级方案。
 
 ## 搜索与日志
 
@@ -83,12 +81,11 @@ Windows 也可以双击 `start.bat`，或执行：
 start.bat -NoBrowser
 start.bat -Build
 start.bat -Single -Port 8080
-start.bat -Single -WithQq
 ```
 
 `start.bat` 默认启动集群并使用已有镜像，不会重复构建。修改源码、`pom.xml`、
 前端文件或 Dockerfile 后，使用 `start.bat -Build`。Maven、npm 和 pip 依赖会使用
-Docker 持久缓存。`-Single` 选择单实例开发模式；集群也支持 `start.bat -WithQq`，两个 Tomcat 共用一个网关。
+Docker 持久缓存。`-Single` 选择单实例开发模式。
 
 直接使用 Compose 启动集群：
 
@@ -134,15 +131,6 @@ python -m uvicorn ai_service.main:app --reload --port 8000
 python -m pytest tests_ai -q
 ```
 
-Node Gateway：
-
-```powershell
-Set-Location qq-gateway
-npm ci
-npm test
-npm run qq-gateway
-```
-
 Spring Boot 本机运行时仍需要 PostgreSQL 和 AI 服务。可只启动依赖：
 
 ```powershell
@@ -158,7 +146,7 @@ mvn spring-boot:run
 - `POST /internal/ai/plan`：生成结构化活动方案。
 - `POST /internal/ai/analyze-work-request`：识别作业、通知、问卷或复杂活动并生成草案。
 - `POST /internal/ai/recap`：根据数据库提供的真实统计生成复盘。
-- `POST /internal/ai/reply`：结合活动上下文和 RAG 回答 QQ 群问题。
+- `POST /internal/ai/reply`：结合活动上下文和 RAG 回答活动问题。
 - `POST /internal/ai/chunk`：按句子边界和重叠窗口切分知识文档。
 - `POST /internal/ai/chunk-embed`：切分并批量生成每个分片的向量。
 - `POST /internal/ai/embed`：生成知识文档向量，仅返回计算结果。
@@ -184,7 +172,7 @@ Copy-Item .env.production.example .env.production
 docker compose --env-file .env.production -p activity-prod -f compose.prod.yml up -d --build
 ```
 
-Caddy 只反向代理 Spring Boot。FastAPI、QQ Gateway 和 PostgreSQL 均不直接暴露公网端口。备份须先停止所选项目除 PostgreSQL 外的所有服务，显式传入 Compose 文件和真实项目名；恢复只允许新隔离项目的空数据库与空附件/日志卷。可复制的停写、备份和恢复流程见 [部署说明](docs/DEPLOYMENT.md#6-持久化升级与恢复)，默认备份位于仓库外且不归档 `.env`。
+Caddy 只反向代理 Spring Boot。FastAPI 和 PostgreSQL 均不直接暴露公网端口。备份须先停止所选项目除 PostgreSQL 外的所有服务，显式传入 Compose 文件和真实项目名；恢复只允许新隔离项目的空数据库与空附件/日志卷。可复制的停写、备份和恢复流程见 [部署说明](docs/DEPLOYMENT.md#6-持久化升级与恢复)，默认备份位于仓库外且不归档 `.env`。
 
 本地 Compose 将 `data/uploads` 直接挂载给 Spring Boot。从本地切换到生产部署时，附件需要单独迁移到生产的 `uploads_data` 命名卷。
 
@@ -192,7 +180,6 @@ Caddy 只反向代理 Spring Boot。FastAPI、QQ Gateway 和 PostgreSQL 均不�
 
 ## 业务与运维说明
 
-后台任务通过独立心跳续约和领取版本保护，默认租约30秒、单次执行上限600秒、最多3次自动尝试。外部通知失败分为明确未发送和结果未知；未知时停止自动重发，活动详情可核对网关持久记录。qq_delivery_data 卷须保留，不能通过删卷来“解除”未知状态。配置与边界见 [API](docs/API.md#执行租约与投递恢复)。
 
 
 知识库页面支持组织资料列表、详情、编辑/删除和检索来源；公共资料只读。生成建议显示模型/离线模式、检索状态和来源版本，离线模板不默认猜日期。旧资料向量来源不明时须编辑保存重新索引。
@@ -212,3 +199,5 @@ Caddy 只反向代理 Spring Boot。FastAPI、QQ Gateway 和 PostgreSQL 均不�
 ## 数据库读写分离
 
 支持 PostgreSQL 一主一从流复制。先在 `.env` 设置独立的 `DB_READ_PASSWORD` 和 `DB_REPLICATION_PASSWORD`，再执行 `start.bat -ReadWriteSplit -Build`。只读从库承接经过同步屏障检查的活动列表、执行/投递/变更记录和通知查询；写入、权限与事务仍走主库，从库异常自动回主库。默认启动仍为单库。启用、验证、升级和备份边界见 [读写分离手册](docs/READ_WRITE_SPLIT.md)。
+
+管理者可从「活动与作业 → 活动管理」选择发布活动或布置作业，勾选通知后消息会进入所选班级的站内群聊。学生可点击群内「查看作业」提交，管理者可在「作业管理」查看进度并催交。

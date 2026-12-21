@@ -55,8 +55,7 @@ class SessionAuthenticationFilterTest {
                 Arguments.of("GET", "/favicon.svg"),
                 Arguments.of("GET", "/forms/form-1"),
                 Arguments.of("GET", "/public/forms/form-1"),
-                Arguments.of("POST", "/forms/form-1/registrations"),
-                Arguments.of("POST", "/internal/qq/events"));
+                Arguments.of("POST", "/forms/form-1/registrations"));
     }
 
     @ParameterizedTest
@@ -93,7 +92,7 @@ class SessionAuthenticationFilterTest {
                 Arguments.of("GET", "//auth/status"),
                 Arguments.of("POST", "/auth/change-password/"),
                 Arguments.of("POST", "/auth/change-password;ignored"),
-                Arguments.of("GET", "/internal/qq/events"));
+                Arguments.of("POST", "/internal/qq/events"));
     }
 
     @Test

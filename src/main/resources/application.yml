@@ -5,12 +5,32 @@ server:
   forward-headers-strategy: framework
 
 spring:
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: ${MAIL_SSL:true}
+          starttls:
+            enable: ${MAIL_STARTTLS:false}
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
   data:
+    # Redis 地址由环境变量覆盖。在 Compose 中使用服务名，在宿主机直连时按实际映射端口设置。
     redis:
       host: ${REDIS_HOST:127.0.0.1}
       port: ${REDIS_PORT:6379}
+      # 分别限制单次命令等待时间和建立连接的时间。查询缓存故障可回源，密码限流故障会返回 503。
       timeout: 1s
       connect-timeout: 1s
+      # 项目使用 StringRedisTemplate 读写字符串与执行 Lua，无需扫描 Redis 仓库接口。
       repositories:
         enabled: false
   threads:
@@ -62,6 +82,7 @@ spring:
 
 management:
   health:
+    # 只有开启共享存储时才将 Redis 纳入健康检查，避免未部署 Redis 的单机模式误报。
     redis:
       enabled: ${REDIS_ENABLED:false}
   endpoints:
@@ -98,8 +119,11 @@ app:
     read-username: ${DB_READ_USERNAME:activity_reader}
     read-password: ${DB_READ_PASSWORD:}
     read-pool-size: ${DB_READ_POOL_SIZE:5}
+  # 来源过滤器据此核对携带会话的写请求，部署时应与浏览器访问地址一致。
   public-base-url: ${PUBLIC_BASE_URL:http://127.0.0.1:8080}
+  # 生产 HTTPS 环境应开启 Secure，避免浏览器通过明文 HTTP 发送会话 Cookie。
   cookie-secure: ${COOKIE_SECURE:false}
+  # JWT、数据库会话和浏览器 Cookie 都从这个天数计算有效期。主动撤权可以提前使其失效。
   session-days: ${SESSION_DAYS:7}
   login:
     wechat-app-id: ${WECHAT_APP_ID:}
@@ -109,6 +133,13 @@ app:
     sms-sign-name: ${SMS_SIGN_NAME:}
     sms-template-code: ${SMS_TEMPLATE_CODE:}
     sms-scheme-name: ${SMS_SCHEME_NAME:}
+    mail-host: ${MAIL_HOST:}
+    mail-port: ${MAIL_PORT:465}
+    mail-username: ${MAIL_USERNAME:}
+    mail-password: ${MAIL_PASSWORD:}
+    mail-from: ${MAIL_FROM:}
+    mail-from-name: ${MAIL_FROM_NAME:活动管家}
+    mail-ssl: ${MAIL_SSL:true}
   upload-max-mb: ${UPLOAD_MAX_MB:20}
   user-storage-quota-mb: ${USER_STORAGE_QUOTA_MB:200}
   storage-local-path: ${STORAGE_LOCAL_PATH:data/uploads}
@@ -125,8 +156,4 @@ app:
     sync-batch-size: ${SEARCH_SYNC_BATCH_SIZE:100}
     sync-poll-millis: ${SEARCH_SYNC_POLL_MILLIS:2000}
     request-timeout: ${SEARCH_REQUEST_TIMEOUT:15s}
-  qq-gateway-base-url: ${QQ_GATEWAY_URL:http://127.0.0.1:3000}
-  qq-gateway-token: ${QQ_GATEWAY_TOKEN:change-this-local-token}
-  qq-bot-app-id: ${QQ_BOT_APP_ID:}
-  qq-bot-app-secret: ${QQ_BOT_APP_SECRET:}
   http-timeout: ${INTERNAL_HTTP_TIMEOUT:35s}

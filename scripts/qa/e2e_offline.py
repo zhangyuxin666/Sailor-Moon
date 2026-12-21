@@ -65,7 +65,7 @@ else:
  stale=students[1].clone();stale.post('/auth/logout');assert students[1].get('/portal/dashboard',expected=[401,403])['code']=='authentication_required';students[1]=login(members[1]['username'],'Offline-changed-2026')
  c=students[0];nodes={m.get('/cluster/node')['instance'] for _ in range(10)};assert len(nodes)>=(2 if args.mode=='cluster' else 1);passed('bootstrap/import/forced-password/session invalidation and shared sessions across selected topology')
  from datetime import datetime,timedelta,timezone
- event=(datetime.now(timezone.utc)+timedelta(days=7)).replace(microsecond=0).isoformat();source=m.post('/agent/drafts',{'class_id':cid,'text':'组织班会，需要报名、分工、日历与提醒，时间待确认。'});d=source['draft'];assert not d.get('event_time');d.update({'intent_type':'activity','title':'离线活动 '+suffix,'event_time':event,'missing_information':[],'workflow':{'create_plan':True,'create_form':True,'assign_tasks':True,'create_calendar':True,'schedule_reminder':True,'publish_message':False},'form_fields':[{'name':'note','label':'问卷说明','type':'text','required':True}],'execution_plan':{'tasks':[{'key':'first','title':'准备','account_id':members[0]['id']},{'key':'next','title':'收尾','account_id':members[1]['id'],'depends_on':['first']}],'materials':['水'],'remind_minutes_before':30}});m.put('/agent/drafts/'+source['id'],{'draft':d});pub=m.post('/agent/drafts/'+source['id']+'/publish');aid=pub['result_id'];until(lambda:m.get('/runs/'+pub['run_id']),lambda v:v['agent_run']['status']=='succeeded');detail=m.get('/activities/'+aid);fid=detail['forms'][0]['id'];tasks=m.get('/activities/'+aid+'/task-management')['tasks'];assert next(t for t in tasks if t['title']=='准备')['account_id']==members[0]['id'];assert next(t for t in tasks if t['title']=='收尾')['account_id']==members[1]['id']
+ event=(datetime.now(timezone.utc)+timedelta(days=7)).replace(microsecond=0).isoformat();source=m.post('/agent/drafts',{'class_id':cid,'text':'组织班会，需要报名、分工、日历与提醒，时间待确认。'});d=source['draft'];assert not d.get('event_time');d.update({'intent_type':'activity','title':'离线活动 '+suffix,'event_time':event,'missing_information':[],'workflow':{'create_plan':True,'create_form':True,'assign_tasks':True,'create_calendar':True,'schedule_reminder':True,'publish_message':True},'form_fields':[{'name':'note','label':'问卷说明','type':'text','required':True}],'execution_plan':{'tasks':[{'key':'first','title':'准备','account_id':members[0]['id']},{'key':'next','title':'收尾','account_id':members[1]['id'],'depends_on':['first']}],'materials':['水'],'remind_minutes_before':30}});m.put('/agent/drafts/'+source['id'],{'draft':d});pub=m.post('/agent/drafts/'+source['id']+'/publish');aid=pub['result_id'];until(lambda:m.get('/runs/'+pub['run_id']),lambda v:v['agent_run']['status']=='succeeded');detail=m.get('/activities/'+aid);fid=detail['forms'][0]['id'];tasks=m.get('/activities/'+aid+'/task-management')['tasks'];assert next(t for t in tasks if t['title']=='准备')['account_id']==members[0]['id'];assert next(t for t in tasks if t['title']=='收尾')['account_id']==members[1]['id']
  m.put('/activities/'+aid+'/registration-settings',{'request_id':uid(),'expected_version':detail['forms'][0]['version'],'capacity':1,'registration_status':'open','registration_deadline':''})
  def register(i):
   x=Client();v=x.post('/forms/'+fid+'/registrations',{'name':'=FORMULA'+str(i),'contact':'offline'+str(i)+'@example.invalid','extra':{'note':'中文,换行\n"回答"'},'request_id':uid(),'cancellation_token':uid()+uid()},expected=[200,409]);return x.status,v
@@ -75,15 +75,52 @@ else:
  m.put('/activities/'+aid+'/participation/settings',{'request_id':uid(),'expected_version':1,'attendance_open':True,'feedback_open':True});request=uid()
  with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:visits=list(pool.map(lambda _:c.clone().post('/activities/'+aid+'/check-ins',{'request_id':request}),range(2)))
  assert visits[0]['checked_in_at']==visits[1]['checked_in_at'];c.post('/activities/'+aid+'/feedback',{'request_id':uid(),'expected_version':0,'rating':5,'comment':'仅在本地保存的反馈'});recap=m.post('/activities/'+aid+'/recap',{'request_id':uid()});assert recap['snapshot']['stats']['attendance_checked_in']==1 and recap['snapshot']['stats']['feedback_count']==1
+ # 通过真实接口检查后台字典与各页面的数据。只操作本轮隔离组织，结束后删除测试配置。
+ scope=m.get('/auth/workspace')['scopes'][0]
+ assert any(page['id']=='dictionary' and page['permission']=='system:dict:list' for page in scope['pages'])
+ assert all(page['id']!='dictionary' for org in c.get('/auth/workspace')['scopes'] for page in org['pages'])
+ workspace='/auth/workspace/'+scope['id']
+ dictionary=workspace+'/dictionary'
+ c.get(dictionary,expected=403)
+ def current(rows):
+  return next(row for row in rows if row['id']==aid)
+ assert not current(m.get(workspace+'/activities')).get('status_label')
+ m.post(dictionary,{'code':'ready','label':'班级已发布','enabled':True},raw=True)
+ rows=[current(m.get(workspace+'/activities')),m.get('/activities/'+aid)['activity'],
+       current(m.get('/portal/activities')['activities']),current(c.get('/portal/activities')['activities']),
+       current(c.get('/participation/activities')['activities']),c.get('/activities/'+aid+'/participation/me')['activity'],
+       current(c.get('/discovery/activities')['activities']),c.get('/discovery/activities/'+aid),
+       m.get('/analytics/overview?class_id='+cid)['activity_status'][0]]
+ assert all(row['status']=='ready' and row.get('status_label')=='班级已发布' for row in rows)
+ assert m.get('/activities/'+aid+'/recaps')['recaps'][0]['status_label']=='班级已发布'
+ entry=next(row for row in m.get(dictionary) if row['code']=='ready')
+ m.call('DELETE',dictionary+'/ready?version='+entry['version'],raw=True)
+ assert not current(m.get(workspace+'/activities')).get('status_label')
+ passed('permission-gated dictionary tab, scoped labels across activity views, raw codes and cache invalidation')
  assert m.get('/activities/'+aid+'/exports/registrations.csv',raw=True).startswith(bytes([239,187,191]));c.get('/activities/'+aid+'/exports/tasks.csv',expected=403);passed('same-name identity enforcement, concurrent attendance, private feedback, aggregate recap and safe CSV')
  todo=m.post('/classes/'+cid+'/todos',{'title':'附件验收','deadline':event,'kind':'homework'});tid=todo['id'];content='恢复后内容一致：中文附件'.encode();multipart(c,tid,content);download='/todos/'+tid+'/submissions/'+members[0]['id']+'/file';assert c.get(download,raw=True)==content;students[1].get(download,expected=403);multipart(c,tid,b'blocked','x.exe',expected=400)
+ # 学生通过群消息进入同一份作业，未选通知的作业仍分配给学生，但不发群消息。
+ chat='/api/chat/rooms/'+cid+'/messages'
+ def room_messages():
+  return c.get(chat)['messages']
+ assert any('离线活动 '+suffix in row['body'] for row in room_messages())
+ assert len([row for row in room_messages() if row.get('todo_id')==tid])==1
+ other.get(chat,expected=403)
+ c.post('/classes/'+cid+'/todos',{'title':'越权','deadline':event},expected=403)
+ silent=m.post('/classes/'+cid+'/todos',{'title':'仅站内','deadline':event,'notify_class':False})['id']
+ assert c.get('/todos/'+silent)['todo']['id']==silent
+ assert not any(row.get('todo_id')==silent for row in room_messages())
+ m.post('/todos/'+tid+'/remind')
+ assert '【作业提醒】' in room_messages()[-1]['body']
+ assert '同名成员' not in room_messages()[-1]['body']
+ passed('class announcements, homework cards, silent publishing, reminder privacy and class access')
  quota_todo=m.post('/classes/'+cid+'/todos',{'title':'配额并发验收','deadline':event,'kind':'homework'})['id']
  def upload(i):
   client=c.clone();multipart(client,quota_todo,b'x'*(1800*1024),str(i)+'.txt',expected=[200,400]);return client.status
  with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:assert sorted(pool.map(upload,range(2)))==[200,400]
  assert int(sql("SELECT COALESCE(sum(size_bytes),0) FROM file_assets WHERE account_id='"+members[0]['id']+"'"))<=3*1024*1024;passed('real multipart attachment byte identity, cross-user download/type denial and quota serialized across workers')
  template=m.post('/business-templates',{'name':'离线结构','source_activity_id':aid});applied=m.post('/business-templates/'+template['id']+'/apply',{'class_id':cid,'request_id':uid()});assert applied['draft_id']!=source['id'] and not m.get('/agent/drafts/'+applied['draft_id'])['draft']['event_time'];passed('template reuse always produces a fresh draft without stale dates or identities')
- pending=m.post('/activities',{'class_id':cid,'text':'班会需要报名，活动时间待确认。','publish_to_qq':False},expected=202);rid=pending['run_id'];until(lambda:m.get('/runs/'+rid),lambda v:v['agent_run']['status']=='waiting_input');m.post('/runs/'+rid+'/input',{'input':{'event_time':event}});m.post('/runs/'+rid+'/resume');until(lambda:m.get('/runs/'+rid),lambda v:v['agent_run']['status']=='succeeded');current=m.get('/activities/'+pending['activity_id'])['activity'];m.post('/activities/'+pending['activity_id']+'/cancel',{'request_id':uid(),'expected_version':current['version'],'reason':'离线验收取消'});assert m.get('/activities/'+pending['activity_id'])['activity']['status']=='cancelled';passed('formal offline plan waits for date, resumes preserved run, and cancellation remains durable')
+ pending=m.post('/activities',{'class_id':cid,'text':'班会需要报名，活动时间待确认。','notify_class':False},expected=202);rid=pending['run_id'];until(lambda:m.get('/runs/'+rid),lambda v:v['agent_run']['status']=='waiting_input');m.post('/runs/'+rid+'/input',{'input':{'event_time':event}});m.post('/runs/'+rid+'/resume');until(lambda:m.get('/runs/'+rid),lambda v:v['agent_run']['status']=='succeeded');current=m.get('/activities/'+pending['activity_id'])['activity'];m.post('/activities/'+pending['activity_id']+'/cancel',{'request_id':uid(),'expected_version':current['version'],'reason':'离线验收取消'});assert m.get('/activities/'+pending['activity_id'])['activity']['status']=='cancelled';passed('formal offline plan waits for date, resumes preserved run, and cancellation remains durable')
  failure=m.post('/agent/drafts',{'class_id':cid,'text':'举办活动，日期待确认。'});fd=json.loads(json.dumps(d));fd['title']='Failure-'+suffix;m.put('/agent/drafts/'+failure['id'],{'draft':fd})
  sql("CREATE FUNCTION offline_e2e_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.title LIKE 'Failure-"+suffix+"%' THEN RAISE EXCEPTION 'offline scoped failure'; END IF; RETURN NEW; END $$;CREATE TRIGGER offline_e2e_fail BEFORE INSERT ON forms FOR EACH ROW EXECUTE FUNCTION offline_e2e_fail()")
  try:

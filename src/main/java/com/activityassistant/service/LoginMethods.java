@@ -25,9 +25,11 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 public class LoginMethods {
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private final LoginMethodMapper loginData;
     private final AuthService auth;
     private final PasswordHasher passwords;
@@ -47,7 +49,8 @@ public class LoginMethods {
     }
 
     public Map<String, Boolean> availability() {
-        return Map.of("phone", providers.phoneEnabled(), "wechat", providers.wechatEnabled());
+        return Map.of("phone", providers.phoneEnabled(), "wechat", providers.wechatEnabled(),
+                "email", providers.emailEnabled());
     }
 
     public Map<String, Object> bindings(String accountId) {
@@ -55,6 +58,9 @@ public class LoginMethods {
         String phone = loginData.findPhone(accountId)
                 .map(row -> (String) row.get("subject")).orElse(null);
         result.put("bound_phone", phone == null ? null : phone.substring(0, 3) + "****" + phone.substring(7));
+        String email = loginData.findEmail(accountId)
+                .map(row -> (String) row.get("subject")).orElse(null);
+        result.put("bound_email", email == null ? null : maskEmail(email));
         result.put("wechat_bound", loginData.findWechat(accountId).isPresent());
         return result;
     }
@@ -89,9 +95,42 @@ public class LoginMethods {
         return id;
     }
 
+    public String sendEmailCode(String email, Binding binding, String address) {
+        requireEnabled(providers.emailEnabled(), "邮箱登录暂未启用");
+        String normalized = normalizeEmail(email);
+        if (!EMAIL_PATTERN.matcher(normalized).matches()) {
+            throw ApiException.badRequest("邮箱格式不正确");
+        }
+        reserve(ipLimit("email", address, 60, 3600),
+                new Limit("email:address:" + AuthService.sha256(normalized), 1, 60),
+                new Limit("email:hour:" + AuthService.sha256(normalized), 5, 3600));
+        String id = id();
+        if (binding != null) {
+            var existing = loginData.findBoundAccount("email", normalized);
+            if (existing.isPresent() && !binding.accountId().equals(String.valueOf(existing.get().get("id")))) {
+                throw new ApiException(HttpStatus.CONFLICT, "该邮箱已绑定其他账号");
+            }
+        }
+        String accountId = binding == null ? accountFor("email", normalized) : binding.accountId();
+        // Unknown addresses receive the same response shape, but no message is sent.
+        if (accountId == null) return id;
+        reserve(new Limit("email:total", 300, 3600));
+        String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
+        providers.sendEmailCode(normalized, code);
+        loginData.createEmailChallenge(id, accountId, normalized,
+                binding == null ? null : binding.sessionHash(),
+                codeHash(id, code, properties.mailPassword()));
+        return id;
+    }
+
     public AuthService.LoginResult loginByPhone(String id, String code) {
         Map<String, Object> challenge = verifyCode(id, code, null);
         return signIn("phone", (String) challenge.get("phone"), (String) challenge.get("account_id"));
+    }
+
+    public AuthService.LoginResult loginByEmail(String id, String code) {
+        Map<String, Object> challenge = verifyEmailCode(id, code, null);
+        return signIn("email", (String) challenge.get("email"), (String) challenge.get("account_id"));
     }
 
     public void bindPhone(String id, String code, AccountPrincipal account, String sessionToken) {
@@ -101,10 +140,24 @@ public class LoginMethods {
         bind("phone", (String) challenge.get("phone"), binding);
     }
 
+    public void bindEmail(String id, String code, AccountPrincipal account, String sessionToken) {
+        Binding binding = new Binding(account.id(), AuthService.sha256(sessionToken));
+        Map<String, Object> challenge = verifyEmailCode(id, code, binding.sessionHash());
+        if (!account.id().equals(challenge.get("account_id"))) throw invalidCode();
+        bind("email", (String) challenge.get("email"), binding);
+    }
+
     private Map<String, Object> verifyCode(String id, String code, String bindingSession) {
         requireEnabled(providers.phoneEnabled(), "手机号登录暂未启用");
         String hash = codeHash(id, code);
         return loginData.consumeCode(hash, id, bindingSession, hash)
+                .filter(row -> Boolean.TRUE.equals(row.get("verified"))).orElseThrow(LoginMethods::invalidCode);
+    }
+
+    private Map<String, Object> verifyEmailCode(String id, String code, String bindingSession) {
+        requireEnabled(providers.emailEnabled(), "邮箱登录暂未启用");
+        String hash = codeHash(id, code, properties.mailPassword());
+        return loginData.consumeEmailCode(hash, id, bindingSession, hash)
                 .filter(row -> Boolean.TRUE.equals(row.get("verified"))).orElseThrow(LoginMethods::invalidCode);
     }
 
@@ -144,12 +197,16 @@ public class LoginMethods {
     }
 
     public void remove(String provider, Binding binding) {
-        if (!"phone".equals(provider) && !"wechat".equals(provider)) throw ApiException.notFound("登录方式不存在");
+        if (!"phone".equals(provider) && !"wechat".equals(provider) && !"email".equals(provider)) {
+            throw ApiException.notFound("登录方式不存在");
+        }
         transaction.executeWithoutResult(status -> {
             checkBindingSession(binding.accountId(), binding.sessionHash(), activeAccount(binding.accountId()));
             loginData.deleteMethod(binding.accountId(), provider);
             if ("phone".equals(provider)) {
                 loginData.deletePhoneChallenges(binding.accountId());
+            } else if ("email".equals(provider)) {
+                loginData.deleteEmailChallenges(binding.accountId());
             }
         });
     }
@@ -191,12 +248,16 @@ public class LoginMethods {
     }
 
     private String codeHash(String id, String code) {
+        return codeHash(id, code, properties.smsAccessKeySecret());
+    }
+
+    private String codeHash(String id, String code, String secret) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(properties.smsAccessKeySecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return HexFormat.of().formatHex(mac.doFinal((id + ":" + code).getBytes(StandardCharsets.UTF_8)));
         } catch (GeneralSecurityException exception) {
-            throw new IllegalStateException("无法校验短信验证码", exception);
+            throw new IllegalStateException("无法校验验证码", exception);
         }
     }
 
@@ -212,8 +273,21 @@ public class LoginMethods {
     @Scheduled(fixedDelay = 300_000)
     void removeExpiredChallenges() {
         loginData.deleteExpiredPhone();
+        loginData.deleteExpiredEmail();
         loginData.deleteExpiredWechat();
         loginData.deleteExpiredLimits();
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    private String maskEmail(String email) {
+        int at = email.indexOf('@');
+        if (at <= 0) return "***";
+        String local = email.substring(0, at);
+        String visible = local.length() <= 2 ? local.substring(0, 1) : local.substring(0, 2);
+        return visible + "***" + email.substring(at);
     }
 
     private static Limit ipLimit(String kind, String address, int requests, int seconds) {

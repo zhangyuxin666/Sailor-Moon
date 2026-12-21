@@ -98,20 +98,6 @@
         }
       }
     },
-    "/integrations/qq/status": {
-      "get": {
-        "tags": [
-          "Activity"
-        ],
-        "summary": "qqStatus",
-        "operationId": "Activity_qqStatus_GET__integrations_qq_status",
-        "responses": {
-          "200": {
-            "description": "成功"
-          }
-        }
-      }
-    },
     "/activities/{activityId}/messages": {
       "post": {
         "tags": [
@@ -1113,78 +1099,6 @@
         }
       }
     },
-    "/classes/qq-bindings": {
-      "get": {
-        "tags": [
-          "Classroom"
-        ],
-        "summary": "newClassQqBindings",
-        "operationId": "Classroom_newClassQqBindings_GET__classes_qq_bindings",
-        "responses": {
-          "200": {
-            "description": "成功"
-          }
-        }
-      }
-    },
-    "/classes/{classId}/qq-bindings": {
-      "get": {
-        "tags": [
-          "Classroom"
-        ],
-        "summary": "qqBindings",
-        "operationId": "Classroom_qqBindings_GET__classes__classId__qq_bindings",
-        "responses": {
-          "200": {
-            "description": "成功"
-          }
-        },
-        "parameters": [
-          {
-            "name": "classId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      }
-    },
-    "/classes/{classId}/qq-binding": {
-      "put": {
-        "tags": [
-          "Classroom"
-        ],
-        "summary": "bindQqGroup",
-        "operationId": "Classroom_bindQqGroup_PUT__classes__classId__qq_binding",
-        "responses": {
-          "200": {
-            "description": "成功"
-          }
-        },
-        "parameters": [
-          {
-            "name": "classId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ClassQqBindingRequest"
-              }
-            }
-          }
-        }
-      }
-    },
     "/classes/{classId}/members": {
       "post": {
         "tags": [
@@ -1507,38 +1421,6 @@
         }
       }
     },
-    "/activities/{id}/deliveries/{deliveryId}/check": {
-      "post": {
-        "tags": [
-          "DeliveryRecovery"
-        ],
-        "summary": "check",
-        "operationId": "DeliveryRecovery_check_POST__activities__id__deliveries__deliveryId__check",
-        "responses": {
-          "200": {
-            "description": "成功"
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "deliveryId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      }
-    },
     "/activities/{id}/reminders/{reminderId}/retry": {
       "post": {
         "tags": [
@@ -1858,30 +1740,6 @@
             }
           }
         ]
-      }
-    },
-    "/internal/qq/events": {
-      "post": {
-        "tags": [
-          "InternalQq"
-        ],
-        "summary": "inbound",
-        "operationId": "InternalQq_inbound_POST__internal_qq_events",
-        "responses": {
-          "200": {
-            "description": "成功"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QqInboundRequest"
-              }
-            }
-          }
-        }
       }
     },
     "/knowledge/documents": {
@@ -3274,18 +3132,6 @@
           "aiInternalToken": {
             "type": "string"
           },
-          "qqGatewayBaseUrl": {
-            "type": "string"
-          },
-          "qqGatewayToken": {
-            "type": "string"
-          },
-          "qqBotAppId": {
-            "type": "string"
-          },
-          "qqBotAppSecret": {
-            "type": "string"
-          },
           "httpTimeout": {
             "type": "object",
             "$ref": "#/components/schemas/Duration",
@@ -3366,14 +3212,6 @@
           "clientMessageId",
           "body"
         ]
-      },
-      "ClassQqBindingRequest": {
-        "type": "object",
-        "properties": {
-          "groupOpenid": {
-            "type": "string"
-          }
-        }
       },
       "UploadInitRequest": {
         "type": "object",
@@ -3556,9 +3394,6 @@
         "properties": {
           "name": {
             "type": "string"
-          },
-          "groupOpenid": {
-            "type": "string"
           }
         },
         "required": [
@@ -3617,6 +3452,10 @@
           },
           "kind": {
             "type": "string"
+          },
+          "notify_class": {
+            "type": "boolean",
+            "description": "发布时通知所属班级群聊"
           }
         },
         "required": [
@@ -3681,11 +3520,12 @@
           "text": {
             "type": "string"
           },
-          "publishToQq": {
-            "type": "boolean"
-          },
           "classId": {
             "type": "string"
+          },
+          "notify_class": {
+            "type": "boolean",
+            "description": "发布时通知所属班级群聊"
           }
         },
         "required": [
@@ -3751,37 +3591,6 @@
         },
         "required": [
           "status"
-        ]
-      },
-      "QqInboundRequest": {
-        "type": "object",
-        "properties": {
-          "eventType": {
-            "type": "string"
-          },
-          "groupOpenid": {
-            "type": "string"
-          },
-          "senderOpenid": {
-            "type": "string"
-          },
-          "senderName": {
-            "type": "string"
-          },
-          "content": {
-            "type": "string"
-          },
-          "messageId": {
-            "type": "string"
-          },
-          "timestamp": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "groupOpenid",
-          "content",
-          "messageId"
         ]
       },
       "KnowledgeDocumentRequest": {

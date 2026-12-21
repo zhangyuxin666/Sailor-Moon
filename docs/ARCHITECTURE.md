@@ -5,11 +5,11 @@
 ## 1. 业务入口与服务边界
 
 - 浏览器只访问 Spring Boot 公网业务 API，React 构建文件同源托管。Spring 负责会话、权限、组织/班级、事务、持久化、工具副作用和审计。
-- FastAPI 位于 `ai_service/`，只提供内部 AI、嵌入和 RAG 检索；使用 `X-Internal-Token`。它不鉴权浏览器账号，不创建业务实体，也不发送 QQ。
-- Node.js QQ Gateway 负责 QQ WebSocket 和群消息 HTTP 传输；使用 `X-Gateway-Token` 与 `Idempotency-Key`。业务归属和权限由 Spring 校验。
+- FastAPI 位于 `ai_service/`，只提供内部 AI、嵌入和 RAG 检索；使用 `X-Internal-Token`。它不鉴权浏览器账号，不创建业务实体。
+- 班级群聊通过 PostgreSQL 持久化，提交后通知在线成员读取新消息。
 - PostgreSQL 16 + pgvector 是项目数据库。Flyway `src/main/resources/db/migration/` 管理结构。
 - 文件在 `/app/data/uploads`；开发/集群模式绑定宿主目录，生产模式使用 `uploads_data` 命名卷。
-- `AI_INTERNAL_TOKEN` 与 `QQ_GATEWAY_TOKEN` 为不同内部令牌。文档、测试证据不得复制真实密钥或完整联系方式。
+- `AI_INTERNAL_TOKEN` 用于内部 AI 服务。
 
 ## 2. 当前三种部署配置
 
@@ -27,15 +27,14 @@
 
 同一 WAR 含前端静态产物和业务 API。会话与任务存数据库；后台任务通过数据库抢占。Nginx upstream 包含两个节点和故障转移配置。
 
-集群可通过 qq profile 启动一个 QQ Gateway；两个 Tomcat 共用它，入站回调经 Nginx 分配到任一节点。网关使用独立持久卷保存投递意图和结果，不能扩容为两份机器人长连接。
 
 ### 单实例开发：compose.yml
 
-浏览器 -> 单个外部 Tomcat/Spring Boot API（默认 :8080）；API 访问 PostgreSQL、FastAPI，并可选择启动 QQ Gateway。开发文件使用宿主 `data/uploads`。具体参数见 README。
+浏览器 -> 单个外部 Tomcat/Spring Boot API（默认 :8080）；API 访问 PostgreSQL、FastAPI。开发文件使用宿主 `data/uploads`。具体参数见 README。
 
 ### 生产部署：compose.prod.yml
 
-浏览器 -> Caddy（HTTPS）-> 单个 Tomcat/Spring Boot API -> PostgreSQL、FastAPI、QQ Gateway。数据库和附件使用命名卷，内部服务不直接发布公网端口。
+浏览器 -> Caddy（HTTPS）-> 单个 Tomcat/Spring Boot API -> PostgreSQL、FastAPI。数据库和附件使用命名卷，内部服务不直接发布公网端口。
 
 备份、空目标恢复及持久数据范围见 [部署说明](DEPLOYMENT.md)；脚本显式选择 Compose 项目并核对实际挂载，实际恢复结果需要独立环境验收。
 
@@ -43,10 +42,10 @@
 
 - `web/`：React 18 + TypeScript + Vite，产物 `web/dist` 由 Maven 复制到 WAR 的静态资源。
 - `pom.xml`：Java 21 编译目标、Spring Boot 3、WAR 打包；`deploy/docker/Dockerfile.api` 使用外部 Tomcat 10.1 + JDK 21 运行 `ROOT.war`。
-- `src/main/java/.../controller`：浏览器业务接口与内部 QQ 入口；`security`：会话与安全过滤；`service`：业务与调度；`integration`：AI/QQ 客户端。
+- `src/main/java/.../controller`：浏览器业务接口；`security`：会话与安全过滤；`service`：业务与调度；`integration`：AI 客户端。
 - `src/main/java/.../mapper`：MyBatis DAO；`entity`：持久化记录；`dto`：接口请求模型。见 [项目结构图](diagrams/spring-boot-project-structure.png)。
 - `service/orchestration/`：统一协议、状态、固定编排和执行日志。
-- `ai_service/`、`qq-gateway/`：分别为 AI 服务与消息网关。
+- `ai_service/` 提供内部推理和检索。
 - `docs/DESIGN.md` 说明模块、权限、关键时序、事务和恢复设计，并保留视觉规范；数据库关系与 V19 建库基线 见 `docs/DATABASE.md`。
 
 角色按 [TEAM.md](TEAM.md) 分工，不能把全部 Java 业务或全部前端页面视为一个角色的工作。
@@ -55,20 +54,20 @@
 
 1. 管理者选择班级并生成草案，AI 返回结构化建议，允许人工修改。
 2. 发布由 Spring 执行。分析时生成完整执行建议，人工确认后保存快照；后台复用确认字段，不再重新规划。缺信息进入等待，管理者通过详情页补充并继续，失败可重试。
-3. Worker 执行固定流程：规划 -> 表单 -> 任务 -> 日历 -> 提醒 -> QQ 交付。
+3. Worker 执行固定流程：规划 -> 表单 -> 任务 -> 日历 -> 提醒 -> 群聊通知。
 4. `agent_runs` 与 `steps` 记录业务状态；`background_jobs` 负责排队和执行。两套状态分别维护。
 5. 报名者填写公开表单；创建者可按题目查看完整回答和历史字段。参与者从总览或任务页完成自己的作业与活动任务，不读取私有报名统计。
 6. 复盘从数据库取得聚合快照并保存正文、版本与生成信息；生成不结束活动，创建者另行确认结束。
 
-负责人候选及正式任务已使用账号 ID；正式规划携带组织 ID。已有任务账号关系保留，缺少明确身份的旧未完成方案需要重新确认。班级 QQ 群由管理者显式选择，入站查询和发送均复查组织授权。
+负责人候选及正式任务已使用账号 ID；正式规划携带组织 ID。已有任务账号关系保留，缺少明确身份的旧未完成方案需要重新确认。群聊读写均复查班级授权。
 
 页面已区分队列与工作流状态，按真实步骤状态显示尝试次数和安全错误；会话过期在原页面重新登录，保留未提交输入。
 
-已接入活动取消、改期、报名规则及任务管理。后台执行使用独立心跳、每次领取凭证和版本保护；外部投递使用数据库独立事务及网关持久日志，未知结果停止自动重发并提供核对。备份恢复和完整项目交付仍需进一步验收。
+已接入活动取消、改期、报名规则及任务管理。后台执行使用独立心跳、每次领取凭证和版本保护；群聊使用班级行锁与消息标识去重。备份恢复和完整项目交付仍需进一步验收。
 
 ## 5. 演进原则
 
-- 保留 Java 业务入口、内部 FastAPI、单实例 QQ Gateway 和 PostgreSQL 的边界，在现有架构上修复与增强。
+- 保留 Java 业务入口、内部 FastAPI 和 PostgreSQL 的边界，在现有架构上修复与增强。
 - 人工确认后的结构化数据作为执行依据；模型只提供建议和归纳。
 - 组织、账号、权限与业务事实由服务端确定，所有私有知识检索必须传组织范围。
 - 取消停止后续步骤；已经完成或在途的外部动作需要真实记录，不能宣称撤回。
@@ -91,9 +90,9 @@ Spring 事务服务可能是代理对象，依赖的配置与 JSON 转换通过�
 
 JobScheduler 的业务执行与独立心跳分开；JobLease 将一次领取绑定到当前线程，清理后不得泄漏给下一任务。BackgroundJobService 只允许当前有效 owner/版本完成或失败，超时回收增加版本并同步 agent_runs。每步在 ActivityGate 事务中同时保存业务记录与 ExecutionJournal，成功步骤可复用；进程在插入后、提交前终止会整体回滚。
 
-QQ 不能加入业务数据库事务。OutboundStore / DeliveryLogService 用 REQUIRES_NEW 保存发送意图和投递事实，不随外层步骤回滚丢失。成功外发后、步骤提交前崩溃时，新 Worker 读取持久结果，补齐步骤记录，不再发消息。失败和未知各有明确状态，只有网关证实未发送才自动重试；未知结果通过授权核对入口恢复。
+群聊消息和投递记录在同一事务内保存，失败会一起回滚。
 
-Node 网关的 PersistentDeliveryJournal 在单个网关进程内合并并发请求，使用摘要文件、原子替换和 fsync 保留意图/成功证据；发送中进程退出后保留 unknown。网关和 PostgreSQL 的持久数据均须保留；不覆盖平台/SDK 内部重试、磁盘或整个持久卷丢失等情况。入站消息在数据库按 message_id 去重，机器人回复也用网关日志；入站业务已提交但回复尚未建立日志时进程退出，仍可能无回复，应人工重新查询，不能承诺跨系统原子交付。
+
 
 
 ## 知识范围与可信复盘

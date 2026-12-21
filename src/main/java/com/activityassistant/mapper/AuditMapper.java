@@ -13,8 +13,10 @@ import com.activityassistant.entity.AuditEntry;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 
+// 由 MyBatis 创建接口代理，沿用当前事务连接。这里不自行提交，交由外层事务决定。
 @Mapper
 public interface AuditMapper {
+    // 通过 AuditEntry 的属性绑定 SQL 参数。resourceId 标记操作对象，traceId 用于与请求日志关联。
     @Insert("""
             INSERT INTO audit_logs (id, organization_id, account_id, action,
                                     resource_type, resource_id, detail_json, trace_id, created_at)

@@ -105,7 +105,7 @@ try {
     $pg = Add-Box $p 10.1 8.7 2.7 1.0 "PostgreSQL 16 + pgvector`n唯一业务事实源" "RGB(255,242,204)" "RGB(191,144,0)"
     $rabbit = Add-Box $p 12.0 6.4 2.2 0.9 "RabbitMQ`n领域事件" "RGB(252,228,214)" "RGB(198,89,17)"
     $files = Add-Box $p 9.7 4.4 2.4 0.9 "文件存储`n上传与分片" "RGB(255,242,204)" "RGB(191,144,0)"
-    $qq = Add-Box $p 12.0 3.3 2.2 0.9 "QQ Gateway`nQQ开放平台" "RGB(242,242,242)" "RGB(89,89,89)"
+    $qq = Add-Box $p 12.0 3.3 2.2 0.9 "班级群聊`n站内消息" "RGB(242,242,242)" "RGB(89,89,89)"
     Add-Arrow $p $browser $spring "HTTPS/JSON + SSE" | Out-Null
     Add-Arrow $p $public $spring "公开表单API" | Out-Null
     Add-Arrow $p $spring $worker "持久化任务" | Out-Null
@@ -124,7 +124,7 @@ try {
         @("2 AI分析", "意图识别 + RAG + 结构化草案", "RGB(234,224,244)"),
         @("3 人工确认", "修改时间、任务、表单和流程开关", "RGB(255,242,204)"),
         @("4 发布入队", "保存确认快照、运行和后台任务", "RGB(226,239,218)"),
-        @("5 工具执行", "表单→任务→日历→提醒→QQ", "RGB(226,239,218)"),
+        @("5 工具执行", "表单→任务→日历→提醒→群聊", "RGB(226,239,218)"),
         @("6 参与执行", "报名、材料、任务、签到、反馈", "RGB(221,235,247)"),
         @("7 数据观察", "RabbitMQ事件 + SSE实时大屏", "RGB(252,228,214)"),
         @("8 活动复盘", "统计快照 + AI正文 + 历史版本", "RGB(234,224,244)")
@@ -186,8 +186,8 @@ try {
     $mq = Add-Box $p 9.4 6.3 2.2 0.9 "RabbitMQ" "RGB(252,228,214)" "RGB(198,89,17)"
     $pg = Add-Box $p 6.5 5.5 2.4 1.0 "PostgreSQL + pgvector`n持久卷" "RGB(255,242,204)" "RGB(191,144,0)"
     $upload = Add-Box $p 9.4 3.7 2.2 0.9 "上传文件持久卷" "RGB(255,242,204)" "RGB(191,144,0)"
-    $qqg = Add-Box $p 12.3 3.7 2.2 0.9 "QQ Gateway`n可选profile" "RGB(242,242,242)" "RGB(89,89,89)"
-    $external = Add-Box $p 12.2 1.9 2.5 0.9 "外部平台`nQQ/短信/微信/模型" "RGB(255,230,230)" "RGB(192,0,0)"
+    $qqg = Add-Box $p 12.3 3.7 2.2 0.9 "班级群聊`nWebSocket" "RGB(242,242,242)" "RGB(89,89,89)"
+    $external = Add-Box $p 12.2 1.9 2.5 0.9 "外部平台`n短信/微信/模型" "RGB(255,230,230)" "RGB(192,0,0)"
     Add-Arrow $p $internet $proxy | Out-Null; Add-Arrow $p $proxy $a1 | Out-Null; Add-Arrow $p $proxy $a2 | Out-Null
     foreach($api in @($a1,$a2)) { Add-Arrow $p $api $pg | Out-Null; Add-Arrow $p $api $mq | Out-Null; Add-Arrow $p $api $ai | Out-Null; Add-Arrow $p $api $upload | Out-Null }
     Add-Arrow $p $a1 $qqg | Out-Null; Add-Arrow $p $qqg $external | Out-Null; Add-Arrow $p $ai $external | Out-Null

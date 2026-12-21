@@ -15,6 +15,44 @@ import java.util.Optional;
 
 @Mapper
 public interface ActivityMapper {
+    @Select("""
+            SELECT c.public_code, c.public_revision::text AS revision, d.label AS default_label
+            FROM activity_classes c
+            LEFT JOIN workspace_dictionary d ON d.organization_id=c.organization_id AND d.code='ready' AND d.enabled
+            WHERE c.activity_id=#{id}
+            """)
+    Map<String,Object> publicStatus(String id);
+
+    @Select("""
+            SELECT d.code,d.label,d.version::text AS version FROM activity_classes c
+            JOIN selectable_activity_status d ON d.organization_id=c.organization_id
+            WHERE c.activity_id=#{id} ORDER BY d.label,d.code
+            """)
+    List<Map<String,Object>> statusOptions(String id);
+
+    @Select("""
+            SELECT a.status,c.organization_id FROM activities a JOIN activity_classes c ON c.activity_id=a.id
+            JOIN organization_members m ON m.organization_id=c.organization_id
+            WHERE a.id=#{id} AND a.user_id=#{username} AND m.account_id=#{account}
+              AND m.role IN ('owner','manager') FOR UPDATE OF a
+            """)
+    Map<String,Object> lockManagedStatus(@Param("id") String id, @Param("username") String username, @Param("account") String account);
+
+    @Select("""
+            SELECT d.code FROM selectable_activity_status d JOIN activity_classes c ON c.organization_id=d.organization_id
+            WHERE c.activity_id=#{id} AND d.code=#{code} AND d.version::text=#{version} FOR SHARE OF d
+            """)
+    String lockOption(@Param("id") String id, @Param("code") String code, @Param("version") String version);
+
+    @Update("""
+            UPDATE activity_classes SET public_code=#{code,jdbcType=VARCHAR}
+            WHERE activity_id=#{id} AND public_revision::text=#{revision}
+            """)
+    int setPublicStatus(@Param("id") String id, @Param("code") String code, @Param("revision") String revision);
+
+    @Select(ActivityStatusSql.BY_ID)
+    String statusLabel(@Param("id") String id, @Param("status") String status);
+
     @Insert("""
             INSERT INTO activities (id, user_id, title, raw_input, status, created_at)
             VALUES (#{id}, #{username}, #{title}, #{input}, 'queued', #{now})
@@ -22,7 +60,7 @@ public interface ActivityMapper {
     void insertActivity(@Param("id") String id, @Param("username") String username, @Param("title") String title, @Param("input") String input, @Param("now") String now);
 
     @Select("""
-            SELECT c.qq_group_openid, co.organization_id
+            SELECT co.organization_id
             FROM classes c JOIN class_organizations co ON co.class_id=c.id
             WHERE c.id=#{classId}
             """)
@@ -44,14 +82,9 @@ public interface ActivityMapper {
             """)
     void insertWorkflow(@Param("id") String id, @Param("config") String config);
 
-    @Insert("""
-            INSERT INTO activity_channels (activity_id, user_id, group_openid, created_at)
-            VALUES (#{id}, #{username}, #{group}, #{now})
-            """)
-    void insertChannel(@Param("id") String id, @Param("username") String username, @Param("group") String group, @Param("now") String now);
-
     @Select("""
-            SELECT DISTINCT a.*, ac.class_id
+            SELECT DISTINCT a.*, ac.class_id,
+            """ + ActivityStatusSql.LABEL + """
             FROM activities a JOIN activity_classes ac ON ac.activity_id=a.id JOIN class_organizations co ON co.class_id=ac.class_id JOIN organization_members om ON om.organization_id=co.organization_id
             WHERE om.account_id=#{accountId} AND om.role IN ('owner','manager') AND a.user_id=#{username}
             ORDER BY a.created_at DESC
@@ -59,7 +92,8 @@ public interface ActivityMapper {
     List<Map<String, Object>> listManaged(@Param("accountId") String accountId, @Param("username") String username);
 
     @Select("""
-            SELECT DISTINCT a.id, a.title, a.status, a.created_at
+            SELECT DISTINCT a.id, a.title, a.status, a.created_at,
+            """ + ActivityStatusSql.LABEL + """
             FROM activities a JOIN tasks t ON t.activity_id=a.id JOIN activity_task_assignees ata ON ata.task_id=t.id
             WHERE ata.account_id=#{accountId}
             ORDER BY a.created_at DESC
@@ -108,7 +142,7 @@ public interface ActivityMapper {
 
     @Select("""
             SELECT 1
-            FROM activity_channels
+            FROM activity_classes
             WHERE activity_id=#{activityId}
             """)
     Map<String, Object> findChannelRow(@Param("activityId") String activityId);
@@ -158,8 +192,8 @@ public interface ActivityMapper {
     void cancelReminderJob(@Param("reminderId") String reminderId);
 
     @Select("""
-            SELECT group_openid
-            FROM activity_channels
+            SELECT class_id
+            FROM activity_classes
             WHERE activity_id=#{activityId}
             """)
     Map<String, Object> findChannelGroupRow(@Param("activityId") String activityId);

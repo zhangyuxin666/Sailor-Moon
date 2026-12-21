@@ -5,9 +5,20 @@ import test from 'node:test';
 import { loadTypeScript } from './load-typescript.mjs';
 
 const {
-  effectiveRunStatus, mayResumeRun, missingInformation, stepPresentation,
+  activityStatusLabel, effectiveRunStatus, mayResumeRun, missingInformation, stepPresentation,
   questionnaireAnswers, visibleOperationalError, validateFormFields, registrationQuestions,
 } = await loadTypeScript('../src/lib/activity-view.ts');
+
+test('活动状态优先使用组织中文名称，未配置和未知状态不暴露内部编码', () => {
+  assert.equal(activityStatusLabel({ status: 'ready', status_label: ' 可报名 ' }), '可报名');
+  for (const status_label of [null, undefined, '', 'Ready']) {
+    assert.equal(activityStatusLabel({ status: 'ready', status_label }), '已发布');
+  }
+  assert.equal(activityStatusLabel({ status: 'queued' }), '待发布');
+  assert.equal(activityStatusLabel({ status: 'finished' }), '已结束');
+  assert.equal(activityStatusLabel({ status: 'cancelled' }), '已取消');
+  assert.equal(activityStatusLabel({ status: 'future' }), '状态未知');
+});
 
 test('waiting input outranks the successfully finished background job', () => {
   const run = { status: 'succeeded', agent_run: { status: 'waiting_input' }, result: { status: 'waiting_input', data: { missing_information: ['请确认活动时间', '', '请确认活动时间', 4] } } };

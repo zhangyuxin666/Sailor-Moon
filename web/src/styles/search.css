@@ -2,9 +2,47 @@
   max-width: 980px;
 }
 
-.search-page > .workspace-heading p {
-  margin: 5px 0 0;
-  color: var(--ink-soft);
+.search-page-simple {
+  margin: 0 auto;
+}
+
+.public-search-shell {
+  min-height: 100vh;
+  padding: 22px;
+  background: var(--valley-sky, linear-gradient(180deg, #173c6b 0%, #326c9f 55%, #87c7cf 100%));
+}
+
+.public-search-topbar {
+  display: flex;
+  max-width: 980px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto 18px;
+  padding: 12px 16px;
+  border: 2px solid #8a5a2b;
+  background: #f8e9c4;
+  box-shadow: 5px 5px 0 #8f6339;
+}
+
+.public-search-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  color: #4b2d16;
+  text-decoration: none;
+}
+
+.public-search-brand small {
+  color: #80694f;
+  font-weight: 700;
+}
+
+.public-search-main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px;
+  background: #fffaf0;
+  box-shadow: 0 14px 38px #102a4b44;
 }
 
 .search-health {
@@ -339,6 +377,25 @@
   border-color: #b1875a;
   background: #f7ead1;
   color: #725029;
+}
+
+.search-kind.class {
+  border-color: #6682a4;
+  background: #e7f0fa;
+  color: #365875;
+}
+
+.search-kind.task,
+.search-kind.todo {
+  border-color: #c58b41;
+  background: #fff0d6;
+  color: #7a4b15;
+}
+
+.search-kind.template {
+  border-color: #9877a8;
+  background: #f2e8f7;
+  color: #654473;
 }
 
 .search-hit h2 {

@@ -14,20 +14,16 @@ import RunPanel from './RunPanel';
 import ActivityManagement from './ActivityManagement';
 import { formatDate } from '../../lib/utils';
 import { trackActivity, useActivityBehavior } from '../../lib/activity-behavior';
-import { questionnaireAnswers, stepPresentation, visibleOperationalError } from '../../lib/activity-view';
+import { activityStatusLabel, questionnaireAnswers, stepPresentation, visibleOperationalError } from '../../lib/activity-view';
 import type { ActivityDetail, ActivityTask, FormStats } from '../../types';
 
 const STEP_LABELS: Record<string, string> = {
   generate_plan: '确认活动策划', create_form: '创建报名问卷', assign_tasks: '分配任务并通知',
   create_calendar_event: '创建日历事件', schedule_reminder: '安排定时提醒',
-  publish_qq: '发布到 QQ 活动群', complete_delivery: '汇总交付结果',
+  publish_chat: '发布到班级群聊', complete_delivery: '汇总交付结果',
 };
 const DELIVERY_KIND_LABELS: Record<string, string> = {
   announcement: '活动发布', reminder: '定时提醒', manual: '手动催办',
-};
-const STATUS_LABELS: Record<string, string> = {
-  queued: '排队中', pending: '等待执行', running: '执行中', waiting_input: '等待补充信息',
-  ready: '已发布', succeeded: '已完成', failed: '失败', finished: '已结束', cancelled: '已取消',
 };
 
 export default function ActivityDetail() {
@@ -42,7 +38,6 @@ export default function ActivityDetail() {
   const [statsLoading, setStatsLoading] = useState(false);
   const [messageContent, setMessageContent] = useState('');
   const [sending, setSending] = useState(false);
-  const [checkingDelivery,setCheckingDelivery]=useState<string|null>(null);
   const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
   const [nudgingTaskId, setNudgingTaskId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -89,11 +84,6 @@ export default function ActivityDetail() {
     }
   }, [id]);
 
-  async function checkDelivery(deliveryId:string){
-    if(checkingDelivery)return;setCheckingDelivery(deliveryId);
-    try{const result=await api<{status:string;message:string}>(`/activities/${id}/deliveries/${deliveryId}/check`,{method:'POST'});showToast(result.message,result.status==='sent'?'success':'error');if(result.status==='sent'){const original=detail?.deliveries?.find(item=>item.id===deliveryId);if(original){setMessageContent(value=>value.trim()===original.content?'':value);messageRequests.current.delete(id+':'+original.content);}}await load(true);}
-    catch(cause){showToast(cause instanceof Error?cause.message:'核对失败，请重试','error');}finally{setCheckingDelivery(null);}
-  }
   useEffect(() => {
     mounted.current = true;
     activeId.current = id;
@@ -121,7 +111,6 @@ export default function ActivityDetail() {
   }
 
   async function deliverManual(content:string){
-    if(detail?.deliveries?.some(item=>item.content===content&&['unknown','sending'].includes(item.status)))throw new Error('投递结果未知，请先核对已有投递记录，再决定后续操作');
     const fingerprint=id+':'+content;
     if(!messageRequests.current.has(fingerprint))messageRequests.current.set(fingerprint,crypto.randomUUID());
     await api(`/activities/${id}/messages`,{method:'POST',body:JSON.stringify({content,request_id:messageRequests.current.get(fingerprint)})});
@@ -132,7 +121,7 @@ export default function ActivityDetail() {
     try {
       await deliverManual(`【任务催办】请 ${task.assignee} 尽快完成「${task.title}」，完成后向活动负责人反馈进度。`);
       await load(true);
-      showToast(`已在 QQ 群催办 ${task.assignee}`);
+      showToast(`已在班级群聊催办 ${task.assignee}`);
     } catch (cause) {
       showToast(visibleOperationalError(cause instanceof Error ? cause.message : '', '催办失败'), 'error');
       await load(true);
@@ -150,7 +139,7 @@ export default function ActivityDetail() {
       await deliverManual(content);
       if (activeId.current === id) setMessageContent('');
       await load(true);
-      showToast('消息已发送到 QQ 群');
+      showToast('消息已发送到班级群聊');
     } catch (cause) {
       showToast(visibleOperationalError(cause instanceof Error ? cause.message : '', '发送失败，通知内容已保留'), 'error');
       await load(true);
@@ -216,7 +205,7 @@ export default function ActivityDetail() {
 
   return (
     <>
-      <Link className="ws-button light workspace-back" to="/activity">‹ 返回任务管理</Link>
+      <Link className="ws-button light workspace-back" to="/activity">‹ 返回活动管理</Link>
       <header className="ws-header">
         <div><p className="ws-kicker">ACTIVITY</p><h1>{title}</h1>
           {detail.forms?.[0] && <button className="ws-button light" type="button" onClick={async () => {
@@ -231,9 +220,12 @@ export default function ActivityDetail() {
           <p>活动时间 {formatDate(plan.event_time)} · 发起于 {formatDate(activity.created_at)}</p>
           {rawInput && <p className="activity-raw">原始需求：{rawInput.length > 60 ? `${rawInput.slice(0, 60)}…` : rawInput}</p>}
         </div>
-        <span className="ws-tag" style={{ color: activityState.color }}>{STATUS_LABELS[activity.status] || activity.status || '状态未记录'}</span>
+        <span className="ws-tag" style={{ color: activityState.color }}>{activityStatusLabel(activity)}</span>
       </header>
       {loadError && <DataState error={'刷新失败，以下保留上次数据：' + loadError} onRetry={() => load(true)} />}
+      {activity.status === 'ready' && detail.public_status && <PublicStatusEditor
+        key={id + detail.public_status.revision} id={id} current={detail.public_status}
+        options={detail.status_options ?? []} reload={() => load(true)} />}
       <ParticipationManagement key={id} activityId={id} status={activity.status} onChanged={() => load(true)} />
       <div className="ws-metrics activity-metrics">
         <div className="ws-metric"><span>报名人数</span><strong>{stats ? stats.count : '—'}</strong></div>
@@ -283,7 +275,7 @@ export default function ActivityDetail() {
             {stats && !stats.registrations.length && !statsError && <div className="ws-empty">还没有人报名</div>}
         </section>}
 
-        <details className="ws-panel wide ws-fold" aria-label="高级设置与变更记录">
+        <details id="activity-rules" className="ws-panel wide ws-fold" aria-label="高级设置与变更记录">
           <summary><strong>高级设置与变更记录</strong><span>报名规则 · 改期 · 取消 · 分工 · 变更历史</span></summary>
           <div className="fold-body">
             <GenerationInfo value={plan.generation}/>
@@ -292,7 +284,7 @@ export default function ActivityDetail() {
         </details>
 
         <details className="ws-panel wide ws-fold" aria-label="运行记录">
-          <summary><strong>运行记录</strong><span>工作流状态 · 执行步骤 · 提醒 · QQ 投递</span></summary>
+          <summary><strong>运行记录</strong><span>工作流状态 · 执行步骤 · 提醒 · 通知记录</span></summary>
           <div className="fold-body">
             <RunPanel key={detail.run_id ?? id} runId={detail.run_id} onChanged={() => load(true).then(() => undefined)} />
 
@@ -320,19 +312,18 @@ export default function ActivityDetail() {
           </div>)}</div>
         </section>}
 
-        {(detail.qq_group_attached || deliveries.length > 0) && <section className="ws-panel wide">
-          <div className="ws-panel-title"><div><h2>QQ 群消息</h2><p>{deliveries.length ? `${sentCount} 条成功${failedCount ? ` · ${failedCount} 条失败` : ''}` : '还没有投递'}</p></div></div>
-          {detail.qq_group_attached && <form className="ws-form" onSubmit={sendMessage}>
-            <label>通知内容<textarea rows={3} placeholder="输入要发到活动群的通知" value={messageContent} disabled={sending || activity.status === 'cancelled'} onChange={(event) => setMessageContent(event.target.value)} /></label>
-            <div className="publish-bar"><button className="ws-button" type="submit" disabled={sending || activity.status === 'cancelled'}>{sending ? '发送中…' : '发送到 QQ 群'}</button></div>
+        {(detail.class_chat_available || deliveries.length > 0) && <section className="ws-panel wide">
+          <div className="ws-panel-title"><div><h2>班级通知与历史记录</h2><p>{deliveries.length ? `${sentCount} 条成功${failedCount ? ` · ${failedCount} 条失败` : ''}` : '还没有投递'}</p></div></div>
+          {detail.class_chat_available && <form className="ws-form" onSubmit={sendMessage}>
+            <label>通知内容<textarea rows={3} placeholder="输入要发到班级群聊的通知" value={messageContent} disabled={sending || activity.status === 'cancelled'} onChange={(event) => setMessageContent(event.target.value)} /></label>
+            <div className="publish-bar"><button className="ws-button" type="submit" disabled={sending || activity.status === 'cancelled'}>{sending ? '发送中…' : '发送到班级群聊'}</button></div>
           </form>}
           {deliveries.length ? <div className="delivery-list">{deliveries.map((item, index) => (
             <div key={index} className="delivery-row"><span className="delivery-kind">{DELIVERY_KIND_LABELS[item.kind] || item.kind}</span>
               <span className="delivery-content">{item.content}</span>
               <span className={`delivery-status ${item.status === 'failed' ? 'fail' : ''}`}>{({ sent: '已送达', failed: '发送失败', unknown: '待核对', sending:'发送中或待核对' } as Record<string, string>)[item.status] || item.status}</span>
-              {(item.status==='unknown'||item.status==='sending')&&<button className="ws-button light" type="button" disabled={!!checkingDelivery} onClick={()=>checkDelivery(item.id)}>核对投递结果</button>}
             </div>
-          ))}</div> : <div className="ws-empty">还没有 QQ 投递记录</div>}
+          ))}</div> : <div className="ws-empty">还没有通知记录记录</div>}
         </section>}
           </div>
         </details>
@@ -341,4 +332,53 @@ export default function ActivityDetail() {
       </div>
     </>
   );
+}
+
+function PublicStatusEditor({ id, current, options, reload }: {
+  id: string;
+  current: NonNullable<ActivityDetail['public_status']>;
+  options: NonNullable<ActivityDetail['status_options']>;
+  reload: () => Promise<boolean>;
+}) {
+  const [code, setCode] = useState(current.public_code ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const { showToast } = useToast();
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api('/activities/' + encodeURIComponent(id) + '/public-status', {
+        method: 'PATCH',
+        body: JSON.stringify({ code, revision: current.revision, version: options.find(o => o.code === code)?.version }),
+      });
+      showToast(code ? '公开状态已更新' : '已恢复默认状态');
+      await reload();
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  function showRules() {
+    const rules = document.querySelector<HTMLDetailsElement>('#activity-rules');
+    if (rules) {
+      rules.open = true;
+      rules.scrollIntoView({ block: 'start' });
+    }
+  }
+  return <section className="ws-panel" aria-label="活动公开状态">
+    <form className="ws-actions" onSubmit={save}>
+      <label htmlFor="public-status"><strong>公开状态</strong></label>
+      <select id="public-status" className="ws-select" style={{ width: 'min(100%, 240px)' }}
+        value={code} disabled={busy || !options.length} onChange={e => setCode(e.target.value)}>
+        <option value="">{current.default_label || '已发布'}（默认）</option>
+        {options.map(o => <option value={o.code} key={o.code}>{o.label}</option>)}
+      </select>
+      <button className="ws-button" disabled={busy || code === (current.public_code ?? '')}>{busy ? '保存中…' : '保存状态'}</button>
+      <button type="button" className="ws-button light" onClick={showRules}>调整时间与报名规则</button>
+    </form>
+    <p>{options.length ? '学生可在发现活动中查看和筛选。修改公开状态不会调整活动时间、提醒或报名开关。'
+      : '暂无自定义状态。请在教务工作台的活动状态字典中新增并启用，例如“延期”。'}</p>
+    {error && <p role="alert">{error} <button type="button" className="ws-button light" onClick={reload}>刷新状态</button></p>}
+  </section>;
 }

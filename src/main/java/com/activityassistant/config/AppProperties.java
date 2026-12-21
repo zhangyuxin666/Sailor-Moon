@@ -1,4 +1,4 @@
-// 集中读取应用参数，包括会话、存储、AI 和 QQ 配置。
+// 集中读取应用参数，包括会话、存储、AI 配置。
 
 package com.activityassistant.config;
 
@@ -17,14 +17,6 @@ public record AppProperties(
         String timezone,
         String aiBaseUrl,
         String aiInternalToken,
-        String qqGatewayBaseUrl,
-        String qqGatewayToken,
-        String qqBotAppId,
-        String qqBotAppSecret,
         Duration httpTimeout
 ) {
-    public boolean qqConfigured() {
-        return qqBotAppId != null && !qqBotAppId.isBlank()
-                && qqBotAppSecret != null && !qqBotAppSecret.isBlank();
-    }
 }

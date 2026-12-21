@@ -111,7 +111,7 @@ function Get-BackupMount($Container, [string]$Path, [string]$Kind) {
     $source = if ($mount.Type -eq 'volume') { $mount.Name } else { $mount.Source }
     return @{ Kind = $Kind; Container = $Container.Id; Path = $path; Source = $source; HostPath = $mount.Source; Type = $mount.Type; Subpath = $suffix; Writable = $mount.RW; Identity = ($mount.Type + ':' + $source + ':' + $suffix) }
 }
-function Get-BackupStorage($Containers, [switch]$IncludeQq) {
+function Get-BackupStorage($Containers) {
     $apps = @($Containers | Where-Object {
         (Get-BackupProperty $_.Config.Labels 'com.docker.compose.service' '') -in @('api', 'app1', 'app2') -or (Get-BackupEnvironment $_ 'STORAGE_LOCAL_PATH' '')
     })
@@ -119,10 +119,6 @@ function Get-BackupStorage($Containers, [switch]$IncludeQq) {
     $uploads = @($apps | ForEach-Object { Get-BackupMount $_ (Get-BackupEnvironment $_ 'STORAGE_LOCAL_PATH' 'data/uploads') 'uploads' })
     if (@($uploads | ForEach-Object { $_.Identity } | Select-Object -Unique).Count -ne 1) { throw 'Application nodes use different attachment stores. Resolve the mismatch before backup/restore.' }
     $stores = @($uploads[0])
-    $qq = @($Containers | Where-Object { (Get-BackupProperty $_.Config.Labels 'com.docker.compose.service' '') -eq 'qq-gateway' })
-    if ($qq.Count -gt 1) { throw 'Only one QQ gateway is supported.' }
-    if ($IncludeQq -and !$qq.Count) { throw 'IncludeQq requires a created qq-gateway container; its persistent log cannot be omitted.' }
-    if ($qq.Count) { $stores += Get-BackupMount $qq[0] (Get-BackupEnvironment $qq[0] 'QQ_DELIVERY_PATH' '/app/data/deliveries') 'qq-deliveries' }
     return $stores
 }
 function Invoke-BackupHelper($Database, $Store, [string[]]$Command, [string]$Directory = '', [switch]$Writable) {

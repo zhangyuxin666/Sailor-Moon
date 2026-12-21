@@ -80,8 +80,8 @@ public interface JobSchedulerMapper {
     }
 
     @Select("""
-            SELECT group_openid
-            FROM activity_channels
+            SELECT class_id
+            FROM activity_classes
             WHERE activity_id=#{activityId}
             """)
     Map<String, Object> findActivityChannelRow(@Param("activityId") String activityId);
@@ -122,7 +122,7 @@ public interface JobSchedulerMapper {
 
     @Insert("""
             INSERT INTO idempotency_keys (key, tool_name, result_json, created_at)
-            VALUES (#{key}, 'send_qq_group_message', #{result}, #{createdAt}) ON CONFLICT DO NOTHING
+            VALUES (#{key}, 'local_reminder', #{result}, #{createdAt}) ON CONFLICT DO NOTHING
             """)
     void saveTodoReceipt(@Param("key") String key, @Param("result") String result, @Param("createdAt") String createdAt);
 

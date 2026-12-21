@@ -204,13 +204,13 @@ class AgentDraftServiceTest {
         ActivityService activities = mock(ActivityService.class);
         AiClient ai = mock(AiClient.class);
         AuditService audits = mock(AuditService.class);
-        QqService qq = mock(QqService.class);
+        ClassNotificationService notifications = mock(ClassNotificationService.class);
         RunLifecycleService lifecycle = mock(RunLifecycleService.class);
         when(classroom.requireClassManager("c1", account))
                 .thenReturn(Map.of("organization_id", "org1", "name", "Class"));
         when(activities.queue(eq(account), anyString(), anyBoolean(), eq("c1"), any()))
                 .thenReturn(Map.of("activity_id", "a1", "run_id", "run1", "status", "queued"));
-        return new Harness(new AgentDraftService(db, classroom, activities, ai, audits, qq, mapper, lifecycle),
+        return new Harness(new AgentDraftService(db, classroom, activities, ai, audits, notifications, mapper, lifecycle),
                 db, ai, activities, lifecycle);
     }
 

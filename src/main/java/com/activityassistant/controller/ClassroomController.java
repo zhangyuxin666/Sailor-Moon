@@ -44,26 +44,33 @@ public class ClassroomController {
     @PostMapping("/classes")
     Map<String, Object> createClass(Authentication authentication,
                                     @Valid @RequestBody ApiModels.ClassCreateRequest body) {
-        return classroom.createClass(AuthController.required(authentication), body.name(), body.groupOpenid());
+        return classroom.createClass(AuthController.required(authentication), body.name());
     }
 
-    @GetMapping("/classes/qq-bindings")
-    Map<String, Object> newClassQqBindings(Authentication authentication) {
-        return classroom.newClassQqBindings(AuthController.required(authentication));
+    @PostMapping("/classes/{classId}/students")
+    Map<String,Object> addStudent(Authentication auth, @PathVariable String classId,
+                                  @Valid @RequestBody ApiModels.RosterMember body) {
+        return classroom.addStudent(AuthController.required(auth),classId,body);
     }
 
-    @GetMapping("/classes/{classId}/qq-bindings")
-    Map<String, Object> qqBindings(Authentication authentication, @PathVariable String classId) {
-        return classroom.classQqBindings(AuthController.required(authentication), classId);
+    @GetMapping("/classes/{classId}/invite")
+    ResponseEntity<Map<String,Object>> invite(Authentication auth, @PathVariable String classId) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(classroom.invitation(AuthController.required(auth),classId));
     }
 
-    @PutMapping("/classes/{classId}/qq-binding")
-    Map<String, Object> bindQqGroup(Authentication authentication, @PathVariable String classId,
-                                   @Valid @RequestBody ClassQqBindingRequest body) {
-        return classroom.bindClassGroup(AuthController.required(authentication), classId, body.groupOpenid());
+    @PostMapping("/classes/{classId}/invite")
+    Map<String,Object> changeInvite(Authentication auth, @PathVariable String classId,@RequestParam boolean enabled) {
+        return classroom.changeInvitation(AuthController.required(auth),classId,enabled);
     }
 
-    public record ClassQqBindingRequest(@Size(max = 255) String groupOpenid) {}
+    public record JoinRequest(@jakarta.validation.constraints.NotBlank @Size(max=20) String code,
+                              @Size(max=32) String classId) {}
+
+    @PostMapping("/classes/join")
+    Map<String,Object> join(Authentication auth, @Valid @RequestBody JoinRequest body) {
+        return classroom.joinByCode(AuthController.required(auth),body.code(),body.classId());
+    }
 
     @PostMapping("/classes/{classId}/members")
     Map<String, Object> importMembers(Authentication authentication, @PathVariable String classId,

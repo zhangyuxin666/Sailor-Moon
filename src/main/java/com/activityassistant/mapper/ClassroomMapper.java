@@ -3,6 +3,7 @@
 package com.activityassistant.mapper;
 
 import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -15,10 +16,43 @@ import java.util.Optional;
 @Mapper
 public interface ClassroomMapper {
     @Insert("""
-            INSERT INTO classes (id, name, manager_id, qq_group_openid, created_at)
-            VALUES (#{id}, #{name}, #{managerId}, #{groupId}, #{now})
+            INSERT INTO class_invitations(class_id,organization_id,code,expires_at)
+            VALUES(#{id},#{org},#{code},now()+interval '7 days')
+            ON CONFLICT(class_id) DO UPDATE SET code=excluded.code,expires_at=excluded.expires_at,
+                organization_id=excluded.organization_id
             """)
-    void insertClass(@Param("id") String id, @Param("name") String name, @Param("managerId") String managerId, @Param("groupId") String groupId, @Param("now") String now);
+    void issueInvite(@Param("id") String id,@Param("org") String org,@Param("code") String code);
+
+    @Delete("DELETE FROM class_invitations WHERE class_id=#{id} AND organization_id=#{org}")
+    void closeInvite(@Param("id") String id,@Param("org") String org);
+
+    @Select("""
+            SELECT code,extract(epoch from expires_at)::bigint AS expires
+            FROM class_invitations WHERE class_id=#{id} AND organization_id=#{org} AND expires_at>now()
+            """)
+    Map<String,Object> invite(@Param("id") String id,@Param("org") String org);
+
+    @Select("""
+            SELECT i.class_id,i.organization_id,c.name,o.name AS organization
+            FROM class_invitations i JOIN classes c ON c.id=i.class_id
+            JOIN organizations o ON o.id=i.organization_id
+            WHERE i.code=#{code} AND i.expires_at>clock_timestamp() FOR SHARE OF i
+            """)
+    Map<String,Object> resolveInvite(String code);
+
+    @Select("""
+            SELECT c.id,c.name FROM class_members cm JOIN classes c ON c.id=cm.class_id
+            JOIN class_organizations co ON co.class_id=c.id
+            JOIN organization_members om ON om.organization_id=co.organization_id AND om.account_id=cm.account_id
+            WHERE cm.account_id=#{id} ORDER BY c.name,c.id
+            """)
+    List<Map<String,Object>> joinedClasses(String id);
+
+    @Insert("""
+            INSERT INTO classes (id, name, manager_id, created_at)
+            VALUES (#{id}, #{name}, #{managerId}, #{now})
+            """)
+    void insertClass(@Param("id") String id, @Param("name") String name, @Param("managerId") String managerId, @Param("now") String now);
 
     @Insert("""
             INSERT INTO class_organizations (class_id, organization_id)
@@ -47,13 +81,6 @@ public interface ClassroomMapper {
     default Optional<Map<String, Object>> findMembership(String classId, String accountId) {
         return Optional.ofNullable(findMembershipRow(classId, accountId));
     }
-
-    @Update("""
-            UPDATE classes
-            SET qq_group_openid=#{groupId}
-            WHERE id=#{classId}
-            """)
-    void updateGroup(@Param("groupId") String groupId, @Param("classId") String classId);
 
     @Select("""
             SELECT *
@@ -90,7 +117,7 @@ public interface ClassroomMapper {
             VALUES (#{classId}, #{accountId}, #{now})
             ON CONFLICT DO NOTHING
             """)
-    void addClassMember(@Param("classId") String classId, @Param("accountId") String accountId, @Param("now") String now);
+    int addClassMember(@Param("classId") String classId, @Param("accountId") String accountId, @Param("now") String now);
 
     @Insert("""
             INSERT INTO todos (id, class_id, creator_id, title, description, kind, deadline, status, created_at)
@@ -112,7 +139,7 @@ public interface ClassroomMapper {
     void assignTodo(@Param("todoId") Object todoId, @Param("accountId") Object accountId, @Param("now") String now);
 
     @Select("""
-            SELECT c.*,co.organization_id
+            SELECT c.id,c.name,c.created_at,c.manager_id,co.organization_id
             FROM classes c JOIN class_organizations co ON co.class_id=c.id JOIN organization_members om ON om.organization_id=co.organization_id
             WHERE om.account_id=#{accountId} AND om.role IN ('owner','manager')
             ORDER BY c.created_at DESC
@@ -270,7 +297,7 @@ public interface ClassroomMapper {
     void insertReminder(@Param("id") String id, @Param("todoId") String todoId, @Param("remindAt") String remindAt, @Param("now") String now);
 
     @Select("""
-            SELECT t.*, c.qq_group_openid, co.organization_id
+            SELECT t.*, co.organization_id
             FROM todos t JOIN classes c ON c.id=t.class_id JOIN class_organizations co ON co.class_id=c.id
             WHERE t.id=#{todoId}
             """)
@@ -289,23 +316,13 @@ public interface ClassroomMapper {
     List<Map<String, Object>> listMissingNames(@Param("todoId") String todoId);
 
     @Select("""
-            SELECT a.id, a.username, a.display_name, a.student_no, a.status, a.created_at
+            SELECT a.id, a.username, a.display_name, a.student_no, a.status, cm.created_at
             FROM class_members cm JOIN accounts a ON a.id=cm.account_id
             WHERE cm.class_id=#{classId}
             ORDER BY a.student_no, a.display_name
             """)
     List<Map<String, Object>> listClassMembers(@Param("classId") String classId);
 
-    @Select("""
-            SELECT group_openid,content
-            FROM outbound_deliveries
-            WHERE logical_key=#{key}
-            """)
-    Map<String, Object> findOutboundRow(@Param("key") String key);
-
-    default Optional<Map<String, Object>> findOutbound(String key) {
-        return Optional.ofNullable(findOutboundRow(key));
-    }
 
     @Insert("""
             INSERT INTO organizations (id, name, owner_account_id, created_at)

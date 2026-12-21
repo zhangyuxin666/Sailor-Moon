@@ -5,6 +5,7 @@ package com.activityassistant.security;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+// 认证成功后在请求中传递的只读账号快照。基础角色和强制改密状态来自数据库。
 public record AccountPrincipal(
         String id,
         String username,
@@ -15,6 +16,7 @@ public record AccountPrincipal(
         String createdAt,
         int forcePasswordChange
 ) {
+    // 显式组装允许返回给浏览器的字段，避免把数据库整行及密码摘要序列化到响应中。
     public Map<String, Object> toPublicMap() {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", id);
@@ -28,6 +30,7 @@ public record AccountPrincipal(
         return result;
     }
 
+    // 这里只判断管理者基础角色。对某个组织是否有权操作仍要查该组织的成员和授权关系。
     public boolean isManager() {
         return "manager".equals(role);
     }

@@ -152,8 +152,8 @@ public interface ActivityWorkflowMapper {
     void insertReminder(@Param("id") String id, @Param("activityId") String activityId, @Param("message") String message, @Param("time") String time, @Param("now") String now);
 
     @Select("""
-            SELECT group_openid
-            FROM activity_channels
+            SELECT class_id
+            FROM activity_classes
             WHERE activity_id=#{activityId}
             """)
     Map<String, Object> findChannelRow(@Param("activityId") String activityId);

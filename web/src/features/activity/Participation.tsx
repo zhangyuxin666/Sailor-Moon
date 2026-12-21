@@ -1,5 +1,6 @@
 // 提供参与者签到和反馈页面。
 
+import { activityStatusLabel } from '../../lib/activity-view';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
@@ -7,10 +8,6 @@ import { formatDate } from '../../lib/utils';
 import DataState from '../../components/DataState';
 import type { MyParticipation, ParticipationActivity } from '../../types/participation';
 
-const statusLabels: Record<string, string> = {
-  queued: '排队中', running: '执行中', waiting_input: '待确认', ready: '已就绪',
-  finished: '已结束', cancelled: '已取消', failed: '执行失败',
-};
 const fieldsetStyle = { border: 0, margin: 0, padding: 0, minWidth: 0, display: 'grid', gap: 12 };
 
 interface DetailProps {
@@ -117,7 +114,7 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
   return (
     <section className="ws-panel" aria-label="我的签到与反馈">
       <div className="ws-panel-title"><div><h2>{me?.activity.title || '我的签到与反馈'}</h2>
-        {me && <p>{formatDate(me.activity.event_time)} · {statusLabels[me.activity.status] || me.activity.status}</p>}
+        {me && <p>{formatDate(me.activity.event_time)} · {activityStatusLabel(me.activity)}</p>}
       </div><button className="ws-button light" type="button" disabled={!!busy || loading} onClick={reload}>刷新本人状态</button></div>
       <DataState loading={loading} error={loadError} onRetry={reload} loadingText="正在读取本人参与状态…" />
       {actionError && <p className="auth-error" role="alert">{actionError}</p>}
@@ -188,7 +185,7 @@ export default function Participation() {
             style={{ gridTemplateColumns: 'minmax(0, 1fr)', borderColor: selectedId === activity.id ? 'var(--line-strong)' : undefined }}
             aria-pressed={selectedId === activity.id} disabled={detailBusy} onClick={() => choose(activity.id)}>
             <span><strong style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{activity.title}</strong>
-              <small>{formatDate(activity.event_time)} · {statusLabels[activity.status] || activity.status}</small>
+              <small>{formatDate(activity.event_time)} · {activityStatusLabel(activity)}</small>
               <small style={{ whiteSpace: 'normal' }}>{activity.checked_in ? '已签到' : '未签到'} · {activity.feedback_submitted ? '已反馈' : '未反馈'} · {activity.attendance_open ? '签到开放' : '签到关闭'} / {activity.feedback_open ? '反馈开放' : '反馈关闭'}</small>
             </span>
           </button>)}</div>

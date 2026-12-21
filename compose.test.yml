@@ -43,28 +43,6 @@
         "internal"
       ]
     },
-    "qq-gateway": {
-      "image": "node:22-alpine",
-      "labels": {
-        "io.sailor-moon.offline-test": "true"
-      },
-      "environment": {
-        "QQ_GATEWAY_TOKEN": "offline-e2e-gateway-token",
-        "QQ_DELIVERY_PATH": "/deliveries"
-      },
-      "volumes": [
-        "./scripts/qa/fixtures/offline-gateway.mjs:/fixture.mjs:ro",
-        "./qq-gateway:/gateway:ro",
-        "deliveries:/deliveries"
-      ],
-      "command": [
-        "node",
-        "/fixture.mjs"
-      ],
-      "networks": [
-        "internal"
-      ]
-    },
     "api": {
       "image": "${E2E_API_IMAGE:-sailor-moon-e2e-api:local}",
       "labels": {
@@ -77,10 +55,6 @@
         "SPRING_DATASOURCE_PASSWORD": "offline-e2e-db",
         "AI_SERVICE_URL": "http://ai:8000",
         "AI_INTERNAL_TOKEN": "offline-e2e-ai-token",
-        "QQ_GATEWAY_URL": "http://qq-gateway:3000",
-        "QQ_GATEWAY_TOKEN": "offline-e2e-gateway-token",
-        "QQ_BOT_APP_ID": "",
-        "QQ_BOT_APP_SECRET": "",
         "PUBLIC_BASE_URL": "http://127.0.0.1:${E2E_PORT:-18401}",
         "STORAGE_LOCAL_PATH": "/app/data/uploads",
         "UPLOAD_MAX_MB": "2",
@@ -128,10 +102,6 @@
         "SPRING_DATASOURCE_PASSWORD": "offline-e2e-db",
         "AI_SERVICE_URL": "http://ai:8000",
         "AI_INTERNAL_TOKEN": "offline-e2e-ai-token",
-        "QQ_GATEWAY_URL": "http://qq-gateway:3000",
-        "QQ_GATEWAY_TOKEN": "offline-e2e-gateway-token",
-        "QQ_BOT_APP_ID": "",
-        "QQ_BOT_APP_SECRET": "",
         "PUBLIC_BASE_URL": "http://127.0.0.1:${E2E_PORT:-18401}",
         "STORAGE_LOCAL_PATH": "/app/data/uploads",
         "UPLOAD_MAX_MB": "2",
@@ -176,10 +146,6 @@
         "SPRING_DATASOURCE_PASSWORD": "offline-e2e-db",
         "AI_SERVICE_URL": "http://ai:8000",
         "AI_INTERNAL_TOKEN": "offline-e2e-ai-token",
-        "QQ_GATEWAY_URL": "http://qq-gateway:3000",
-        "QQ_GATEWAY_TOKEN": "offline-e2e-gateway-token",
-        "QQ_BOT_APP_ID": "",
-        "QQ_BOT_APP_SECRET": "",
         "PUBLIC_BASE_URL": "http://127.0.0.1:${E2E_PORT:-18401}",
         "STORAGE_LOCAL_PATH": "/app/data/uploads",
         "UPLOAD_MAX_MB": "2",
@@ -257,11 +223,6 @@
     },
     "activity_keys": { "labels": { "io.sailor-moon.offline-test": "true" } },
     "uploads": {
-      "labels": {
-        "io.sailor-moon.offline-test": "true"
-      }
-    },
-    "deliveries": {
       "labels": {
         "io.sailor-moon.offline-test": "true"
       }

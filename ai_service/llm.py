@@ -121,7 +121,7 @@ class AiEngine:
 3. 只有核心目标本身是问卷、投票或结构化信息收集时才使用 survey。
 4. 只需要发布一条消息且无需报名、分工或执行流程时使用 notice。
 
-步骤按实际需求启用。只有用户需要分工、指定负责人或安排具体准备工作时才启用 assign_tasks；班会、分享会等普通活动不自动分工。只有确实需要物料清单时才启用 create_plan。只有需要登记报名或回答问卷时才启用 create_form。仅在用户要求日历或提醒时分别启用 create_calendar 或 schedule_reminder。普通作业、问卷和活动默认站内发布，有群通知需求才启用 publish_message；notice 发布到 QQ 群。
+步骤按实际需求启用。只有用户需要分工、指定负责人或安排具体准备工作时才启用 assign_tasks；班会、分享会等普通活动不自动分工。只有确实需要物料清单时才启用 create_plan。只有需要登记报名或回答问卷时才启用 create_form。仅在用户要求日历或提醒时分别启用 create_calendar 或 schedule_reminder。普通作业、问卷和活动默认站内发布，有群通知需求才启用 publish_message；notice 发布到班级群聊。
 
 title 必须是 4 至 20 个汉字左右的简短名词短语，例如“AI工具分享会”，不得复制整句需求，不得包含时间、地点、人数或“预计”等说明。summary 用一句话概括目标，description 保留完整要求。活动时间写 event_time，作业截止时间写 deadline。按需求启用对应 workflow，用户明确不要的步骤设为 false。多个备选时间没有定下来时，时间留空并在 missing_information 中列出要确认的问题。不要输出 JSON 之外的内容。"""
                 user = f"当前时间（Asia/Shanghai）：{now.isoformat(timespec='seconds')}\n班级信息：{class_context}\n用户需求：{raw_input}"
@@ -270,7 +270,7 @@ title 必须是 4 至 20 个汉字左右的简短名词短语，例如“AI工�
 
     @staticmethod
     def _requests_group_message(text: str) -> bool:
-        return bool(re.search(r"QQ\s*群|发(?:到|送到)?群|群里(?:发|通知|提醒)|群发", text, re.IGNORECASE))
+        return bool(re.search(r"班级群聊|发(?:到|送到)?群|群里(?:发|通知|提醒)|群发", text, re.IGNORECASE))
 
     @staticmethod
     def _fallback_title(text: str) -> str:

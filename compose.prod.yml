@@ -1,11 +1,14 @@
 # 编排含 Caddy 入口的生产服务与卷。
 
 services:
+  # Redis 仅在容器网络提供服务，共享登录计数、字典列表和活动摘要。
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    # 限制占用内存。volatile-lfu 优先淘汰带过期时间且访问频率较低的键，键可能在 TTL 到期前被清除。
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lfu"]
     healthcheck:
+      # PING 探测成功后才满足下方应用的启动依赖。
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
@@ -65,6 +68,7 @@ services:
       - path: .env.production
         required: false
     environment:
+      # KEY_DIRECTORY 对应独立密钥卷。开启共享 Redis 后，API 节点通过服务名连接同一实例。
       KEY_DIRECTORY: /run/activity-keys
       REDIS_ENABLED: "true"
       REDIS_HOST: redis
@@ -82,39 +86,18 @@ services:
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN}
       SEARCH_ENABLED: ${SEARCH_ENABLED:-false}
       ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-http://elasticsearch:9200}
-      QQ_GATEWAY_URL: http://qq-gateway:3000
-      QQ_GATEWAY_TOKEN: ${QQ_GATEWAY_TOKEN}
       PUBLIC_BASE_URL: https://${DOMAIN}
       COOKIE_SECURE: "true"
+    # 附件和密钥分别挂载。恢复密文需要原数据密钥，备份数据库时要另外保护密钥卷。
     volumes: ["uploads_data:/app/data/uploads", "activity_keys:/run/activity-keys"]
     depends_on:
+      # 等待 Redis 就绪只约束启动顺序，运行期间的断连仍由 SharedStore 处理。
       redis: {condition: service_healthy}
       postgres: {condition: service_healthy}
       ai: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health/ready >/dev/null || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-
-  qq-gateway:
-    build:
-      context: .
-      dockerfile: deploy/docker/Dockerfile.gateway
-    restart: unless-stopped
-    env_file:
-      - path: .env.production
-        required: false
-    environment:
-      QQ_DELIVERY_PATH: /app/data/deliveries
-      QQ_GATEWAY_BACKEND_URL: http://api:8080
-      QQ_GATEWAY_TOKEN: ${QQ_GATEWAY_TOKEN}
-    volumes: ["qq_delivery_data:/app/data/deliveries"]
-    depends_on:
-      api: {condition: service_healthy}
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -133,8 +116,8 @@ services:
       api: {condition: service_healthy}
 
 volumes:
+  # 持久化签名和数据密钥，重建容器后仍能校验既有令牌、解密既有号码。
   activity_keys:
-  qq_delivery_data:
   postgres_data:
   rabbitmq_data:
   uploads_data:

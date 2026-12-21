@@ -2,9 +2,24 @@
 
 用两个独立浏览器窗口练习，一个普通窗口登录管理者，一个无痕窗口登录参与者。使用测试账号与虚构号码。请勿复制真实 Cookie、密钥或联系电话到截图中。
 
+## 答辩时如何沿着代码讲
+
+| 追问 | 建议打开的方法及观察点 |
+| --- | --- |
+| 两台服务器怎样共用限流次数？ | [SharedStore.limited](../src/main/java/com/activityassistant/service/SharedStore.java) 中的 ATTEMPT 脚本。观察首次设置过期时间和第六次拒绝的位置。 |
+| JWT 没过期为什么退出后也不能用？ | [AuthService.findByRawToken](../src/main/java/com/activityassistant/service/AuthService.java) 先验证声明和签名，再按摘要查会话。退出后第二步查不到记录。 |
+| 从哪里看到班级的数据权限？ | [WorkspaceAccess.classes](../src/main/java/com/activityassistant/security/WorkspaceAccess.java) 先筛选实际权限码，再看 ALL、MEMBER、CUSTOM 三个分支。 |
+| 谁控制侧栏，谁控制按钮？ | [Layout](../web/src/components/Layout.tsx) 遍历 menus，[Workspace](../web/src/features/account/Workspace.tsx) 按组织过滤页签与按钮。服务端另做权限检查。 |
+| 修改字典时为什么返回 409？ | [WorkspaceService.editEntry](../src/main/java/com/activityassistant/service/WorkspaceService.java) 的 WHERE 包含版本，影响行数为零时要求刷新。 |
+| 审计为什么能记录业务失败？ | [WorkspaceAspect.audit](../src/main/java/com/activityassistant/security/WorkspaceAspect.java) 在事务外捕获运行时异常，主事务回滚后尝试记录失败。 |
+| 电话在何时变成数据库密文？ | [ContactService.save](../src/main/java/com/activityassistant/service/ContactService.java) 中的 seal。传入账号上下文，绑定密文用途。 |
+| 注解在哪里真正执行？ | [WorkspaceAspect.decrypt](../src/main/java/com/activityassistant/security/WorkspaceAspect.java) 获取规则，解密并校验，使用替换后的参数继续调用。 |
+
+数据库部分见 [工作台 SQL 逐块中文注释](WORKSPACE_SQL_NOTES.md)。源码中遇到三引号包裹的 SQL 或 Lua 时，先读紧邻代码块上方的注释，避免在实际执行的字符串里混入解说。
+
 ## 先建立一条可以跟踪的业务流程
 
-准备两个测试班级，让参与者只加入一班。管理者创建“班委”角色，权限字符填 `class_leader`，勾选“组织活动”和“活动状态字典 → 新增”，数据范围选“本人所在班级”。在班级成员列表中选择“分配角色”。让参与者重新登录并打开“班委工作台”。
+准备两个测试班级，让参与者只加入一班。管理者创建“班委”角色，权限字符填 `class_leader`，勾选“组织活动”和“活动状态字典 → 新增”，数据范围选“本人所在班级”。在班级成员列表中选择“分配角色”。让参与者重新登录并打开“教务工作台”。
 
 在浏览器中按 F12，打开网络面板，过滤 `auth`。在 IDE 中按下面的文件链接和方法名打断点。如果只想观察页面和请求，无需启动调试器。部署和环境变量见 [配置说明](WORKSPACE_SECURITY.md)。
 
@@ -29,9 +44,9 @@
 | 反复查询空结果 | 有权查询但结果为空时缓存 15 秒 | 使用没有字典项的组织 |
 | 热点键同时过期 | SET NX 申请三秒短锁，Lua 比较持有者再发布与释放 | 在 SharedStoreRedisTest 中查看 loads 计数 |
 | 大量键同时过期 | 活动 60 秒、字典 600 秒，各增加 0 到 29 秒随机时间 | 查看不同键的 TTL |
-| 改完仍读旧数据 | [V24 触发器](../src/main/resources/db/migration/V24__workspace_versions.sql) 在同一事务更新组织版本 | 修改字典后刷新活动，观察新键 |
+| 改完仍读旧数据 | [V27 触发器](../src/main/resources/db/migration/V27__workspace_versions.sql) 在同一事务更新组织版本 | 修改字典后刷新活动，观察新键 |
 
-在单机 Compose 环境，连续两次进入字典页，分别运行以下命令。用扫描结果替换第三行的 KEY。集群模式在 compose 后加 `-f compose.cluster.yml`。
+在单机 Compose 环境，连续两次进入“组织活动”，分别运行以下命令。用扫描结果替换第三行的 KEY。集群模式在 compose 后加 `-f compose.cluster.yml`。
 
 ```powershell
 docker compose exec redis redis-cli --scan --pattern 'aa:v2:*'
@@ -53,7 +68,7 @@ docker compose exec redis redis-cli ttl 'KEY'
 
 ## 3. RBAC 如何判断谁能看哪个班级
 
-打开 [V23 迁移](../src/main/resources/db/migration/V23__organization_rbac.sql) 中的 `workspace_access` 视图。先读关联关系，再看 [WorkspaceAccess.java](../src/main/java/com/activityassistant/security/WorkspaceAccess.java)。
+打开 [V26 迁移](../src/main/resources/db/migration/V26__organization_rbac.sql) 中的 `workspace_access` 视图。先读关联关系，再看 [WorkspaceAccess.java](../src/main/java/com/activityassistant/security/WorkspaceAccess.java)。
 
 ```text
 组织成员 → workspace_grants → workspace_roles → workspace_role_menu → workspace_menu
@@ -74,18 +89,18 @@ docker compose exec redis redis-cli ttl 'KEY'
 - [RoleManagement.tsx](../web/src/features/account/RoleManagement.tsx) 展示可委派的权限树。选择新增字典项会自动勾选查看权限。服务端也补齐这个依赖。
 - [auth.tsx](../web/src/lib/auth.tsx) 在页面恢复可见、重新获得焦点或可见状态下每分钟检查会话。重新登录会重取导航。服务端照常校验每个请求。
 
-练习时给班委只授予字典新增。页面应允许新增，隐藏修改和删除。自动化脚本还会直接调用 PUT 和 DELETE，检查服务端是否返回 403。原有管理者任务发布和日志中心仍按原有规则控制。
+练习时检查“活动状态字典”页签。仅授予新增权限时，[字典页](../web/src/features/account/Dictionary.tsx) 提供查询与新增，隐藏编辑和删除按钮。自动化脚本还会直接调用 PUT 和 DELETE，检查服务端是否返回 403。原有管理者任务发布和日志中心仍按原有规则控制。
 
 ## 5. 字典为什么需要两种版本
 
-状态码 `queued` 用于程序判断，显示名称“排队中”由字典维护。活动查询通过左连接读取启用的名称，缺失或停用时显示原始状态码。
+活动查询保留 `status` 用于业务判断，并通过 `status_label` 返回活动所属组织启用的名称。[activityStatusLabel](../web/src/lib/activity-view.ts) 优先采用中文配置，否则使用内置中文名称。例如 `queued` 默认显示“待发布”。这套规则覆盖列表、详情、发现、签到与反馈、组织活动、统计和历史复盘。
 
 | 版本 | 解决的问题 |
 | --- | --- |
 | 字典项的 version | 防止两个管理员覆盖同一条记录。修改和删除时 SQL 同时匹配组织、状态码和版本 |
 | 组织缓存版本 | 防止数据库提交后读取旧列表。修改一条字典项会改变这个组织的字典和活动查询使用的键 |
 
-打开两个管理者标签页，同时编辑同一条记录。A 保存后，再让 B 保存。预期 B 得到 409。点击“刷新字典”，对照最新值再决定怎样修改。删除再创建相同状态码也会生成新版本。
+通过字典接口用同一版本先后提交两次修改，第二次应得到 409。用 GET 获取最新值后再决定怎样修改。删除再创建相同状态码也会生成新版本。
 
 ## 6. AOP 怎样自动记录操作
 
@@ -122,7 +137,7 @@ docker compose exec redis redis-cli ttl 'KEY'
 
 - [双节点验证脚本](../scripts/qa/verify_workspace.py) 覆盖授权、撤权、字典冲突、权限拒绝、重置密码、加密表单、登录限流和审计。只在隔离环境执行，脚本会创建测试账号和业务记录。
 - [Redis 测试](../src/test/java/com/activityassistant/service/SharedStoreRedisTest.java) 检查并发回填、短锁、TTL 和旧持有者。需要本机测试 Redis 端口。
-- [数据库测试](../src/test/java/com/activityassistant/service/WorkspaceAccessDatabaseTest.java) 检查多角色数据范围和缓存版本回滚。需要已迁移到 V24 的测试库。
+- [数据库测试](../src/test/java/com/activityassistant/service/WorkspaceAccessDatabaseTest.java) 检查多角色数据范围和缓存版本回滚。需要已迁移到 V27 的测试库。
 
 ```powershell
 # 端口按自己的隔离测试环境替换

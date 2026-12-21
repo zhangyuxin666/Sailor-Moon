@@ -43,12 +43,17 @@ public class ClassChatService {
     @Transactional
     public Map<String, Object> send(String classId, AccountPrincipal account, String clientId, String body) {
         requireAccess(classId, account);
+        return store(classId, account.id(), clientId, body.strip());
+    }
+
+    // 用户发言与后台通知共用锁和序号。调用方先验证身份并开启事务。
+    Map<String,Object> store(String classId, String sender, String clientId, String body) {
         // 锁定班级行，确保并发发送时顺序号唯一，也能识别同一条消息的重试。
         if (chat.lockClass(classId) == null) throw ApiException.notFound("班级不存在");
-        var existing = chat.byClientId(classId, account.id(), clientId);
+        var existing = chat.byClientId(classId, sender, clientId);
         if (existing != null) return existing;
         long sequence = chat.nextSequence(classId);
-        chat.insertMessage(classId, sequence, account.id(), clientId, body.strip(), Instant.now().toString());
+        chat.insertMessage(classId, sequence, sender, clientId, body, Instant.now().toString());
         return chat.bySequence(classId, sequence);
     }
 

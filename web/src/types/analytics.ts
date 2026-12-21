@@ -10,7 +10,7 @@ export interface AnalyticsSummary {
   attendance_rate: number;
 }
 export interface TrendPoint { date: string; activities: number; registrations: number }
-export interface StatusPoint { status: string; value: number }
+export interface StatusPoint { status_label?: string; status: string; value: number }
 export interface ParticipationStats {
   participants: number;
   checked_in: number;

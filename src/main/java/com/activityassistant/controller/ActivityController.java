@@ -5,8 +5,10 @@ package com.activityassistant.controller;
 import com.activityassistant.dto.ApiModels;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.service.ActivityService;
-import com.activityassistant.service.QqService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -25,11 +27,9 @@ import java.util.Map;
 @RestController
 public class ActivityController {
     private final ActivityService activities;
-    private final QqService qq;
 
-    public ActivityController(ActivityService activities, QqService qq) {
+    public ActivityController(ActivityService activities) {
         this.activities = activities;
-        this.qq = qq;
     }
 
     @PostMapping("/activities")
@@ -37,7 +37,7 @@ public class ActivityController {
                                                 @Valid @RequestBody ApiModels.ActivityCreateRequest body) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(activities.create(AuthController.required(authentication), body.text(),
-                        body.publishToQq() == null || body.publishToQq(), body.classId()));
+                        body.notifyClass() == null || body.notifyClass(), body.classId()));
     }
 
     @GetMapping("/portal/activities")
@@ -45,9 +45,13 @@ public class ActivityController {
         return Map.of("activities", activities.list(AuthController.required(authentication)));
     }
 
-    @GetMapping("/integrations/qq/status")
-    Map<String, Object> qqStatus(Authentication authentication) {
-        return qq.status(AuthController.required(authentication).username());
+    public record PublicStatusRequest(@NotNull @Size(max=40) String code,
+                                      @NotBlank String revision, String version) {}
+
+    @PatchMapping("/activities/{activityId}/public-status")
+    public void updatePublicStatus(Authentication authentication, @PathVariable String activityId,
+                                   @Valid @RequestBody PublicStatusRequest body) {
+        activities.updatePublicStatus(activityId,AuthController.required(authentication),body.code(),body.revision(),body.version());
     }
 
     @PostMapping("/activities/{activityId}/messages")

@@ -28,7 +28,7 @@ public interface ChangeDeliveryMapper {
         return Optional.ofNullable(findActivityStatusRow(activityId));
     }
 
-    @Select("SELECT group_openid FROM activity_channels WHERE activity_id = #{activityId}")
+    @Select("SELECT class_id FROM activity_classes WHERE activity_id = #{activityId}")
     Map<String, Object> findChannelRow(@Param("activityId") String activityId);
 
     default Optional<Map<String, Object>> findChannel(String activityId) {

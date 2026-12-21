@@ -19,10 +19,10 @@ _NEGATED_STEPS = {
     "assign_tasks": r"(?:分工|分配任务)",
     "create_calendar": r"(?:创建|写入|添加)?日历",
     "schedule_reminder": r"(?:定时)?提醒",
-    "publish_message": r"(?:在\s*QQ\s*群(?:里)?发(?:布|送)?(?:消息|通知)?|发(?:到|送到)?\s*(?:QQ\s*)?群(?:里|消息|通知)?|群发|发\s*QQ\s*(?:消息|通知)?)",
+    "publish_message": r"(?:在\s*班级群(?:里)?发(?:布|送)?(?:消息|通知)?|发(?:到|送到)?\s*(?:班级)?群(?:里|消息|通知)?|群发|发\s*班级(?:消息|通知)?)",
 }
 _DURATION = re.compile(r"(?P<number>[0-9]{1,6}|半|一|两|二|三|四|五|六|七|八|九|十)\s*(?:个)?\s*(?P<unit>分钟|小时|天)")
-_REMINDER = re.compile(r"提前\s*" + _DURATION.pattern + r"\s*(?:(?:在)?站内|在\s*(?:QQ\s*)?群里?|发消息)?\s*提醒", re.IGNORECASE)
+_REMINDER = re.compile(r"提前\s*" + _DURATION.pattern + r"\s*(?:(?:在)?站内|在\s*(?:班级)?群里?|发消息)?\s*提醒", re.IGNORECASE)
 _UNIT_MINUTES = {"分钟": 1, "小时": 60, "天": 1440}
 _SMALL_NUMBERS = {word: index for index, word in enumerate("零一二三四五六七八九十")} | {"两": 2, "半": 0.5}
 _PRIORITY = {

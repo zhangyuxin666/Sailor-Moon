@@ -85,7 +85,9 @@ public interface AnalyticsMapper {
     List<Map<String, Object>> registrationTrend(@Param("scope") Scope scope, @Param("date") String date);
 
     @Select(SCOPED + """
-            SELECT status, count(*) value FROM scoped GROUP BY status ORDER BY value DESC
+            SELECT d.code AS status, count(*) value, d.label AS status_label FROM scoped s
+            JOIN activity_public_status d ON d.activity_id=s.id
+            GROUP BY d.code,d.label ORDER BY value DESC
             </script>
             """)
     List<Map<String, Object>> activityStatuses(@Param("scope") Scope scope);
