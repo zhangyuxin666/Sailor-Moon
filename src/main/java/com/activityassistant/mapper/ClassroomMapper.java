@@ -291,10 +291,11 @@ public interface ClassroomMapper {
     }
 
     @Insert("""
-            INSERT INTO todo_reminders (id, todo_id, remind_at, status, created_at)
-            VALUES (#{id}, #{todoId}, #{remindAt}, 'scheduled', #{now})
+            INSERT INTO todo_reminders (id, todo_id, remind_at, status, created_at, sender_id)
+            VALUES (#{id}, #{todoId}, #{remindAt}, 'scheduled', #{now}, #{senderId})
             """)
-    void insertReminder(@Param("id") String id, @Param("todoId") String todoId, @Param("remindAt") String remindAt, @Param("now") String now);
+    void insertReminder(@Param("id") String id, @Param("todoId") String todoId, @Param("remindAt") String remindAt,
+                        @Param("now") String now, @Param("senderId") String senderId);
 
     @Select("""
             SELECT t.*, co.organization_id

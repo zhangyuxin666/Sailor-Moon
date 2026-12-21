@@ -7,6 +7,7 @@ import com.activityassistant.mapper.AnalyticsMapper;
 import com.activityassistant.mapper.AnalyticsMapper.Scope;
 import com.activityassistant.security.AccountPrincipal;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -27,24 +28,37 @@ public class AnalyticsService {
         this.mapper = mapper;
     }
 
+    // 只开放明确选择的单个班级，不能调用管理者的全组织汇总和订阅。
+    @PreAuthorize("@workspaceAccess.hasClass(#actor,#org,#classId,'school:analytics:view')")
+    public Map<String, Object> classOverview(AccountPrincipal actor, String org, String classId, int days) {
+        validateDays(days);
+        return statistics(new Scope(org, classId, true), days);
+    }
+
+    private static void validateDays(int days) {
+        if (days != 7 && days != 30 && days != 90)
+            throw ApiException.badRequest("统计周期只能是 7、30 或 90 天");
+    }
+
     // 统一统计入口：先限制管理员的组织与班级范围，再调用 Mapper 汇总，供 HTTP 与 SSE 复用。
     public Map<String, Object> overview(AccountPrincipal actor, int days, String classId) {
         if (!actor.isManager()) throw new ApiException(HttpStatus.FORBIDDEN, "仅管理员可以查看数据大屏");
-        if (days != 7 && days != 30 && days != 90) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "统计周期只能是 7、30 或 90 天");
-        }
+        validateDays(days);
         String organizationId = auth.organizationOf(actor.id());
         if (organizationId == null) throw new ApiException(HttpStatus.FORBIDDEN, "账号尚未加入组织");
         if (classId != null && !classId.isBlank() && !mapper.containsClass(organizationId, classId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "无权查看该班级");
         }
         String selectedClass = classId == null || classId.isBlank() ? null : classId;
-        Scope scope = new Scope(organizationId, selectedClass);
+        return statistics(new Scope(organizationId, selectedClass), days);
+    }
+
+    private Map<String,Object> statistics(Scope scope, int days) {
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("generated_at", OffsetDateTime.now().toString());
         result.put("days", days);
-        result.put("classes", mapper.findClasses(organizationId));
+        result.put("classes", scope.delegated() ? mapper.findClass(scope) : mapper.findClasses(scope.organizationId()));
         Map<String, Object> participation = mapper.participation(scope);
         result.put("summary", summary(scope, participation));
         result.put("trend", trend(scope, days));

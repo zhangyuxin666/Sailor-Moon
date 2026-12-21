@@ -2,6 +2,7 @@ package com.activityassistant.controller;
 
 import com.activityassistant.security.*;
 import com.activityassistant.service.ContactService;
+import com.activityassistant.service.AnalyticsService;
 import com.activityassistant.service.WorkspaceService;
 import com.activityassistant.service.WorkspaceService.*;
 import jakarta.validation.Valid;
@@ -15,11 +16,13 @@ import java.util.*;
 public class WorkspaceController {
     private final WorkspaceService service;
     private final ContactService contacts;
+    private final AnalyticsService analytics;
 
     // 工作台负责角色和字典，个人联系方式单独交给 ContactService，避免把电话数据混入成员列表。
-    public WorkspaceController(WorkspaceService service, ContactService contacts) {
+    public WorkspaceController(WorkspaceService service, ContactService contacts, AnalyticsService analytics) {
         this.service = service;
         this.contacts = contacts;
+        this.analytics = analytics;
     }
 
     // 返回基础角色、侧栏及各组织的授权快照，供 Layout 和 Workspace 两级导航使用。
@@ -68,6 +71,18 @@ public class WorkspaceController {
     @GetMapping("/{org}/activity-classes")
     public List<Map<String,Object>> activityClasses(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable String org) {
         return service.activityClasses(actor,org);
+    }
+
+    @GetMapping("/{org}/action-classes")
+    public List<Map<String,Object>> actionClasses(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable String org,
+                                                  @RequestParam String permission) {
+        return service.actionClasses(actor,org,permission);
+    }
+
+    @GetMapping("/{org}/classes/{classId}/analytics")
+    public Map<String,Object> classOverview(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable String org,
+                                             @PathVariable String classId, @RequestParam(defaultValue="30") int days) {
+        return analytics.classOverview(actor,org,classId,days);
     }
 
     @GetMapping("/{org}/activities")

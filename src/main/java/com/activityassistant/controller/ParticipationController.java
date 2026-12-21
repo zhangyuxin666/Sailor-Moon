@@ -17,4 +17,8 @@ public class ParticipationController {
  // 签到入口：身份取自登录会话，交给 Service 校验并保存签到。
  @PostMapping("/activities/{id}/check-ins") public Map<String,Object> checkIn(Authentication auth,@PathVariable String id,@RequestBody JsonNode input){return service.checkIn(id,AuthController.required(auth),input);}
  @PostMapping("/activities/{id}/feedback") public Map<String,Object> feedback(Authentication auth,@PathVariable String id,@RequestBody JsonNode input){return service.feedback(id,AuthController.required(auth),input);}
+ @PostMapping("/activities/{id}/feedback/stop-sharing")
+ public Map<String,Object> stopSharing(Authentication auth, @PathVariable String id, @RequestBody JsonNode input) {
+     return service.stopSharing(id, AuthController.required(auth), input);
+ }
 }

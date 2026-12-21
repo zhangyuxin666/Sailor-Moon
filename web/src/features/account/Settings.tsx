@@ -1,9 +1,9 @@
 /**
  * 设置页 /settings
- * 账号信息、修改密码、头像、隐私数据、退出登录、操作审计
+ * 账号信息、修改密码、头像、隐私数据、退出登录、重要操作记录
  */
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { passwordChangeRequired } from '../../lib/auth-policy';
@@ -11,11 +11,12 @@ import { useToast } from '../../components/Toast';
 import DataState from '../../components/DataState';
 import PrivateContact from './PrivateContact';
 import LoginMethodSettings from './LoginMethodSettings';
-import ValleyCharacterEditor, { storedAppearance, type CharacterAppearance } from '../../components/ValleyCharacterEditor';
+import ValleyCharacterEditor from '../../components/ValleyCharacterEditor';
 import { formatDate } from '../../lib/utils';
-import type { AuditLogResponse } from '../../types';
+import type { Account, AuditLogResponse } from '../../types';
+import { LOOK_NAMES } from '../../lib/appearance';
 
-// 操作审计只读取 detail_json 中的固定结果码。旧记录缺少字段或格式异常时留空，不把原始详情直接渲染出来。
+// 重要操作记录只读取 detail_json 中的固定结果码。旧记录缺少字段或格式异常时留空，不把原始详情直接渲染出来。
 function auditResult(detail?: string) {
   if (!detail) return '';
   try {
@@ -26,15 +27,16 @@ function auditResult(detail?: string) {
 
 // 设置目录用 managerOnly 标记仅供管理者查看的审计入口。
 const settingsItems = [
-  { key: 'account', label: '账号' }, { key: 'avatar', label: '头像' },
+  { key: 'account', label: '账号' }, { key: 'avatar', label: '角色档案' },
   { key: 'privacy', label: '隐私与数据' },
-  { key: 'audit', label: '操作审计', managerOnly: true },
+  { key: 'audit', label: '重要操作记录', managerOnly: true },
 ];
 
 export default function Settings() {
   const { account, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   // 先按基础角色过滤目录。强制改密时固定展示账号页，忽略 URL 中其他设置选项。
   const isManager = account?.role === 'manager';
@@ -51,7 +53,7 @@ export default function Settings() {
   const [changing, setChanging] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  // 操作审计（仅管理者发起请求）
+  // 重要操作记录（仅管理者发起请求）
   // 仅在审计页面加载最近记录。普通账号即使手工修改查询参数，也不会通过这里加载管理者日志。
   const { data: auditData, loading: auditLoading, error: auditError, reload: reloadAudit } = useApi<AuditLogResponse>(
     () =>
@@ -88,7 +90,7 @@ export default function Settings() {
       setNewPassword('');
       setConfirmPassword('');
       await logout();
-      navigate('/login', { replace: true, state: { passwordChanged: true } });
+      navigate('/login', { replace: true, state: { passwordChanged: true, from: location.state?.from } });
     } catch (err) {
       showToast(err instanceof Error ? err.message : '修改失败', 'error');
     } finally {
@@ -116,9 +118,15 @@ export default function Settings() {
     <section className="ws-panel" aria-label="设置选项">
       <div className="ws-list">{items.map((item) => <Link key={item.key} className="ws-list-item workspace-row settings-row" to={'/settings?section=' + item.key}>
         <span><strong>{item.label}</strong></span><b aria-hidden="true">›</b>
-      </Link>)}</div>
+      </Link>)}
+        <Link className="ws-list-item workspace-row settings-row" to="/my-files">
+          <span><strong>我的文件</strong><small>查看上传记录和可用空间</small></span><b aria-hidden="true">›</b>
+        </Link>
+      </div>
     </section>
   </div>;
+
+  if (section.key === 'avatar' && account) return <AvatarSettings key={account.id} account={account} />;
 
   return (
     <div className="workspace-page workspace-editor">
@@ -190,10 +198,6 @@ export default function Settings() {
         {showAccount && !mustChangePassword && <LoginMethodSettings />}
         {showAccount && !mustChangePassword && <PrivateContact />}
 
-        {/* 用用户名区分头像编辑器实例，避免账号切换后复用旧的外观编辑状态。 */}
-        {section.key === 'avatar' && account && <AvatarSettings key={account.username} username={account.username}
-          name={account.display_name} role={isManager ? '管理者' : '参与者'} />}
-
         {/* 隐私与数据 */}
         {/* 隐私页集中提供本人数据和协议相关入口。 */}
         {section.key === 'privacy' && <section className="ws-panel">
@@ -228,13 +232,13 @@ export default function Settings() {
         </section>}
       </div>
 
-      {/* 操作审计（仅管理者） */}
+      {/* 重要操作记录（仅管理者） */}
       {/* 管理者可以主动刷新审计列表。记录按后端返回顺序展示，空列表和加载失败分别处理。 */}
       {showAudit && (
         <section className="ws-panel" style={{ marginTop: 13 }}>
           <div className="ws-panel-title">
             <div>
-              <h2>操作审计</h2>
+              <h2>重要操作记录</h2>
               <p>最近 50 条关键管理操作</p>
             </div>
             <button className="ws-button light" disabled={auditLoading} onClick={reloadAudit}>
@@ -263,24 +267,61 @@ export default function Settings() {
   );
 }
 
-// 头像外观按当前用户名读写本地偏好，与登录凭证和权限分开保存。
-function AvatarSettings({ username, name, role }: { username: string; name: string; role: string }) {
+// 不编辑时始终展示账号的最新造型。另一台设备保存后，保留本机尚未提交的预览。
+function AvatarSettings({ account }: { account: Account }) {
   const { showToast } = useToast();
-  const [appearance, setAppearance] = useState<CharacterAppearance>(() => storedAppearance(username));
+  const { saveAppearance } = useAuth();
+  const [draft, setDraft] = useState<{ index: number; version: number } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const current = account.appearance_index ?? 0;
+  const conflict = draft && draft.version !== account.appearance_version && draft.index !== current;
 
-  // 保存后通知 Layout 刷新头像，无需重新申请会话。
-  function save() {
+  useEffect(() => {
+    if (draft && draft.index === account.appearance_index) {
+      setDraft(null);
+      setError('');
+    }
+  }, [account.appearance_index, draft]);
+
+  function select(index: number) {
+    setError('');
+    setDraft(index === account.appearance_index ? null : { index, version: account.appearance_version });
+  }
+
+  async function save() {
+    if (saving || conflict) return;
+    setSaving(true);
+    setError('');
     try {
-      localStorage.setItem('valley-character:' + username, JSON.stringify(appearance));
-      window.dispatchEvent(new Event('activity:avatar-updated'));
-      showToast('头像已保存');
-    } catch {
-      showToast('浏览器无法保存头像', 'error');
+      await saveAppearance(draft?.index ?? current, draft?.version ?? account.appearance_version);
+      setDraft(null);
+      showToast('造型已保存到账号');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '保存失败，请重试');
+    } finally {
+      setSaving(false);
     }
   }
 
-  return <section className="ws-panel wide workspace-avatar-editor">
-    <ValleyCharacterEditor value={appearance} onChange={setAppearance} name={name} role={role} showStorageNote={false} />
-    <div className="workspace-submit"><button className="ws-button" type="button" onClick={save}>保存头像</button></div>
+  return <section className="workspace-page workspace-editor workspace-avatar-editor ws-panel">
+    <header className="avatar-heading">
+      <h1>角色档案</h1>
+      <Link className="ws-button light" to="/settings">返回设置</Link>
+    </header>
+    <ValleyCharacterEditor value={draft?.index ?? current} onChange={select} disabled={saving}
+      name={account.display_name} role={account.role === 'manager' ? '管理者' : '参与者'} />
+    <div className="appearance-actions">
+      {conflict ? <>
+        <p role="alert">其他设备已将造型改为「{LOOK_NAMES[current]}」。当前试穿的造型还未保存。</p>
+        <button className="ws-button" type="button" onClick={() => select(current)}>使用最新造型</button>
+        <button className="ws-button light" type="button" onClick={() => select(draft.index)}>保留我的试穿，继续编辑</button>
+      </> : <>
+        <p role="status">保存后，电脑和手机会自动同步。</p>
+        {error && <p role="alert">{error}</p>}
+        <button className="ws-button" type="button" disabled={saving || (draft?.index ?? current) === account.appearance_index}
+          onClick={save}>{saving ? '正在保存…' : '保存造型'}</button>
+      </>}
+    </div>
   </section>;
 }

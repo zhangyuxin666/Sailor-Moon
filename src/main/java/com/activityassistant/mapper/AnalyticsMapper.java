@@ -12,7 +12,9 @@ import java.util.Map;
 @Mapper
 public interface AnalyticsMapper {
     // 大屏数据来自业务表的 SQL 聚合；通知只是提示重查，不直接增加统计值。
-    record Scope(String organizationId, String classId) {}
+    record Scope(String organizationId, String classId, boolean delegated) {
+        public Scope(String organizationId, String classId) { this(organizationId, classId, false); }
+    }
 
     String SCOPED = """
             <script>
@@ -48,8 +50,15 @@ public interface AnalyticsMapper {
             """)
     long countActiveActivities(@Param("scope") Scope scope);
 
+    // 受委托的成员只统计本班成员的报名、签到和反馈。
+    String REGISTRATION_SCOPE = """
+            <if test="scope.delegated">
+                AND EXISTS (SELECT 1 FROM class_members cm WHERE cm.class_id=#{scope.classId} AND cm.account_id=r.account_id)
+            </if>
+            """;
     @Select(SCOPED + """
             SELECT count(*) FROM registrations r JOIN forms f ON f.id=r.form_id JOIN scoped s ON s.id=f.activity_id WHERE r.status='active'
+            """ + REGISTRATION_SCOPE + """
             </script>
             """)
     long countRegistrations(@Param("scope") Scope scope);
@@ -63,6 +72,9 @@ public interface AnalyticsMapper {
     @Select(SCOPED + """
             SELECT count(DISTINCT p.account_id) participants, count(DISTINCT ci.account_id) checked_in, count(DISTINCT f.account_id) feedback_count, coalesce(round(avg(f.rating),1),0) average_rating
             FROM scoped s LEFT JOIN activity_participants p ON p.activity_id=s.id
+            <if test="scope.delegated">
+                AND EXISTS (SELECT 1 FROM class_members cm WHERE cm.class_id=#{scope.classId} AND cm.account_id=p.account_id)
+            </if>
             LEFT JOIN activity_check_ins ci ON ci.activity_id=s.id AND ci.account_id=p.account_id
             LEFT JOIN activity_feedback f ON f.activity_id=s.id AND f.account_id=p.account_id
             </script>
@@ -78,7 +90,9 @@ public interface AnalyticsMapper {
     @Select(SCOPED + """
             SELECT substring(r.created_at,1,10) trend_date, count(*) n FROM registrations r
             JOIN forms f ON f.id=r.form_id JOIN scoped s ON s.id=f.activity_id
-            WHERE r.status='active' AND substring(r.created_at,1,10) &gt;= #{date} GROUP BY 1
+            WHERE r.status='active' AND substring(r.created_at,1,10) &gt;= #{date}
+            """ + REGISTRATION_SCOPE + """
+            GROUP BY 1
             </script>
             """)
     List<Map<String, Object>> registrationTrend(@Param("scope") Scope scope, @Param("date") String date);
@@ -93,7 +107,8 @@ public interface AnalyticsMapper {
 
     @Select(SCOPED + """
             SELECT CASE WHEN trim(coalesce(t.assignee,''))='' THEN 'unassigned' ELSE t.status END status,
-            count(*) value FROM tasks t JOIN scoped s ON s.id=t.activity_id GROUP BY 1 ORDER BY value DESC
+            count(*) value FROM tasks t JOIN scoped s ON s.id=t.activity_id
+            GROUP BY 1 ORDER BY value DESC
             </script>
             """)
     List<Map<String, Object>> taskStatuses(@Param("scope") Scope scope);
@@ -131,6 +146,12 @@ public interface AnalyticsMapper {
             ORDER BY c.name
             """)
     List<Map<String, Object>> findClasses(@Param("organizationId") String organizationId);
+
+    @Select("""
+            SELECT c.id,c.name FROM classes c JOIN class_organizations co ON co.class_id=c.id
+            WHERE co.organization_id=#{scope.organizationId} AND c.id=#{scope.classId}
+            """)
+    List<Map<String,Object>> findClass(@Param("scope") Scope scope);
 
     @Select("""
             SELECT EXISTS (

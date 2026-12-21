@@ -1,3 +1,4 @@
+import { useOutletContext } from 'react-router-dom';
 /**
  * 成员管理页 /members（仅管理者）
  * 按班级查看成员、Excel 批量导入、重置密码
@@ -13,6 +14,8 @@ import { formatDate } from '../../lib/utils';
 import type { DashboardData, ImportResult, MemberListResponse } from '../../types';
 
 export default function Members() {
+  const navigation = useOutletContext<{ data?: { menus: { to: string }[] } }>();
+  const classHome = navigation.data?.menus.some(item => item.to === '/workspace') ? '/workspace' : '/members';
   const { showToast } = useToast();
 
   const { data: dashboard, loading: dashboardLoading, error: dashboardError, reload: reloadDashboard } = useApi<DashboardData>(() =>
@@ -129,7 +132,7 @@ export default function Members() {
   );
 
   if (creatingNew) return <div className="workspace-page workspace-editor">
-    <Link className="ws-button light workspace-back" to="/members">‹ 返回班级管理</Link>
+    <Link className="ws-button light workspace-back" to={classHome}>‹ 返回班级管理</Link>
     <header className="ws-header workspace-heading"><h1>新建班级</h1></header>
     <form className="ws-panel ws-form" onSubmit={handleCreateClass}>
       <fieldset className="workspace-fields" disabled={creatingClass}>
@@ -156,7 +159,7 @@ export default function Members() {
 
   return (
     <div className="workspace-page">
-      <Link className="ws-button light workspace-back" to="/members">‹ 返回班级管理</Link>
+      <Link className="ws-button light workspace-back" to={classHome}>‹ 返回班级管理</Link>
       <header className="ws-header workspace-heading"><h1>{selectedClass.name}</h1></header>
 
       <section className="ws-panel class-tools" key={classId}>

@@ -76,6 +76,14 @@ export default function ActivityList() {
           </Link>)}
         </div>}
       </section>
+      <details className="journal-tools">
+        <summary>更多创建工具</summary>
+        <div className="ws-actions">
+          <Link to="/agent">智能助手</Link>
+          <Link to="/templates">常用模板</Link>
+          <Link to="/knowledge">参考资料</Link>
+        </div>
+      </details>
     </div>
   );
 }

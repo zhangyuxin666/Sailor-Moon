@@ -26,17 +26,17 @@
   --leaf: #386147;
   --line: #dedac6;
   color: var(--ink);
-  font-family: "Microsoft YaHei", sans-serif;
+
   font-size: 14px;
 }
 .ws-main .rbac :is(.desk-head, .ws-panel, .desk-filter) {
-  background: #fffcf2;
-  border: 1px solid #e1d8be;
+  background: #fff3cf;
+  border: 3px solid #784826;
   border-image: none;
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 21px;
   margin: 0 0 16px;
-  box-shadow: 0 4px 12px #3027101c;
+  box-shadow: inset 0 0 0 3px #efc181, 0 4px #56321d55;
   backdrop-filter: none;
 }
 .rbac :is(.desk-title, .desk-filter, .desk-filter label, .desk-class, .desk-activity, .desk-head nav) {
@@ -61,7 +61,7 @@
 .desk-activity div { flex: 1 1 180px; }
 .desk-activity small { display: block; }
 .desk-activity span { color: var(--leaf); font-weight: bold; }
-.ws-main .rbac :is(.desk-head nav, .class-range, .ws-panel) button:not(.dialog-close),
+.ws-main .rbac :is(.class-range, .ws-panel) button:not(.dialog-close),
 .ws-main .rbac .desk-filter button.ws-button {
   border: 1px solid var(--line);
   border-image: none;
@@ -69,15 +69,15 @@
   color: var(--ink);
   padding: 9px 14px;
   min-height: 38px;
-  font: 600 14px/1.4 "Microsoft YaHei", sans-serif;
-  border-radius: 8px;
+  font: inherit;
+  border-radius: 3px;
   box-shadow: none;
   text-shadow: none;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.ws-main .rbac .desk-head nav button:not(.ws-button) { border-color: transparent; background: transparent; }
-.ws-main .rbac :is(.desk-head nav, .class-range, .ws-panel) button:is([aria-pressed="true"],.ws-button:not(.light)) {
+
+.ws-main .rbac :is(.class-range, .ws-panel) button:is([aria-pressed="true"],.ws-button:not(.light)) {
   color: white;
   background: var(--leaf);
   border-color: var(--leaf);
@@ -88,7 +88,7 @@
   background: white;
   font-size: 14px;
   border: 1px solid #c9c3ae;
-  border-radius: 8px;
+  border-radius: 3px;
   min-width: 0;
   box-shadow: none;
   padding: 10px;
@@ -121,4 +121,48 @@
 .rbac .desk-filter .desk-create:hover { text-decoration: underline; }
 @media (max-width: 640px) {
   .rbac .desk-head nav { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+
+.ws-main .workspace-page.rbac .desk-head nav button {
+  color: #fff1bd; background: transparent; border: 2px solid transparent;
+  font: inherit; padding: 9px 12px; cursor: pointer; border-radius: 2px;
+}
+.ws-main .workspace-page.rbac .desk-head nav button[aria-pressed=true] {
+  background: #ffedb5; color: #54301b; border-color: #623a20;
+}
+.ws-main .workspace-page.rbac .ws-panel { background: #fff3cf; }
+@media (max-width: 740px) {
+  .ws-main .workspace-page.rbac .desk-head nav button { padding: 6px 2px; font-size: 13px; }
+  .ws-main .workspace-page.rbac .desk-head nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ws-main .workspace-page.rbac .desk-head { padding: 14px; }
+}
+
+.rbac #role-editor { scroll-margin-top: 85px; }
+.rbac .desk-role { color: var(--leaf); font-weight: bold; overflow-wrap: anywhere; }
+.rbac .desk-action-select { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-weight: bold; }
+.rbac .desk-action-select select { width: min(300px, 70%); }
+.rbac .grant-link { width: 100%; margin-bottom: 10px; }
+.rbac .role-permissions .rbac-tree { padding: 6px 9px 9px; margin-top: 10px; border-color: #c6ab7c; border-radius: 4px; }
+.rbac .role-permissions legend, .rbac .class-range legend { font-weight: bold; color: #79472b; }
+.rbac .role-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: 5px; }
+.rbac .ws-form .role-grid label { min-height: 42px; padding: 5px 8px; border: 1px solid transparent; border-radius: 4px; }
+.rbac .role-grid label[data-checked=true] { background: #e5edce; border-color: #a6ae75; color: #27482d; }
+.rbac .role-grid label:hover { border-color: #a6ae75; }
+.rbac .role-grid small { display: block; font-weight: normal; color: #645039; font-size: 12px; }
+.rbac .role-preview > div { display: flex; flex-wrap: wrap; gap: 3px 12px; justify-content: space-between; }
+.rbac .role-preview span { color: var(--leaf); }
+.rbac .ws-form .class-picks label { min-height: 40px; }
+@media (max-width: 600px) {
+  .rbac .role-grid { grid-template-columns: minmax(0,1fr); gap: 3px; }
+  .rbac .desk-action-select select { flex: 1; }
+  .rbac .class-range .rbac-actions button { flex: 1 1 100%; }
+  .rbac .desk-title strong { overflow-wrap: anywhere; }
+}
+
+.rbac .desk-filter strong { overflow-wrap: anywhere; min-width: 0; }
+.rbac .home-stats .stats-head { margin-bottom: 10px; }
+.rbac .home-stats .stats-head + p { margin-bottom: 12px; }
+.rbac .role-preview > div > span { max-width: 100%; }
+@media (max-width: 900px) {
+  .rbac #role-editor { scroll-margin-top: 140px; }
 }

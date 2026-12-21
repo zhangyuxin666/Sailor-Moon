@@ -19,7 +19,7 @@
 
 ## 先建立一条可以跟踪的业务流程
 
-准备两个测试班级，让参与者只加入一班。管理者创建“班委”角色，权限字符填 `class_leader`，勾选“组织活动”和“活动状态字典 → 新增”，数据范围选“本人所在班级”。在班级成员列表中选择“分配角色”。让参与者重新登录并打开“教务工作台”。
+准备两个测试班级，让参与者只加入一班，保持参与者窗口打开。管理者进入「班级管理 → 管理角色」，创建自定义角色「班委」，勾选「查看班级活动」和「新增活动状态」，管理范围选择「成员所在班级」。保存后在「成员权限」中把角色分配给这位参与者。观察参与者窗口自动出现「班级管理」入口。
 
 在浏览器中按 F12，打开网络面板，过滤 `auth`。在 IDE 中按下面的文件链接和方法名打断点。如果只想观察页面和请求，无需启动调试器。部署和环境变量见 [配置说明](WORKSPACE_SECURITY.md)。
 
@@ -46,7 +46,7 @@
 | 大量键同时过期 | 活动 60 秒、字典 600 秒，各增加 0 到 29 秒随机时间 | 查看不同键的 TTL |
 | 改完仍读旧数据 | [V27 触发器](../src/main/resources/db/migration/V27__workspace_versions.sql) 在同一事务更新组织版本 | 修改字典后刷新活动，观察新键 |
 
-在单机 Compose 环境，连续两次进入“组织活动”，分别运行以下命令。用扫描结果替换第三行的 KEY。集群模式在 compose 后加 `-f compose.cluster.yml`。
+在单机 Compose 环境，连续两次进入「各班活动」，分别运行以下命令。用扫描结果替换第三行的 KEY。集群模式在 compose 后加 `-f compose.cluster.yml`。
 
 ```powershell
 docker compose exec redis redis-cli --scan --pattern 'aa:v2:*'
@@ -62,9 +62,9 @@ docker compose exec redis redis-cli ttl 'KEY'
 
 - 登录成功后，`sub` 为账号 ID，`iss` 为签发者，`iat` 和 `exp` 是签发与过期时间，`jti` 让同一账号多次登录得到不同令牌。HS256 签名用于校验内容。载荷中不放密码和手机号。
 - 浏览器保存 HttpOnly、SameSite=Strict 的 Cookie。数据库 `auth_sessions` 保存 JWT 的 SHA-256 摘要。每次请求由 [SessionAuthenticationFilter](../src/main/java/com/activityassistant/security/SessionAuthenticationFilter.java) 调用 `findByRawToken`，先验签、校验时间和声明，再核对会话与账号。
-- **为什么 JWT 还要查库？** 项目要求退出、密码重置和撤权即时生效。删除会话后，即使签名有效、时间未到，原令牌也无法建立身份。后台清理只负责释放过期记录占用的空间。
+- **为什么 JWT 还要查库？** 退出或密码重置后，服务端撤销对应会话，原令牌随即失效。班级操作的授权由数据库实时判断，修改角色时保留会话。
 
-练习时只查看网络面板中 `/auth/status` 的账号状态。管理者撤销班委角色，在参与者窗口重新聚焦。预期弹出重新登录框，登录后班委入口消失。项目沿用原接口约定，未登录访问受保护接口会返回 403 和 `authentication_required`，已登录但没有操作权限返回 403 和 `FORBIDDEN`。
+练习时用同一参与者账号同时登录电脑和手机。管理者撤销这位成员的唯一角色。两端的「班级管理」入口会自动消失，个人首页仍可使用。查看 `/auth/status` 可以确认账号仍然在线。未登录访问受保护接口会返回 403 和 `authentication_required`，登录后无权执行某项操作也会返回 403，但不会要求重新登录。继续下面的练习前，给这位成员重新分配班委角色。
 
 ## 3. RBAC 如何判断谁能看哪个班级
 
@@ -78,7 +78,7 @@ docker compose exec redis redis-cli ttl 'KEY'
 
 `@PreAuthorize` 中的 `hasPermi` 先验证该组织内的操作权限。随后 `classes` 只取授予这项操作的角色，把这些角色的可见班级合并。组织管理员可以配置角色，普通角色无法获得角色管理权限。
 
-**动手题**。再创建一个“统计员”，仅勾选班级概览，选择本组织全部班级，与班委一起赋给同一人。预期能查看两个班的人数，但活动列表仅有一班。若把两个角色的班级范围先合并再判断操作，二班活动就可能错误地显示出来。
+**动手题**。再创建一个“统计员”，仅勾选「查看班级人数」，选择本组织全部班级，与班委一起赋给同一人。预期能查看两个班的人数，但活动列表仅有一班。若把两个角色的班级范围先合并再判断操作，二班活动就可能错误地显示出来。
 
 ## 4. 动态菜单和按钮为什么会变化
 
@@ -87,9 +87,10 @@ docker compose exec redis redis-cli ttl 'KEY'
 - [Layout.tsx](../web/src/components/Layout.tsx) 加载导航，把结果传给路由子页面。
 - [Workspace.tsx](../web/src/features/account/Workspace.tsx) 检查当前组织的可见页面和按钮权限，按需加载数据。
 - [RoleManagement.tsx](../web/src/features/account/RoleManagement.tsx) 展示可委派的权限树。选择新增字典项会自动勾选查看权限。服务端也补齐这个依赖。
-- [auth.tsx](../web/src/lib/auth.tsx) 在页面恢复可见、重新获得焦点或可见状态下每分钟检查会话。重新登录会重取导航。服务端照常校验每个请求。
+- [AnalyticsNotifier](../src/main/java/com/activityassistant/service/AnalyticsNotifier.java) 监听 PostgreSQL 提交后的通知，[NotificationStreamService](../src/main/java/com/activityassistant/service/NotificationStreamService.java) 向受影响账号的在线设备发送 `workspace` 事件。页面重新读取可用菜单和班级范围。即使只修改指定班级，原班级的数据也应从页面移除。
+- [auth.tsx](../web/src/lib/auth.tsx) 负责检查登录状态。服务端对每个工作台请求校验当前权限。
 
-练习时检查“活动状态字典”页签。仅授予新增权限时，[字典页](../web/src/features/account/Dictionary.tsx) 提供查询与新增，隐藏编辑和删除按钮。自动化脚本还会直接调用 PUT 和 DELETE，检查服务端是否返回 403。原有管理者任务发布和日志中心仍按原有规则控制。
+练习时检查「活动状态」页签。仅授予新增权限时，[字典页](../web/src/features/account/Dictionary.tsx) 提供查询与新增，隐藏编辑和删除按钮。自动化脚本还会直接调用 PUT 和 DELETE，检查服务端是否返回 403。原有管理者任务发布和日志中心仍按原有规则控制。
 
 ## 5. 字典为什么需要两种版本
 
@@ -135,7 +136,7 @@ docker compose exec redis redis-cli ttl 'KEY'
 
 ## 自测入口
 
-- [双节点验证脚本](../scripts/qa/verify_workspace.py) 覆盖授权、撤权、字典冲突、权限拒绝、重置密码、加密表单、登录限流和审计。只在隔离环境执行，脚本会创建测试账号和业务记录。
+- [双节点验证脚本](../scripts/qa/verify_workspace.py) 覆盖跨节点推送、授权和撤权后保持登录、字典冲突、权限拒绝、重置密码、加密表单、登录限流和审计。只在隔离环境执行，脚本会创建测试账号和业务记录。
 - [Redis 测试](../src/test/java/com/activityassistant/service/SharedStoreRedisTest.java) 检查并发回填、短锁、TTL 和旧持有者。需要本机测试 Redis 端口。
 - [数据库测试](../src/test/java/com/activityassistant/service/WorkspaceAccessDatabaseTest.java) 检查多角色数据范围和缓存版本回滚。需要已迁移到 V27 的测试库。
 

@@ -24,6 +24,12 @@
 
 未登录或会话过期的受保护接口返回 `403 {"detail":"登录会话已失效，请重新登录","code":"authentication_required"}`。网页在原页面弹出当前账号的重新登录对话框，保留尚未提交的输入；重新登录成功后手动重试原操作。普通权限拒绝不会触发重新登录。首次认证状态读取失败显示可重试错误。
 
+## 班级角色同步
+
+- `GET /auth/workspace` 返回当前账号的菜单及各组织的有效权限。每个 `scopes` 元素包含该成员在对应组织的 `workspace_version`。只更换管理班级时，版本也会更新。选择具体操作后，可通过 `GET /auth/workspace/{org}/action-classes?permission=权限码` 获取该项班级操作适用的班级。
+- 管理者用 `POST /auth/workspace/{org}/roles` 创建或修改角色，用 `DELETE /auth/workspace/{org}/roles/{id}` 删除角色。用 `POST /auth/workspace/{org}/grant` 提交 `account` 和完整的 `role_ids` 数组，空数组会移除该成员在本组织的全部附加角色。
+- 权限变更在事务提交后生效，现有会话继续有效。`GET /notifications/stream` 通过 SSE 向受影响账号发送 `workspace` 事件，仅提示更新。客户端收到事件或断线恢复后重新读取授权和班级范围，服务端对每次操作独立校验权限。
+
 ## 班级、成员与作业
 
 - `POST /classes` 创建班级，群聊按班级成员关系开放。

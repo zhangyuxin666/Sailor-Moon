@@ -163,7 +163,8 @@ public class JobScheduler {
         if (reminder == null) return;
         String key = "todo-reminder:" + reminderId;
         if (scheduler.findReceipt(key).isEmpty()) {
-            Map<String, Object> result = classroom.remindMissing(null, String.valueOf(reminder.get("todo_id")), true,key);
+            Map<String, Object> result = classroom.remindMissing(null, String.valueOf(reminder.get("todo_id")),
+                    true, key, (String) reminder.get("sender_id"));
             try {
                 String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(result);
                 scheduler.saveTodoReceipt(key, json, LocalDateTime.now().toString());

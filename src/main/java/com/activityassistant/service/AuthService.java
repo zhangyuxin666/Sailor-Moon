@@ -120,6 +120,7 @@ public class AuthService {
         String now = LocalDateTime.now().toString();
         // 新账号和安全设置属于同一事务，后续任意一步失败都会撤销本次初始化写入。
         String accountId = createAccount(body.username(), body.displayName(), body.password(), "manager", "");
+        if (body.appearanceIndex() != null) saveAppearance(accountId, body.appearanceIndex(), 0);
         accounts.initializeSecurity(accountId, now);
         // 创建独立组织并赋予所有者身份。账号基础角色和组织成员关系分别存储。
         String organizationId = Ids.shortId();
@@ -151,6 +152,7 @@ public class AuthService {
         } catch (org.springframework.dao.DuplicateKeyException exception) {
             throw ApiException.badRequest("用户名已被使用，请换一个");
         }
+        if (body.appearanceIndex() != null) saveAppearance(accountId, body.appearanceIndex(), 0);
         accounts.initializeSecurity(accountId, now);
         String organizationId = null;
         // 注册为管理者时创建自己的组织，组织名称为空则由显示名生成。参与者的班级关系由后续导入建立。
@@ -258,13 +260,30 @@ public class AuthService {
         accounts.deleteAccountSessions(accountId);
     }
 
+    @Transactional
+    public Map<String, Object> updateAppearance(AccountPrincipal account, ApiModels.AppearanceRequest body) {
+        // 另一标签页可能已换号。客户端传来的账号只用于校验，实际写入始终取当前登录账号。
+        if (!account.id().equals(body.accountId())) throw ApiException.forbidden("登录账号已切换，请刷新页面后再试");
+        saveAppearance(account.id(), body.appearanceIndex(), body.appearanceVersion());
+        return Map.of("id", account.id(), "appearance_index", body.appearanceIndex(),
+                "appearance_version", body.appearanceVersion() + 1);
+    }
+
+    private void saveAppearance(String accountId, int index, long version) {
+        if (accounts.updateAppearance(accountId, index, version) != 1) {
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "其他设备已修改装扮，请查看最新装扮后再试");
+        }
+    }
+
     // 把数据库行转换成接口可安全使用的账号主体，密码摘要不会被带出服务层。
     public AccountPrincipal principal(Map<String, Object> row) {
         return new AccountPrincipal(String.valueOf(row.get("id")), String.valueOf(row.get("username")),
                 String.valueOf(row.get("display_name")), row.get("student_no") == null ? null : String.valueOf(row.get("student_no")),
                 String.valueOf(row.get("role")), String.valueOf(row.get("status")), String.valueOf(row.get("created_at")),
                 // 左连接查不到安全设置时按 0 处理，保持旧账号兼容。
-                ((Number) row.getOrDefault("force_password_change", 0)).intValue());
+                ((Number) row.getOrDefault("force_password_change", 0)).intValue(),
+                row.get("appearance_index") instanceof Number index ? index.intValue() : null,
+                ((Number) row.getOrDefault("appearance_version", 0L)).longValue());
     }
 
     // 查询账号所属组织；各种审计记录用它标记操作发生在哪个组织。

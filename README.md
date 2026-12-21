@@ -6,7 +6,7 @@
 
 系统边界、部署模式与已知限制见 [架构说明](docs/ARCHITECTURE.md)，团队职责见 [协作分工](docs/TEAM.md)。
 
-组织权限、教务工作台、活动状态字典、JWT、Redis 和紧急联系电话加密的使用与部署见 [权限与安全配置](docs/WORKSPACE_SECURITY.md)。学习实现原理可跟着 [八项功能动手教程](docs/SECURITY_WALKTHROUGH.md) 操作。升级后需要重新登录，备份时请单独保管密钥。
+组织权限、教务工作台、活动状态字典、JWT、Redis 和紧急联系电话加密的使用与部署见 [权限与安全配置](docs/WORKSPACE_SECURITY.md)。学习实现原理可跟着 [八项功能动手教程](docs/SECURITY_WALKTHROUGH.md) 操作。管理者保存角色和权限后，已登录的电脑和手机会自动同步。备份时请单独保管密钥。
 
 ## 项目结构
 

@@ -14,8 +14,15 @@ public record AccountPrincipal(
         String role,
         String status,
         String createdAt,
-        int forcePasswordChange
+        int forcePasswordChange,
+        Integer appearanceIndex,
+        long appearanceVersion
 ) {
+    public AccountPrincipal(String id, String username, String displayName, String studentNo, String role,
+                            String status, String createdAt, int forcePasswordChange) {
+        this(id, username, displayName, studentNo, role, status, createdAt, forcePasswordChange, null, 0);
+    }
+
     // 显式组装允许返回给浏览器的字段，避免把数据库整行及密码摘要序列化到响应中。
     public Map<String, Object> toPublicMap() {
         Map<String, Object> result = new LinkedHashMap<>();
@@ -27,6 +34,8 @@ public record AccountPrincipal(
         result.put("status", status);
         result.put("created_at", createdAt);
         result.put("force_password_change", forcePasswordChange);
+        result.put("appearance_index", appearanceIndex);
+        result.put("appearance_version", appearanceVersion);
         return result;
     }
 

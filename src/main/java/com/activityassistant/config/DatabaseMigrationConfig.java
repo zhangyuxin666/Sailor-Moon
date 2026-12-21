@@ -40,6 +40,12 @@ public class DatabaseMigrationConfig {
             "V26__organization_rbac.sql", "V23__organization_rbac.sql",
             "V27__workspace_versions.sql", "V24__workspace_versions.sql");
 
+    // 先发布活动状态和入班邀请的分支，在 V31 补齐邮箱登录。
+    private static final Map<String, String> ACTIVITY_ORDER = Map.of(
+            "V30__activity_public_status.sql", "V29__activity_public_status.sql",
+            "V31__class_invitations.sql", "V30__class_invitations.sql",
+            "V29__email_login.sql", "V31__email_login.sql");
+
     @Bean
     FlywayMigrationStrategy databaseMigrationStrategy() {
         return DatabaseMigrationConfig::migrate;
@@ -48,8 +54,11 @@ public class DatabaseMigrationConfig {
     static void migrate(Flyway flyway) {
         MigrationInfo[] applied = flyway.info().applied();
         // 按已执行脚本名识别分支，不能只比较最大版本号。只执行到 V22 的旧库也沿用这条路径。
-        boolean workspaceFirst = Arrays.stream(applied)
-                .anyMatch(m -> "V22__workspace_access.sql".equals(m.getScript()));
+        var names = new HashMap<String, String>();
+        for (var migration : applied) {
+            if ("V22__workspace_access.sql".equals(migration.getScript())) names.putAll(WORKSPACE_ORDER);
+            if ("V29__activity_public_status.sql".equals(migration.getScript())) names.putAll(ACTIVITY_ORDER);
+        }
         boolean hasLegacyHistory = Arrays.stream(applied)
                 .anyMatch(migration -> {
                     if (!migration.isVersioned()) {
@@ -59,33 +68,33 @@ public class DatabaseMigrationConfig {
                     return ("SQL".equals(type) && migration.getVersion().compareTo(BASELINE_VERSION) <= 0)
                             || ("BASELINE".equals(type) && LEGACY_BASELINE_VERSION.equals(migration.getVersion()));
                 });
-        if (!hasLegacyHistory && !workspaceFirst) {
+        if (!hasLegacyHistory && names.isEmpty()) {
             flyway.migrate();
             return;
         }
 
         try {
-            migrateWithHistory(flyway, applied, hasLegacyHistory, workspaceFirst);
+            migrateWithHistory(flyway, applied, hasLegacyHistory, names);
         } catch (IOException failure) {
             throw new UncheckedIOException("无法加载历史数据库迁移脚本", failure);
         }
     }
 
     private static void migrateWithHistory(Flyway flyway, MigrationInfo[] applied,
-                                           boolean legacy, boolean workspaceFirst) throws IOException {
+                                           boolean legacy, Map<String, String> names) throws IOException {
         Path directory = Files.createTempDirectory("activity-flyway-");
         var scripts = new ArrayList<Path>();
         try {
             var config = flyway.getConfiguration();
             var locations = new ArrayList<>(Arrays.asList(config.getLocations()));
-            if (workspaceFirst) {
+            if (!names.isEmpty()) {
                 // 只替换默认迁移目录，保留其他配置的位置。复制原字节以便 Flyway 核对历史校验和。
                 var resolver = new PathMatchingResourcePatternResolver(config.getClassLoader());
                 var resources = resolver.getResources("classpath:db/migration/*.sql");
-                if (resources.length == 0) throw new IOException("未找到工作台迁移资源");
+                if (resources.length == 0) throw new IOException("未找到数据库迁移资源");
                 for (var resource : resources) {
                     String name = java.util.Objects.requireNonNull(resource.getFilename());
-                    Path file = directory.resolve(WORKSPACE_ORDER.getOrDefault(name, name));
+                    Path file = directory.resolve(names.getOrDefault(name, name));
                     scripts.add(file);
                     try (var input = resource.getInputStream()) {
                         Files.copy(input, file);
@@ -101,7 +110,7 @@ public class DatabaseMigrationConfig {
                     // Some older development databases applied search migrations before
                     // the restored class-chat migrations. Let the legacy repair path fill
                     // those gaps without deleting or rebuilding business data.
-                    .outOfOrder(true)
+                    .outOfOrder(legacy || names.containsKey("V25__workspace_access.sql") || config.isOutOfOrder())
                     .load()
                     .migrate();
         } finally {

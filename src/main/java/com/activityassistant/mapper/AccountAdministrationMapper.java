@@ -201,7 +201,8 @@ public interface AccountAdministrationMapper {
     // 匿名化保留原账号 ID 供历史记录引用，同时替换原用户名和凭据并标记注销。
     @Update("""
             UPDATE accounts
-            SET username=#{username}, display_name='已注销用户', student_no=NULL, password_hash=#{passwordHash}, status='deleted'
+            SET username=#{username}, display_name='已注销用户', student_no=NULL, password_hash=#{passwordHash},
+                appearance_index=NULL, appearance_version=0, status='deleted'
             WHERE id=#{accountId}
             """)
     void anonymizeAccount(@Param("username") String username, @Param("passwordHash") String passwordHash, @Param("accountId") String accountId);

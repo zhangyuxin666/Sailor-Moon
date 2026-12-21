@@ -88,32 +88,52 @@ public class ActivityManagementService {
         String deadline=input.path("registration_deadline").asText("");String policy=input.path("deadline_policy").asText("keep");
         if(!Set.of("keep","set","clear").contains(policy))throw ApiException.badRequest("请选择报名截止时间处理方式");
         if("set".equals(policy)) {deadline=gate.time(deadline).toString();if(gate.time(deadline).isAfter(gate.time(time)))throw ApiException.badRequest("报名截止时间不得晚于新活动时间");}
-        if("keep".equals(policy))for(var f:repository.listDeadlines(id))if(f.get("registration_deadline")!=null && gate.time(String.valueOf(f.get("registration_deadline"))).isAfter(gate.time(time)))throw ApiException.badRequest("原报名截止晚于新活动时间，请同时调整截止时间");
+        if("keep".equals(policy)) checkDeadlines(id, time);
         int version=((Number)activity.get("version")).intValue()+1;
-        plan.put("event_time",time);repository.rescheduleActivity(gate.json(plan),version,id);
+        plan.put("event_time",time);
+        saveEditedPlan(id, version, plan, String.valueOf(activity.get("title")), true);
+        if("set".equals(policy))repository.setDeadline(deadline,id);
+        if("clear".equals(policy))repository.clearDeadline(id);
+        Map<String,Object> result=new LinkedHashMap<>();result.put("activity_id",id);result.put("version",version);result.put("event_time",time);result.put("previous_event_time",previous);result.put("deadline_policy",policy);
+        return gate.change(id,actor,request,"reschedule",input,result,"【活动改期】"+activity.get("title")+"：原时间 "+previous+"，新时间 "+time+"；原因："+reason+"。报名截止处理："+policy,gate.participants(id));
+    }
+
+    void checkDeadlines(String id, String time) {
+        for (var form : repository.listDeadlines(id)) {
+            if (form != null && form.get("registration_deadline") != null
+                    && gate.time(String.valueOf(form.get("registration_deadline"))).isAfter(gate.time(time)))
+                throw ApiException.badRequest("新活动时间早于报名截止时间，请先联系负责人调整报名截止时间");
+        }
+    }
+
+    // 调用方已校验权限、锁定活动并检查版本。共享日历和提醒的同步规则。
+    void saveEditedPlan(String id, int version, ObjectNode plan, String title, boolean rescheduled) {
+        String time = plan.path("event_time").asText();
+        repository.rescheduleActivity(gate.json(plan),version,id);
         // Update both plan and stored success data; clients must not see an old event time in the run protocol.
         for(var run:repository.listRuns(id)) {
             ObjectNode resolution=(ObjectNode)gate.parse(run.get("resolution_json"));ObjectNode result=(ObjectNode)gate.parse(run.get("result_json"));
             if(resolution.path("data").isObject())((ObjectNode)resolution.path("data")).set("plan",plan);
             result.set("plan",plan);repository.updateRunPlan(gate.json(plan),gate.json(resolution),gate.json(result),LocalDateTime.now().toString(),run.get("id"));
         }
+        if(rescheduled) rescheduleReminders(id, title, time, plan);
+        if(time.isBlank()) return;
+        String oldIcs=repository.findCalendar("cal:"+id)
+                .map(r->gate.parse(r.get("result_json")).path("ics").asText()).orElse("");
+        String ics=calendarWithUid(id,title,time,plan.path("description").asText(),version,false,oldIcs,gate.timezone());
+        repository.updateCalendar(gate.json(Map.of("ics",ics,"event_time",time,"title",title)),"cal:"+id);
+    }
+
+    private void rescheduleReminders(String id, String title, String time, ObjectNode plan) {
         repository.invalidateReminderJobs(id);
         List<Map<String,Object>> reminders=repository.listScheduledReminders(id);
         repository.cancelReminders(id);
         if(!reminders.isEmpty()) {
             String remindAt=LocalDateTime.ofInstant(gate.time(time).minusSeconds(plan.path("remind_minutes_before").asLong(60)*60),ZoneId.of(gate.timezone())).toString();
-            repository.upsertReminder(Ids.shortId(),id,"活动「"+activity.get("title")+"」改期至 "+time+"，请按新时间参加。",remindAt,LocalDateTime.now().toString());
+            repository.upsertReminder(Ids.shortId(),id,"活动「"+title+"」改期至 "+time+"，请按新时间参加。",remindAt,LocalDateTime.now().toString());
             // A formerly used reminder time is reactivated with its existing ID; reset that logical job explicitly.
             repository.requeueReminderJob(remindAt,id,remindAt);
         }
-        if("set".equals(policy))repository.setDeadline(deadline,id);
-        if("clear".equals(policy))repository.clearDeadline(id);
-        String oldIcs=repository.findCalendar("cal:"+id)
-                .map(r->gate.parse(r.get("result_json")).path("ics").asText()).orElse("");
-        String ics=calendarWithUid(id,String.valueOf(activity.get("title")),time,plan.path("description").asText(),version,false,oldIcs,gate.timezone());
-        repository.updateCalendar(gate.json(Map.of("ics",ics,"event_time",time,"title",activity.get("title"))),"cal:"+id);
-        Map<String,Object> result=new LinkedHashMap<>();result.put("activity_id",id);result.put("version",version);result.put("event_time",time);result.put("previous_event_time",previous);result.put("deadline_policy",policy);
-        return gate.change(id,actor,request,"reschedule",input,result,"【活动改期】"+activity.get("title")+"：原时间 "+previous+"，新时间 "+time+"；原因："+reason+"。报名截止处理："+policy,gate.participants(id));
     }
     public List<Map<String,Object>> changes(String id,AccountPrincipal actor) {
         var activity=repository.findActivity(id).orElseThrow(()->ApiException.notFound("活动不存在"));

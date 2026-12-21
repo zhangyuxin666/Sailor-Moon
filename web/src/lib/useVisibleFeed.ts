@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 
 // 后台刷新保留快照；失败单独提示，避免把请求失败误显示成零数据。
-export function useVisibleFeed<T>(path: string | null, accountId?: string) {
+export function useVisibleFeed<T>(path: string | null, accountId?: string, intervalMs = 30_000) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,9 +23,9 @@ export function useVisibleFeed<T>(path: string | null, accountId?: string) {
     setData(null); setUpdated(null); setError(null); void reload();
     if (!path) return;
     const refreshVisible = () => { if (document.visibilityState === 'visible') void reload(); };
-    const timer = window.setInterval(refreshVisible, 30_000);
+    const timer = window.setInterval(refreshVisible, intervalMs);
     document.addEventListener('visibilitychange', refreshVisible);
     return () => { controller.current?.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', refreshVisible); };
-  }, [reload, path]);
+  }, [reload, path, intervalMs]);
   return { data, loading, error, updated, reload };
 }

@@ -4,3 +4,17 @@
 .my-task-tabs>[role=tab]:focus-visible{outline:3px solid #698b4a;outline-offset:2px}
 .my-task-panel[hidden]{display:none}
 @media(max-width:600px){.my-task-tabs>[role=tab]{flex:1;padding:10px 12px}}
+
+.my-task-panel .ws-list-item[aria-current=true] { outline: 2px solid #73934c; outline-offset: -3px; }
+
+.my-task-panel .ws-list-item strong, .my-task-panel .ws-list-item small {
+  white-space: normal; overflow-wrap: anywhere; line-height: 1.6;
+}
+@media (max-width: 600px) {
+  #task-panel-activities .ws-list-item {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px;
+  }
+  #task-panel-activities .ws-list-item > span:nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
+  #task-panel-activities .ws-tag { justify-self: start; }
+  .my-task-tabs > .ws-button[role=tab] { padding-inline: 6px; }
+}

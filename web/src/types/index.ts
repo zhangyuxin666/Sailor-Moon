@@ -11,6 +11,8 @@ export interface Account {
   display_name: string;
   role: 'manager' | 'participant';
   force_password_change?: number;
+  appearance_index: number | null;
+  appearance_version: number;
   [key: string]: unknown;
 }
 

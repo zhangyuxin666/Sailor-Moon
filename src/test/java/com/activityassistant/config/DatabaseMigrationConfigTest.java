@@ -28,13 +28,22 @@ class DatabaseMigrationConfigTest {
     @Test void existingWorkspaceDatabase() throws Exception { verify("workspace24"); }
     @Test void existingParticipantDatabase() throws Exception { verify("participant24"); }
     @Test void partiallyMigratedParticipantDatabase() throws Exception { verify("participant22"); }
+    @Test void existingActivityDatabase() throws Exception { verify("participant29"); }
+    @Test void existingWorkspaceWithInvitations() throws Exception { verify("workspace30"); }
 
     // 使用合并前真实的文件名和原始字节，构造已经部署过的两条迁移历史。
     private void installBranch(Path directory, DriverManagerDataSource source, String branch) throws Exception {
         var names = new ArrayList<>(List.of(
                 "B19__business_schema.sql", "V20__elasticsearch_search.sql", "V21__observability_logs.sql"));
         boolean participant = branch.startsWith("participant");
-        if (participant) {
+        boolean activityFirst = branch.endsWith("29") || branch.endsWith("30");
+        if (activityFirst) {
+            names.addAll(List.of("V22__behavior_recompute_index.sql", "V23__account_activity_registration.sql",
+                    "V24__ensure_class_chat_compatibility.sql", "V25__workspace_access.sql",
+                    "V26__organization_rbac.sql", "V27__workspace_versions.sql", "V28__global_search_entities.sql",
+                    "V30__activity_public_status.sql"));
+            if (branch.endsWith("30")) names.add("V31__class_invitations.sql");
+        } else if (participant) {
             names.add("V22__behavior_recompute_index.sql");
             if (branch.endsWith("24")) {
                 names.add("V23__account_activity_registration.sql");
@@ -47,6 +56,11 @@ class DatabaseMigrationConfigTest {
         for (String name : names) {
             String original = !participant ? name.replace("V25__", "V22__").replace("V26__", "V23__")
                     .replace("V27__", "V24__") : name;
+            if (activityFirst) {
+                if (!participant && name.matches("V2[234]__.*"))
+                    original = "V" + (Integer.parseInt(name.substring(1, 3)) + 3) + name.substring(3);
+                original = original.replace("V30__", "V29__").replace("V31__", "V30__");
+            }
             Path file = directory.resolve(original);
             Files.write(file, new ClassPathResource("db/migration/" + name).getContentAsByteArray());
             if ("damaged".equals(branch) && original.startsWith("V22__")) {
@@ -71,7 +85,7 @@ class DatabaseMigrationConfigTest {
         Path directory = Files.createTempDirectory("migration-test-");
         try {
             admin.execute("CREATE DATABASE " + database);
-            boolean deployed = legacy != null && (legacy.matches("(workspace|participant)2[24]") || legacy.equals("damaged"));
+            boolean deployed = legacy != null && (legacy.matches("(workspace|participant)(22|24|29|30)") || legacy.equals("damaged"));
             if (deployed) {
                 installBranch(directory, source, legacy);
                 db.update("""
@@ -130,6 +144,9 @@ class DatabaseMigrationConfigTest {
             DatabaseMigrationConfig.migrate(Flyway.configure().dataSource(source).schemas(schema).load());
             assertThat(db.queryForList(historySql)).isEqualTo(upgraded);
             assertThat(upgraded.subList(0,before.size())).isEqualTo(before);
+            assertThat(db.queryForObject("select count(*) from information_schema.tables where table_schema='public' "
+                    + "and table_name in ('activity_public_status','class_invitations','email_login_challenges')",
+                    Integer.class)).isEqualTo(3);
             assertThat(db.queryForObject("select count(*) from flyway_schema_history where success and version='28'",
                     Integer.class)).isEqualTo(1);
             assertThat(db.queryForObject("select count(*) from workspace_menu where permission='school:activity:list'",
@@ -147,6 +164,8 @@ class DatabaseMigrationConfigTest {
                         """,Integer.class)).isEqualTo(1);
             }
             if (deployed) {
+                assertThat(db.queryForObject("select appearance_index is null and appearance_version = 0 from accounts where id='u'",
+                        Boolean.class)).isTrue();
                 assertThat(db.queryForObject("select password_hash from accounts where id='u'",String.class))
                         .isEqualTo("existing-hash");
                 if ("workspace24".equals(legacy)) {

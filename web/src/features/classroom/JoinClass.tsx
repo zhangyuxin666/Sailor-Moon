@@ -37,11 +37,12 @@ export default function JoinClass({ classes, refresh }: { classes: ClassInfo[]; 
       setTarget(undefined);
     } finally { setBusy(false); }
   }
-  return <section className="analytics-panel join-class">
+  return <section className="journal-card join-class">
     <div><h2>我的班级</h2>
       <p>{classes.map(c => c.name).join('、') || '还没有加入班级。请向老师获取邀请码。'}</p>
     </div>
     <form onSubmit={submit}>
+      {!target && hash.startsWith('#join=') && <p>邀请码已填好，点击“加入班级”核对班级信息。</p>}
       {target && <p>即将加入 <strong>{target.organization} · {target.name}</strong>。加入后，组织管理员可管理你的班级账号和重置密码。请确认这是你的班级。</p>}
       <div className="ws-actions">
         {!target && <input aria-label="班级邀请码" className="ws-input" required placeholder="输入班级邀请码" maxLength={20}

@@ -116,6 +116,15 @@ public interface AuthMapper {
             """)
     void createAccount(@Param("id") String id, @Param("username") String username, @Param("displayName") String displayName, @Param("studentNo") String studentNo, @Param("passwordHash") String passwordHash, @Param("role") String role, @Param("now") String now);
 
+    // 版本比较和写入放在同一条 SQL 内，防止两台设备同时提交时互相覆盖。
+    @Update("""
+            UPDATE accounts
+            SET appearance_index=#{index}, appearance_version=appearance_version+1
+            WHERE id=#{accountId} AND status='active' AND appearance_version=#{version}
+            """)
+    int updateAppearance(@Param("accountId") String accountId, @Param("index") int index,
+                         @Param("version") long version);
+
     // 会话表以令牌摘要区分不同设备，记录账号、创建时间和到期时间，支持按令牌或账号撤销。
     @Insert("""
             INSERT INTO auth_sessions (token_hash, account_id, expires_at, created_at)

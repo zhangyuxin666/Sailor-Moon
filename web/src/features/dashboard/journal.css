@@ -1,0 +1,79 @@
+/* 首页使用与侧栏相同的木框和羊皮纸色。 */
+.journal-home {
+  display: grid;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  color: #57361f;
+  overflow-wrap: anywhere;
+}
+.journal-home > .ws-button { justify-self: start; }
+.journal-card {
+  min-width: 0;
+  padding: 22px;
+  background: #fff3cf;
+  border: 3px solid #764428;
+  box-shadow: inset 0 0 0 3px #edbd73, inset 0 0 0 5px #ffe6ac, 0 4px #54311e66;
+  border-radius: 6px;
+}
+.journal-home .journal-head, .journal-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.journal-head h1 { color: #485f2d; margin: 0; font-size: clamp(21px, 2.2vw, 28px); }
+.journal-card p { margin: 10px 0 0; line-height: 1.65; color: #725032; font-size: 14px; }
+.journal-columns { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.journal-card .personal-title { margin-bottom: 10px; flex-wrap: wrap; }
+.journal-card .personal-title h2, .journal-card summary { margin: 0; font-size: 17px; font-weight: bold; color: #674022; }
+.journal-card summary { cursor: pointer; }
+.journal-card .personal-grid { margin: 16px 0 0; }
+.journal-card .personal-item { font-size: 15px; line-height: 1.5; }
+.journal-card .personal-item small { color: #755032; font-size: 13px; }
+.journal-card .personal-title a, .journal-discover { color: #426325; font-size: 14px; }
+.journal-discover { display: inline-block; margin-top: 14px; }
+.journal-home .join-class form { min-width: 0; max-width: 100%; }
+.journal-home .join-class .ws-input { min-width: 0; flex: 1 1 140px; }
+@media (max-width: 1100px) {
+  .journal-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .journal-home, .journal-columns { gap: 14px; }
+  .journal-card { padding: 16px; }
+  .journal-actions { width: 100%; gap: 6px; }
+  .journal-actions .ws-button { padding: 8px 4px; flex: 1; font-size: 14px; }
+  .journal-home .join-class form { width: 100%; }
+}
+
+.journal-home .journal-head { padding: 28px; background: linear-gradient(100deg, #fff5d8, #ffe5a3); }
+.journal-home .personal-title { border-bottom: 2px dashed #d9b479; padding-bottom: 12px; }
+.journal-home .personal-title h2 { display: flex; align-items: center; gap: 10px; }
+.journal-home .personal-title h2::before {
+  content: ''; width: 10px; height: 10px; background: #88a44a; box-shadow: 2px 2px #4f6b2e;
+}
+.journal-columns > .journal-card:nth-child(2) h2::before { background: #efa34a; box-shadow: 2px 2px #a35922; }
+.journal-columns > .journal-card:nth-child(3) h2::before { background: #7eb6ca; box-shadow: 2px 2px #497481; }
+.journal-columns > .journal-card:nth-child(4) h2::before { background: #db8075; box-shadow: 2px 2px #9f4f46; }
+.journal-home .personal-item { padding: 12px 0; }
+@media (max-width: 640px) { .journal-home .journal-head { padding: 17px; } }
+
+.journal-card .personal-item .ws-tag { color: #654522; flex-shrink: 0; }
+.journal-card .personal-item .ws-tag.green { color: #375627; }
+
+/* 默认将桌宠放在问候语旁，避免遮挡统计图的数值和日期。 */
+.manager-greeting { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pet-dock {
+  position: relative; flex: none; width: 54px; height: 62px; cursor: pointer;
+  border: 2px solid #966135; background: linear-gradient(#9ddceb 65%, #9fbe66 65%);
+  box-shadow: inset 2px 2px #fff4c3, 2px 2px #b68043;
+}
+.pet-dock .valley-farmer-sprite { width: 52px; height: 52px; bottom: 3px; }
+@media (max-width: 420px) {
+  .manager-greeting { gap: 8px; }
+  .manager-greeting p { font-size: 12px; }
+  .pet-dock { width: 44px; height: 50px; }
+  .pet-dock .valley-farmer-sprite { width: 40px; height: 40px; }
+}

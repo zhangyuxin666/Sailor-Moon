@@ -64,9 +64,15 @@ public class ParticipationService {
         fields(input,Set.of("request_id","account_id"));var activity=gate.lock(id);
         String account=input.path("account_id").asText(actor.id());
         if(actor.isManager()&&!actor.id().equals(account))owner(id,actor);else{member(id,actor.id());if(!actor.id().equals(account))throw ApiException.forbidden("只能为本人签到");}
+        return recordCheckIn(id, actor, activity, account, input.path("request_id").asText());
+    }
+
+    // 个人签到和协助签到通过各自权限校验后，沿用同一份名单及重复签到规则。
+    Map<String,Object> recordCheckIn(String id, AccountPrincipal actor, Map<String,Object> activity,
+                                     String account, String request) {
         // 签到既要确认当前成员资格，也要核对活动保存的名单。
         member(id,account);if(!rostered(id,account))throw ApiException.forbidden("活动成员范围尚未确认，请联系创建者同步成员");
-        String request=input.path("request_id").asText();var payload=Map.of("account_id",account);var old=replay(id,actor.id(),request,"check_in",payload);if(old!=null)return old;
+        var payload=Map.of("account_id",account);var old=replay(id,actor.id(),request,"check_in",payload);if(old!=null)return old;
         if(!"ready".equals(activity.get("status"))||!Boolean.TRUE.equals(settings(id).get("attendance_open")))throw ApiException.badRequest("当前未开放签到或活动已结束/取消");
         int inserted=participation.insertCheckIn(id,account,actor.id(),LocalDateTime.now().toString());
         var row=participation.findCheckIn(id,account).orElseThrow();
@@ -75,17 +81,50 @@ public class ParticipationService {
     }
     @Transactional
     public Map<String,Object> feedback(String id,AccountPrincipal actor,JsonNode input){
-        fields(input,Set.of("request_id","rating","comment","expected_version"));var activity=gate.lock(id);member(id,actor.id());
+        fields(input,Set.of("request_id","rating","comment","expected_version","share_with_delegates"));var activity=gate.lock(id);member(id,actor.id());
         if(!rostered(id,actor.id())||participation.hasCheckIn(id,actor.id()).isEmpty())throw ApiException.forbidden("只有已签到的有效活动成员可以提交反馈");
         if(!input.path("rating").isIntegralNumber()||!input.path("rating").canConvertToInt()||input.path("rating").asInt()<1||input.path("rating").asInt()>5)throw ApiException.badRequest("评分须为1至5的整数");
         if(input.has("comment")&&!input.path("comment").isTextual())throw ApiException.badRequest("反馈意见须为文字");String comment=input.path("comment").asText("").strip();if(comment.length()>2000)throw ApiException.badRequest("反馈意见不能超过2000字");
         if(!input.path("expected_version").isIntegralNumber()||!input.path("expected_version").canConvertToInt()||input.path("expected_version").asInt()<0)throw ApiException.badRequest("请提供有效的反馈版本");
-        int expected=input.path("expected_version").asInt(),rating=input.path("rating").asInt();String request=input.path("request_id").asText();var payload=Map.of("rating",rating,"comment",comment,"expected_version",expected);var replay=replay(id,actor.id(),request,"feedback",payload);if(replay!=null)return replay;
+        if(input.has("share_with_delegates")&&!input.path("share_with_delegates").isBoolean())
+            throw ApiException.badRequest("请选择是否允许授权成员查看反馈内容");
+        boolean share = input.path("share_with_delegates").asBoolean(false);
+        int expected=input.path("expected_version").asInt(),rating=input.path("rating").asInt();
+        String request=input.path("request_id").asText();
+        var payload = new LinkedHashMap<String,Object>();
+        payload.put("rating",rating);
+        payload.put("comment",comment);
+        payload.put("expected_version",expected);
+        // 未选择分享时保持旧版请求指纹，兼容升级前已经提交的请求。
+        if(share) payload.put("share_with_delegates",true);
+        var replay=replay(id,actor.id(),request,"feedback",payload);if(replay!=null)return replay;
         if(!Set.of("ready","finished").contains(String.valueOf(activity.get("status")))||!Boolean.TRUE.equals(settings(id).get("feedback_open")))throw ApiException.badRequest("当前未开放反馈或活动已取消");
         var old=participation.findFeedbackVersion(id,actor.id()).orElse(null);int current=old==null?0:((Number)old.get("version")).intValue();if(current!=expected)throw new ApiException(HttpStatus.CONFLICT,"反馈已更新，请刷新本人反馈后重试");
-        String now=LocalDateTime.now().toString();if(old==null)participation.insertFeedback(id,actor.id(),rating,comment,now,now);else participation.updateFeedback(rating,comment,now,id,actor.id());
-        gate.audit(id,actor.id(),"participation.feedback","activity",id,Map.of("version",current+1));return remember(id,actor,request,"feedback",payload,Map.of("activity_id",id,"rating",rating,"comment",comment,"version",current+1));
+        String now=LocalDateTime.now().toString();
+        if(old==null) participation.insertFeedback(id,actor.id(),rating,comment,share,now,now);
+        else participation.updateFeedback(rating,comment,share,now,id,actor.id());
+        gate.audit(id,actor.id(),"participation.feedback","activity",id,Map.of("version",current+1));
+        return remember(id,actor,request,"feedback",payload,Map.of("activity_id",id,"rating",rating,"comment",comment,"share_with_delegates",share,"version",current+1));
     }
+    // 反馈关闭后仍可撤回文字分享。只允许本人收回，不能改动已提交的评分和内容。
+    @Transactional
+    public Map<String,Object> stopSharing(String id, AccountPrincipal actor, JsonNode input) {
+        fields(input, Set.of("request_id", "expected_version"));
+        gate.lock(id);
+        member(id, actor.id());
+        String request = input.path("request_id").asText();
+        JsonNode expected = input.path("expected_version");
+        var old = replay(id, actor.id(), request, "stop_sharing", expected);
+        if (old != null) return old;
+        var feedback = participation.findFeedbackVersion(id, actor.id())
+                .orElseThrow(() -> ApiException.notFound("没有找到本人反馈"));
+        gate.version(feedback, expected);
+        int changed = participation.stopSharing(id, actor.id());
+        if (changed > 0) gate.audit(id, actor.id(), "participation.stop_sharing", "activity", id, Map.of());
+        return remember(id, actor, request, "stop_sharing", expected,
+                Map.of("activity_id", id, "version", expected.asInt() + changed, "share_with_delegates", false));
+    }
+
     private Map<String,Object> basic(Map<String,Object> activity){var result=new LinkedHashMap<String,Object>();for(String key:List.of("id","title","status"))result.put(key,activity.get(key));
         // 签到详情沿用活动列表的名称，签到和反馈权限仍由原状态码决定。
         result.put("status_label", participation.statusLabel(String.valueOf(activity.get("id")), String.valueOf(activity.get("status"))));

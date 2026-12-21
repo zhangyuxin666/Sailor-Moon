@@ -72,6 +72,15 @@
   white-space: nowrap;
 }
 
+.class-chat-notice {
+  padding: 1px 6px;
+  border: 1px solid #294329;
+  border-radius: 3px;
+  color: #fff7db;
+  background: #386147;
+  font-weight: 700;
+}
+
 .class-chat-messages p {
   margin: 0;
   padding: 8px 12px;

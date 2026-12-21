@@ -1,5 +1,6 @@
 package com.activityassistant.security;
 
+import com.activityassistant.support.ApiException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import java.util.List;
@@ -20,6 +21,18 @@ public class WorkspaceAccess {
                 select exists(select 1 from workspace_access
                     where organization_id=? and account_id=? and permission=?)
                 """,Boolean.class,org,actor.id(),permission));
+    }
+
+    // 判断单个操作时使用与班级选择器相同的范围，不能拿其他权限的可见班级替代。
+    public boolean hasClass(AccountPrincipal actor, String org, String classId, String permission) {
+        return actor != null && classId != null && !classId.isBlank()
+                && permission.startsWith("school:") && classes(actor, org, permission).contains(classId);
+    }
+
+    public void requireClass(AccountPrincipal actor, String org, String classId, String permission) {
+        if (!hasClass(actor, org, classId, permission)) {
+            throw ApiException.forbidden("你没有在这个班级执行此操作的权限");
+        }
     }
 
     /** 同一账号可以用一个角色看全组织班级概览，用另一个角色只看本班活动。两个范围按权限码分别计算。 */

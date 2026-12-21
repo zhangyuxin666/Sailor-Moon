@@ -2,7 +2,12 @@
 
 package com.activityassistant.dto;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -11,6 +16,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -22,7 +28,12 @@ public final class ApiModels {
             @NotBlank @Size(min = 1, max = 40) String displayName,
             @NotBlank @Size(min = 8, max = 128) String password,
             @NotBlank @Size(min = 1, max = 80) String organizationName,
-            boolean acceptPrivacy) {
+            boolean acceptPrivacy,
+            @JsonDeserialize(using = AppearanceIndexReader.class) @Min(0) @Max(8) Integer appearanceIndex) {
+        public BootstrapRequest(String username, String displayName, String password, String organizationName,
+                                boolean acceptPrivacy) {
+            this(username, displayName, password, organizationName, acceptPrivacy, null);
+        }
         public BootstrapRequest {
             if (organizationName == null || organizationName.isBlank()) organizationName = "我的组织";
         }
@@ -35,7 +46,37 @@ public final class ApiModels {
             @NotBlank @Size(min = 8, max = 128) String password,
             @NotBlank @Pattern(regexp = "manager|participant") String role,
             @Size(max = 80) String organizationName,
-            boolean acceptPrivacy) {}
+            boolean acceptPrivacy,
+            @JsonDeserialize(using = AppearanceIndexReader.class) @Min(0) @Max(8) Integer appearanceIndex) {
+        public RegisterRequest(String username, String displayName, String password, String role,
+                               String organizationName, boolean acceptPrivacy) {
+            this(username, displayName, password, role, organizationName, acceptPrivacy, null);
+        }
+    }
+    public record AppearanceRequest(
+            @NotBlank String accountId,
+            @JsonDeserialize(using = AppearanceIndexReader.class) @NotNull @Min(0) @Max(8) Integer appearanceIndex,
+            @JsonDeserialize(using = AppearanceVersionReader.class) @NotNull @Min(0) Long appearanceVersion) {}
+
+    // 仅对装扮字段禁用 Jackson 默认的字符串转换和小数截断，避免写入未选择的造型或误用旧版本。
+    public static final class AppearanceIndexReader extends JsonDeserializer<Integer> {
+        @Override public Integer deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+            if (!parser.hasToken(JsonToken.VALUE_NUMBER_INT)) {
+                return context.reportInputMismatch(Integer.class, "请选择有效的装扮");
+            }
+            return parser.getIntValue();
+        }
+    }
+
+    public static final class AppearanceVersionReader extends JsonDeserializer<Long> {
+        @Override public Long deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+            if (!parser.hasToken(JsonToken.VALUE_NUMBER_INT)) {
+                return context.reportInputMismatch(Long.class, "装扮版本无效，请刷新页面");
+            }
+            return parser.getLongValue();
+        }
+    }
+
     public record PasswordChangeRequest(@NotBlank String currentPassword,
                                         @NotBlank @Size(min = 8, max = 128) String newPassword) {}
     public record PasswordResetRequest(@NotBlank @Size(min = 8, max = 128) String newPassword) {}

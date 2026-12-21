@@ -76,7 +76,7 @@ export default function ActivityManagement({ id, detail, stats, onChanged }: { i
           {formId&&deadlinePolicy==='set'&&<label>新的报名截止时间<input type="datetime-local" step="any" required value={newDeadline} onChange={e=>setNewDeadline(e.target.value)} /></label>}
           <button className="ws-button" type="submit" disabled={detail.activity.status!=='ready'||!eventTime}>确认改期</button>
           <button className="ws-button danger" type="button" onClick={cancelActivity}>取消活动</button>
-        </fieldset></form><p>改期仅用于已就绪活动；旧提醒失效，日历 UID 保持不变并增加版本。群通知失败可从变更记录重试。</p></section>
+        </fieldset></form><p>改期后会更新日历，原来的提醒将失效。若群通知未送达，可在变更记录中重新发送。</p></section>
       </div>
     </section>
     <details className="fold-section ws-fold" aria-label="任务管理">

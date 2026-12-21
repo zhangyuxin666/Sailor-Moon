@@ -162,7 +162,7 @@ export default function ActivityDetail() {
 
   async function retryReminder(reminderId:string){
     if(cancelling)return;setCancelling(true);
-    try{await api(`/activities/${id}/reminders/${reminderId}/retry`,{method:'POST'});await load(true);showToast('提醒已重新排队，使用原投递标识');}
+    try{await api(`/activities/${id}/reminders/${reminderId}/retry`,{method:'POST'});await load(true);showToast('提醒已安排重新发送');}
     catch(cause){showToast(cause instanceof Error?cause.message:'重试失败','error');}finally{setCancelling(false);}
   }
   async function refreshStats() {
@@ -218,7 +218,7 @@ export default function ActivityDetail() {
             }
           }}>复制报名链接</button>}
           <p>活动时间 {formatDate(plan.event_time)} · 发起于 {formatDate(activity.created_at)}</p>
-          {rawInput && <p className="activity-raw">原始需求：{rawInput.length > 60 ? `${rawInput.slice(0, 60)}…` : rawInput}</p>}
+          {rawInput && <details><summary>查看创建时填写的内容</summary><p className="activity-raw">{rawInput}</p></details>}
         </div>
         <span className="ws-tag" style={{ color: activityState.color }}>{activityStatusLabel(activity)}</span>
       </header>
@@ -226,7 +226,7 @@ export default function ActivityDetail() {
       {activity.status === 'ready' && detail.public_status && <PublicStatusEditor
         key={id + detail.public_status.revision} id={id} current={detail.public_status}
         options={detail.status_options ?? []} reload={() => load(true)} />}
-      <ParticipationManagement key={id} activityId={id} status={activity.status} onChanged={() => load(true)} />
+      <ParticipationManagement key={id} activityId={id} status={activity.status} hasForm={!!detail.forms?.length} onChanged={() => load(true)} />
       <div className="ws-metrics activity-metrics">
         <div className="ws-metric"><span>报名人数</span><strong>{stats ? stats.count : '—'}</strong></div>
         <div className="ws-metric"><span>任务完成</span><strong>{doneCount}/{tasks.length}</strong></div>
@@ -283,8 +283,8 @@ export default function ActivityDetail() {
           </div>
         </details>
 
-        <details className="ws-panel wide ws-fold" aria-label="运行记录">
-          <summary><strong>运行记录</strong><span>工作流状态 · 执行步骤 · 提醒 · 通知记录</span></summary>
+        <details className="ws-panel wide ws-fold" aria-label="处理进度与通知">
+          <summary><strong>处理进度与通知</strong><span>处理进度、提醒和通知</span></summary>
           <div className="fold-body">
             <RunPanel key={detail.run_id ?? id} runId={detail.run_id} onChanged={() => load(true).then(() => undefined)} />
 
@@ -378,7 +378,7 @@ function PublicStatusEditor({ id, current, options, reload }: {
       <button type="button" className="ws-button light" onClick={showRules}>调整时间与报名规则</button>
     </form>
     <p>{options.length ? '学生可在发现活动中查看和筛选。修改公开状态不会调整活动时间、提醒或报名开关。'
-      : '暂无自定义状态。请在教务工作台的活动状态字典中新增并启用，例如“延期”。'}</p>
+      : '暂无自定义状态。请在班级管理的活动状态中新增并启用，例如“延期”。'}</p>
     {error && <p role="alert">{error} <button type="button" className="ws-button light" onClick={reload}>刷新状态</button></p>}
   </section>;
 }

@@ -27,7 +27,7 @@ public class WorkspaceService {
     }
 
     // 每个组织单独返回一份授权快照。角色名用于展示，权限码用于控制按钮，pages 决定可见页签。
-    public record Scope(String id, String name, String role, List<String> roleKeys,
+    public record Scope(String id, String name, String role, long workspaceVersion, List<String> roleKeys,
                         List<String> permissions, List<Map<String,Object>> pages) {}
     // 侧栏只需要路由、标题和图标。工作台内部页签另由上面的 Scope 提供。
     public record Menu(String to, String label, String icon) {}
@@ -52,15 +52,16 @@ public class WorkspaceService {
         // workspace_access 视图已排除无效授权。按组织分组后分别去重，防止把甲组织的权限带到乙组织。
         // 最后的问号绑定当前登录账号，客户端不能通过请求参数指定另一个人的身份。
         var scopes = db.query("""
-                select o.id,o.name,string_agg(distinct a.role_name,'、' order by a.role_name) as roles,
+                select o.id,o.name,m.workspace_version,string_agg(distinct a.role_name,'、' order by a.role_name) as roles,
                     string_agg(distinct a.role_key,',' order by a.role_key) as keys,
                     string_agg(distinct a.permission,',' order by a.permission) as codes
                 from workspace_access a join organizations o on o.id=a.organization_id
-                where a.account_id=? group by o.id,o.name order by o.name,o.id
+                join organization_members m on m.organization_id=a.organization_id and m.account_id=a.account_id
+                where a.account_id=? group by o.id,o.name,m.workspace_version order by o.name,o.id
                 """, (rs,i) -> {
             // 每行转换为一个 Scope。先拆开权限码，再保留该组织有权访问的页面，沿用数据库排序。
             var permissions = List.of(rs.getString("codes").split(","));
-            return new Scope(rs.getString("id"),rs.getString("name"),rs.getString("roles"),
+            return new Scope(rs.getString("id"),rs.getString("name"),rs.getString("roles"),rs.getLong("workspace_version"),
                     List.of(rs.getString("keys").split(",")),permissions,
                     pages.stream().filter(page -> permissions.contains(page.get("permission"))).toList());
         },actor.id());
@@ -88,7 +89,7 @@ public class WorkspaceService {
         if (scopes.stream().anyMatch(s -> !s.pages().isEmpty())) menus.add(new Menu("/workspace", "教务工作台","▤"));
         menus.add(new Menu("/chat","班级群聊","◉"));
         menus.add(new Menu("/settings","设置","⚙"));
-        return Map.of("menus",menus,"scopes",scopes.stream().filter(s -> !s.pages().isEmpty()).toList(),"role",actor.role());
+        return Map.of("account_id",actor.id(),"menus",menus,"scopes",scopes.stream().filter(s -> !s.pages().isEmpty()).toList(),"role",actor.role());
     }
 
     /** 失败审计用这个查询决定记录归属。成员关系本身不能作为操作权限的证明。 */
@@ -139,15 +140,15 @@ public class WorkspaceService {
             throw ApiException.badRequest("角色不存在");
     }
 
-    /** 先沿角色关联找出受影响的账号，再撤销这些账号在所有设备上的会话。其他账号不受影响。 */
-    private void revokeSessions(String org, String role) {
+    // 在角色删除前找到受影响的账号。角色调整只更新授权版本，账号会话继续有效。
+    private void markRoleChanged(String org, String role) {
         db.update("""
-                delete from auth_sessions where account_id in
-                (select account_id from workspace_grants where organization_id=? and role_id=?)
-                """,org,role);
+                update organization_members set workspace_version=workspace_version+1
+                where organization_id=? and account_id in (
+                    select account_id from workspace_grants where organization_id=? and role_id=?)
+                """,org,org,role);
     }
 
-    // Spring 代理在进入方法前根据 id 选择新增或编辑权限。角色、菜单、班级和撤销会话在同一事务中修改。
     @Transactional
     @PreAuthorize("@workspaceAccess.hasPermi(#actor,#org,#role.id() == null ? 'system:role:add' : 'system:role:edit')")
     public void saveRole(AccountPrincipal actor, String org, Role role) {
@@ -182,10 +183,10 @@ public class WorkspaceService {
                     update workspace_roles set name=?,role_key=?,enabled=?,sort_order=?,data_scope=?
                     where organization_id=? and id=?
                     """,role.name().strip(),key,enabled,role.sortOrder(),scope,org,id);
-            // 以本次提交为准重建关联，取消勾选的项目自然移除。后续校验失败会连同撤销会话一起回滚。
+            // 以本次提交为准重建关联，取消勾选的项目自然移除。后续校验失败会连同授权版本一起回滚。
             db.update("delete from workspace_role_menu where organization_id=? and role_id=?",org,id);
             db.update("delete from workspace_role_class where organization_id=? and role_id=?",org,id);
-            revokeSessions(org,id);
+            markRoleChanged(org,id);
         }
         // INSERT SELECT 只从可下放的菜单中取 ID。写入行数不是 1 表示权限码不存在或属于管理者专有权限。
         for (String code : codes) {
@@ -203,12 +204,12 @@ public class WorkspaceService {
         }
     }
 
-    // 删除前必须先根据授权关系撤销会话。删除角色后外键会级联清理授权，届时已找不到受影响账号。
+    // 外键会级联清理授权，删除角色之前先更新成员的授权版本。
     @Transactional
     @PreAuthorize("@workspaceAccess.hasPermi(#actor,#org,'system:role:remove')")
     public void deleteRole(AccountPrincipal actor, String org, String role) {
         lockRole(org,role);
-        revokeSessions(org,role);
+        markRoleChanged(org,role);
         db.update("delete from workspace_roles where organization_id=? and id=?",org,role);
     }
 
@@ -228,7 +229,7 @@ public class WorkspaceService {
                 where m.organization_id=? and m.account_id=? and m.role='participant' and a.role='participant'
                 and a.status='active' for update of m
                 """,org,grant.account()).isEmpty()) throw ApiException.forbidden("只能分配本组织参与者");
-        // 对比数据库现有集合。重复点击保存且权限无变化时直接返回，避免无意义地让成员掉线。
+        // 对比数据库现有集合。重复点击保存且权限无变化时直接返回，避免无意义的刷新。
         var existing = db.queryForList("select role_id from workspace_grants where organization_id=? and account_id=?",
                 String.class,org,grant.account());
         if (ids.equals(new HashSet<>(existing))) return;
@@ -242,8 +243,8 @@ public class WorkspaceService {
         db.update("delete from workspace_grants where organization_id=? and account_id=?",org,grant.account());
         for (String id : ids) db.update("insert into workspace_grants(organization_id,account_id,role_id) values (?,?,?)",
                 org,grant.account(),id);
-        // 权限变化时删除该账号的会话摘要，下一次请求即使 JWT 签名正确也需要重新登录。
-        db.update("delete from auth_sessions where account_id=?",grant.account());
+        db.update("update organization_members set workspace_version=workspace_version+1 where organization_id=? and account_id=?",
+                org,grant.account());
     }
 
     /** V27 触发器按组织和数据类型更新版本。提交才切换缓存键，回滚不改变对外可见版本。没有记录时使用 initial。 */
@@ -257,7 +258,13 @@ public class WorkspaceService {
     // 活动筛选只需要班名，班级概览的授权范围可能不同。
     @PreAuthorize("@workspaceAccess.hasPermi(#actor,#org,'school:activity:list')")
     public List<Map<String,Object>> activityClasses(AccountPrincipal actor, String org) {
-        var ids = access.classes(actor,org,"school:activity:list");
+        return actionClasses(actor, org, "school:activity:list");
+    }
+
+    public List<Map<String,Object>> actionClasses(AccountPrincipal actor, String org, String permission) {
+        if (!permission.startsWith("school:") || !access.hasPermi(actor, org, permission))
+            throw ApiException.forbidden("当前角色没有这项权限");
+        var ids = access.classes(actor, org, permission);
         if (ids.isEmpty()) return List.of();
         return new NamedParameterJdbcTemplate(db).queryForList("""
                 select c.id,c.name from classes c join class_organizations co on co.class_id=c.id

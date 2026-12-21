@@ -90,6 +90,11 @@ public class ClassroomService {
     @Transactional
     public Map<String,Object> changeInvitation(AccountPrincipal actor, String id, boolean enabled) {
         String org = (String) requireClassManager(id,actor).get("organization_id");
+        return changeClassInvitation(actor, org, id, enabled);
+    }
+
+    // 原班级接口与授权工作台分别验证管理身份或具体班级权限后，共用相同的写入和审计逻辑。
+    Map<String,Object> changeClassInvitation(AccountPrincipal actor, String org, String id, boolean enabled) {
         if (enabled) classroomData.issueInvite(id,org,Ids.shortId().toUpperCase(java.util.Locale.ROOT));
         else classroomData.closeInvite(id,org);
         audits.write(enabled ? "class.invite.issue" : "class.invite.close",actor.id(),org,"class",id,Map.of());
@@ -121,19 +126,25 @@ public class ClassroomService {
 
     @Transactional
     public Map<String,Object> addStudent(AccountPrincipal actor, String id, ApiModels.RosterMember member) {
+        String org = (String) requireClassManager(id, actor).get("organization_id");
+        return addNewStudent(actor, org, id, member);
+    }
+
+    Map<String,Object> addNewStudent(AccountPrincipal actor, String org, String id, ApiModels.RosterMember member) {
         if (member.username().trim().length() < 3 || member.displayName().isBlank() || member.password().length() < 8)
             throw ApiException.badRequest("请填写姓名、至少 3 位登录名和至少 8 位临时密码");
-        return importRoster(actor,id,List.of(member),true);
+        return importRoster(actor,org,id,List.of(member),true);
     }
 
     @Transactional
     public Map<String, Object> importRoster(AccountPrincipal account, String classId, List<ApiModels.RosterMember> members) {
-        return importRoster(account,classId,members,false);
-    }
-
-    private Map<String,Object> importRoster(AccountPrincipal account, String classId, List<ApiModels.RosterMember> members, boolean createOnly) {
         requireManager(account);
         Map<String, Object> classroom = requireClassManager(classId, account);
+        return importRoster(account,String.valueOf(classroom.get("organization_id")),classId,members,false);
+    }
+
+    private Map<String,Object> importRoster(AccountPrincipal account, String organizationId, String classId,
+                                             List<ApiModels.RosterMember> members, boolean createOnly) {
         if (members == null || members.isEmpty()) throw ApiException.badRequest("请提供要导入的成员");
         if (members.size() > 500) throw ApiException.badRequest("单次最多导入 500 名成员");
         Set<String> usernames = new HashSet<>();
@@ -146,7 +157,6 @@ public class ClassroomService {
 
         // Validate the whole batch before creating accounts or membership rows.
         // Lock existing accounts in a stable order so reset/import cannot race on their ownership.
-        String organizationId = String.valueOf(classroom.get("organization_id"));
         Map<String, Map<String, Object>> existingMembers = new HashMap<>();
         for (ApiModels.RosterMember item : members.stream()
                 .sorted(java.util.Comparator.comparing(member -> member.username().trim())).toList()) {
@@ -183,7 +193,7 @@ public class ClassroomService {
             created.add(Map.of("id", memberId, "username", username, "display_name", displayName,
                     "student_no", studentNo == null ? "" : studentNo));
         }
-        audits.write("roster.import", account.id(), String.valueOf(classroom.get("organization_id")), "class", classId, Map.of("count", created.size()));
+        audits.write("roster.import", account.id(), organizationId, "class", classId, Map.of("count", created.size()));
         return Map.of("count", created.size(), "members", created);
     }
 
@@ -231,22 +241,27 @@ public class ClassroomService {
     public Map<String, Object> createTodo(AccountPrincipal account, String classId, ApiModels.TodoCreateRequest body,
                                           boolean notifyClass) {
         requireManager(account);
-        String deadline = normalizeTime(body.deadline(), "截止时间格式无效");
         Map<String, Object> classroom = requireClassManager(classId, account);
-        String classGroup = notifyClass ? classId : null;
+        return createClassTodo(account, String.valueOf(classroom.get("organization_id")), classId, body, notifyClass);
+    }
+
+    Map<String,Object> createClassTodo(AccountPrincipal account, String org, String classId,
+                                        ApiModels.TodoCreateRequest body, boolean notifyClass) {
+        String deadline = normalizeTime(body.deadline(), "截止时间格式无效");
         String id = Ids.shortId();
         String now = LocalDateTime.now().toString();
         String kind = body.kind() == null || body.kind().isBlank() ? "homework" : body.kind();
-        classroomData.insertTodo(id, classId, account.id(), body.title(), body.description() == null ? "" : body.description(), kind, deadline, now);
         List<Map<String, Object>> members = classroomData.listClassAccounts(classId);
+        if (members.isEmpty() && !account.isManager()) throw ApiException.badRequest("班级还没有成员，请先邀请学生加入");
+        classroomData.insertTodo(id, classId, account.id(), body.title(), body.description() == null ? "" : body.description(), kind, deadline, now);
         members.forEach(member -> classroomData.assignTodo(id, member.get("account_id"), now));
-        audits.write("todo.create", account.id(), String.valueOf(classroom.get("organization_id")), "todo", id,
+        audits.write("todo.create", account.id(), org, "todo", id,
                 Map.of("title", body.title(), "assigned_count", members.size()));
-        if (classGroup != null) {
+        if (notifyClass) {
             String label = "homework".equals(kind) ? "作业" : "待办";
-            sendAndRecord(id, classGroup,
+            notifications.publishTodo(account, org, id, classId,
                     "【新" + label + "】" + body.title() + "\n截止时间：" + deadline + "\n" +
-                            (body.description() == null ? "" : body.description()) + "\n请登录活动管家平台完成提交。", "publish");
+                            (body.description() == null ? "" : body.description()) + "\n请登录活动管家平台完成提交。");
         }
         return Map.of("id", id, "title", body.title(), "assigned_count", members.size());
     }
@@ -301,6 +316,10 @@ public class ClassroomService {
         if (!account.isManager() && !account.id().equals(accountId)) {
             throw ApiException.forbidden("只能下载自己的提交文件");
         }
+        return readSubmission(todoId, accountId);
+    }
+
+    SubmissionDownload readSubmission(String todoId, String accountId) {
         SubmissionFile file = submissions.findLatestFile(todoId, accountId)
                 .orElseThrow(() -> ApiException.notFound("该成员没有上传文件"));
         byte[] content = storage.read(file.storageKey());
@@ -373,12 +392,15 @@ public class ClassroomService {
         Map<String, Object> old = classroomData.findScheduledReminder(todoId, time).orElse(null);
         if (old != null) return old;
         String id = Ids.shortId();
-        classroomData.insertReminder(id, todoId, time, LocalDateTime.now().toString());
+        classroomData.insertReminder(id, todoId, time, LocalDateTime.now().toString(), account.id());
         return Map.of("id", id, "todo_id", todoId, "remind_at", time, "status", "scheduled");
     }
 
-    public Map<String,Object> remindMissing(AccountPrincipal account,String todoId,boolean scheduled){return remindMissing(account,todoId,scheduled,null);}
-    public Map<String, Object> remindMissing(AccountPrincipal account, String todoId, boolean scheduled,String stableKey) {
+    public Map<String,Object> remindMissing(AccountPrincipal account,String todoId,boolean scheduled){
+        return remindMissing(account,todoId,scheduled,null,null);
+    }
+    Map<String, Object> remindMissing(AccountPrincipal account, String todoId, boolean scheduled,
+                                      String stableKey, String scheduledSender) {
         Map<String, Object> todo = classroomData.findTodoChannel(todoId)
                 .orElseThrow(() -> ApiException.notFound("待办不存在"));
         if (!scheduled) requireClassManager(String.valueOf(todo.get("class_id")), account);
@@ -387,22 +409,16 @@ public class ClassroomService {
         if (names.isEmpty()) return Map.of("status", "skipped", "message", "所有人都已完成", "missing", names);
         String classGroup = String.valueOf(todo.get("class_id"));
         // 只在教师端返回名单，群内提醒不公开未交学生姓名。
-        Map<String, Object> delivery = sendAndRecord(todoId, classGroup,
+        Map<String, Object> delivery = notifications.remind(todoId, classGroup,
                 "【作业提醒】" + todo.get("title") + "\n截止时间：" + todo.get("deadline") + "\n尚未完成的同学请及时提交。",
-                scheduled ? "scheduled" : "manual",stableKey);
+                scheduled ? "scheduled" : "manual", stableKey == null ? Ids.shortId() : stableKey,
+                scheduled ? scheduledSender : account.id());
         return Map.of("status", "sent", "missing", names, "delivery", delivery);
     }
 
     public List<Map<String, Object>> classMembers(AccountPrincipal account, String classId) {
         requireClassManager(classId, account);
         return classroomData.listClassMembers(classId);
-    }
-    private Map<String,Object> sendAndRecord(String todo, String room, String content, String kind) {
-        return sendAndRecord(todo, room, content, kind, "publish:" + todo);
-    }
-
-    private Map<String,Object> sendAndRecord(String todo, String room, String content, String kind, String key) {
-        return notifications.todo(todo, room, content, kind, key == null ? Ids.shortId() : key);
     }
 
     private String ensureOrganization(AccountPrincipal account) {

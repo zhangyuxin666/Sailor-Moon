@@ -7,6 +7,9 @@ import com.activityassistant.config.AppProperties;
 import com.activityassistant.mapper.AuthMapper;
 import com.activityassistant.security.PasswordHasher;
 import com.activityassistant.support.ApiException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 
@@ -87,6 +90,36 @@ class AuthRegistrationTest {
         }
     }
 
+    @Test void firstOutfitIsPersistedAtRegistrationAndReturnedWithTheAccount() {
+        var manager = service.register(new ApiModels.RegisterRequest(
+                "new-user", "New User", "long-password", "manager", "New Valley", true, 0));
+        assertThat(manager.account().toPublicMap())
+                .containsEntry("appearance_index", 0).containsEntry("appearance_version", 1L);
+    }
+
+    @Test void appearanceFieldsRejectMissingOutOfRangeFractionalAndStringValues() throws Exception {
+        var json = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        var valid = json.readValue("""
+                {"account_id":"owner","appearance_index":8,"appearance_version":0}
+                """, ApiModels.AppearanceRequest.class);
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var validator = factory.getValidator();
+            assertThat(validator.validate(valid)).isEmpty();
+            assertThat(validator.validate(new ApiModels.AppearanceRequest("", null, null))).hasSize(3);
+            assertThat(validator.validate(new ApiModels.AppearanceRequest("owner", 9, -1L))).hasSize(2);
+            assertThat(validator.validate(new ApiModels.AppearanceRequest("owner", -1, 0L))).hasSize(1);
+        }
+        for (String invalid : List.of("1.5", "\"1\"", "true")) {
+            for (var type : List.of(ApiModels.BootstrapRequest.class, ApiModels.RegisterRequest.class,
+                    ApiModels.AppearanceRequest.class)) {
+                assertThatThrownBy(() -> json.readValue("{\"appearance_index\":" + invalid + "}", type))
+                        .isInstanceOf(JsonProcessingException.class);
+            }
+            assertThatThrownBy(() -> json.readValue("{\"appearance_version\":" + invalid + "}",
+                    ApiModels.AppearanceRequest.class)).isInstanceOf(JsonProcessingException.class);
+        }
+    }
+
     private static class RegistrationDb implements AuthMapper {
         @Override public Map<String, Object> findAnyAccountRow() {
             return findAnyAccount().orElse(null);
@@ -117,6 +150,7 @@ class AuthRegistrationTest {
         }
 
         boolean initialized = true, duplicate = false;
+        Integer appearance;
         List<String> writes = new ArrayList<>();
         Object[] accountArgs, organizationArgs, membershipArgs;
         @Override public Optional<Map<String, Object>> findAnyAccount() {
@@ -146,8 +180,11 @@ class AuthRegistrationTest {
         }
 
         @Override public Optional<Map<String, Object>> findNewAccount(String accountId) {
-            return Optional.of(Map.of("id", accountArgs[0], "username", accountArgs[1], "display_name", accountArgs[2],
+            var row = new java.util.HashMap<>(Map.of("id", accountArgs[0], "username", accountArgs[1], "display_name", accountArgs[2],
                     "role", accountArgs[5], "status", "active", "created_at", accountArgs[6], "force_password_change", 0));
+            row.put("appearance_index", appearance);
+            row.put("appearance_version", appearance == null ? 0L : 1L);
+            return Optional.of(row);
         }
 
         @Override public Optional<Map<String, Object>> findUsername(String username) {
@@ -161,6 +198,13 @@ class AuthRegistrationTest {
         @Override public void createAccount(String id, String username, String displayName, String studentNo, String passwordHash, String role, String now) {
             writes.add("createAccount");
             accountArgs = new Object[]{id, username, displayName, studentNo, passwordHash, role, now};
+        }
+
+        @Override public int updateAppearance(String accountId, int index, long version) {
+            if (!accountId.equals(accountArgs[0]) || version != 0 || appearance != null) return 0;
+            appearance = index;
+            writes.add("updateAppearance");
+            return 1;
         }
 
         @Override public void createSession(String tokenHash, String accountId, String expiresAt, String now) {

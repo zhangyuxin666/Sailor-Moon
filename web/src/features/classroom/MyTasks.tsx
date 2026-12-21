@@ -4,7 +4,7 @@ import Assignments from './Assignments';
 import ParticipantTasks from './ParticipantTasks';
 import '../../styles/my-tasks.css';
 
-const tabs = [{ id: 'assignments', label: '作业提交' }, { id: 'activities', label: '活动分工' }] as const;
+const tabs = [{ id: 'assignments', label: '作业提交' }, { id: 'activities', label: '活动任务' }] as const;
 
 export default function MyTasks() {
   const [params, setParams] = useSearchParams();
@@ -22,7 +22,7 @@ export default function MyTasks() {
     tabList.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
   }
   return <div className="workspace-page">
-    <header className="ws-header"><div><p className="ws-kicker">MY TASKS</p><h1>我的任务</h1><p>提交班级作业，完成活动分工。</p></div></header>
+    <header className="ws-header"><div><h1>我的任务</h1><p>提交班级作业，完成活动分工。</p></div></header>
     <div className="my-task-tabs" role="tablist" aria-label="任务类型" ref={tabList} onKeyDown={navigateTabs}>
       {tabs.map(tab => <button type="button" className="ws-button light" role="tab" key={tab.id} id={`task-tab-${tab.id}`}
         aria-selected={active === tab.id} aria-controls={`task-panel-${tab.id}`} tabIndex={active === tab.id ? 0 : -1}

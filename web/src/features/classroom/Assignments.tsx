@@ -29,7 +29,7 @@ export default function Assignments({ embedded = false }: { embedded?: boolean }
   const { showToast } = useToast();
   const isManager = account?.role === 'manager';
   const [params, setParams] = useSearchParams();
-  const requestedTodo = params.get('todo');
+  const requestedTodo = embedded && params.get('tab') === 'activities' ? null : params.get('todo');
   const autoOpenedTodo = useRef<string | null>(null);
 
   const { data, loading, error, reload } = useApi<DashboardData>(() =>

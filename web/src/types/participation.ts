@@ -58,5 +58,5 @@ export interface MyParticipation {
   message?: string;
   checked_in: boolean;
   checked_in_at?: string | null;
-  feedback: { rating: number; comment: string; version: number } | null;
+  feedback: { rating: number; comment: string; version: number; share_with_delegates?: boolean } | null;
 }

@@ -1,5 +1,6 @@
 import { useVisibleFeed } from '../../lib/useVisibleFeed';
-import { Link } from 'react-router-dom';
+import Notifications from './Notifications';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { formatDate } from '../../lib/utils';
 import JoinClass from '../classroom/JoinClass';
@@ -16,14 +17,15 @@ function Bar({ label, value, max }: { label: string; value: number; max: number 
 }
 
 export default function PersonalDashboard() {
+  const { hash } = useLocation();
   const { account } = useAuth();
   const dashboard = useVisibleFeed<DashboardData>('/portal/dashboard', account?.id);
   const participation = useVisibleFeed<{ activities: ParticipationActivity[] }>('/participation/activities', account?.id);
   const todos = dashboard.data?.todos ?? [];
   const tasks = (dashboard.data?.activity_tasks ?? []).filter(t => t.activity_status !== 'cancelled' && String(t.status) !== 'cancelled');
   const work = [
-    ...todos.map(t => ({ id: `todo-${t.id}`, title: t.title, deadline: t.deadline, done: t.my_status === 'done', to: '/my-tasks?tab=assignments', kind: '作业' })),
-    ...tasks.map(t => ({ id: `task-${t.id}`, title: t.title, deadline: t.deadline, done: t.status === 'done', to: '/my-tasks?tab=activities', kind: '活动分工' })),
+    ...todos.map(t => ({ id: `todo-${t.id}`, title: t.title, deadline: t.deadline, done: t.my_status === 'done', to: '/my-tasks?tab=assignments&todo=' + encodeURIComponent(t.id), kind: '作业' })),
+    ...tasks.map(t => ({ id: `task-${t.id}`, title: t.title, deadline: t.deadline, done: t.status === 'done', to: '/my-tasks?tab=activities' + (t.activity_id ? '&activity=' + encodeURIComponent(t.activity_id) : '') + '&task=' + encodeURIComponent(t.id), kind: '活动分工' })),
   ];
   const done = work.filter(t => t.done).length;
   const pending = work.filter(t => !t.done);
@@ -40,21 +42,51 @@ export default function PersonalDashboard() {
   const activities = (participation.data?.activities ?? []).filter(a => a.status !== 'cancelled');
   const checked = activities.filter(a => a.checked_in).length;
   const feedback = activities.filter(a => a.feedback_submitted).length;
-  const actionable = activities.filter(a => (a.attendance_open && !a.checked_in) || (a.feedback_open && a.checked_in && !a.feedback_submitted));
+  const actionable = activities.filter(a => (a.status === 'ready' && a.attendance_open && !a.checked_in)
+    || (['ready', 'finished'].includes(a.status) && a.feedback_open && a.checked_in && !a.feedback_submitted));
   const refreshing = dashboard.loading || participation.loading;
   const refresh = () => { void dashboard.reload(); void participation.reload(); };
 
-  return <div className="analytics-page personal-dashboard">
-    <header className="ws-header analytics-header"><div><p className="ws-kicker">MY JOURNAL · DATA CENTER</p><h1>我的数据大屏</h1>
-      <p>{account?.display_name}，看看自己的任务进度与活动收获。</p></div>
-      <div className="personal-actions"><span>每 30 秒自动刷新</span><button className="ws-button light" disabled={refreshing} onClick={refresh}>{refreshing ? '刷新中…' : '刷新数据'}</button></div></header>
+  const classes = dashboard.data?.classes ?? [];
+  const joining = !classes.length || hash.startsWith('#join=');
+  const join = dashboard.data && <JoinClass key={hash} classes={classes} refresh={refresh} />;
+  return <div className="journal-home personal-dashboard">
+    <header className="journal-card journal-head">
+      <div><h1>你好，{account?.display_name}</h1>
+        {dashboard.data && <p>待完成 {pending.length} 项 · 已逾期 {overdue} 项</p>}
+      </div>
+      <button className="ws-button light" disabled={refreshing} onClick={refresh}>{refreshing ? '刷新中…' : '刷新'}</button>
+    </header>
     <DataState loading={dashboard.loading && !dashboard.data} error={dashboard.error} onRetry={dashboard.reload} />
-    {dashboard.data && <>
-      <JoinClass classes={dashboard.data.classes ?? []} refresh={refresh} />
-      <section className="analytics-metrics" aria-label="个人任务指标">{[
-        ['我的任务', work.length, '作业与有效活动分工'], ['已完成', done, '已提交作业与完成任务'], ['待完成', pending.length, '包含已逾期事项'],
-        ['完成率', `${rate}%`, work.length ? `${done} / ${work.length} 项` : '暂无任务'], ['已逾期', overdue, '尚未完成且已过截止时间'],
-      ].map(([label, value, hint], i) => <article className={`metric-${i + 1}`} key={label}><span>{label}</span><strong>{value}</strong><small>{hint}</small></article>)}</section>
+    {joining && join}
+    <div className="journal-columns">
+      <section className="journal-card">
+        <div className="personal-title"><h2>我的待办</h2><Link to="/my-tasks">全部任务 ›</Link></div>
+        {dashboard.data && !pending.length && <p>暂无待完成的任务。</p>}
+        {[...deadlines, ...noDeadline].slice(0, 5).map(item => {
+          const late = item.deadline && new Date(item.deadline).getTime() < now;
+          return <Link className="personal-item" key={item.id} to={item.to}>
+            <span><strong>{item.title}</strong><small>{item.kind} · {late && '已逾期 · '}
+              {item.deadline && Number.isFinite(new Date(item.deadline).getTime()) ? formatDate(item.deadline) + ' 截止' : '无截止时间'}</small></span>
+            <span className={'ws-tag ' + (late ? 'amber' : 'green')}>{item.kind === '作业' ? '去提交' : '查看任务'} ›</span>
+          </Link>;
+        })}
+      </section>
+      <section className="journal-card">
+        <div className="personal-title"><h2>签到与反馈</h2><Link to="/participation">全部 ›</Link></div>
+        <DataState loading={participation.loading && !participation.data} error={participation.error} onRetry={participation.reload} />
+        {participation.data && !actionable.length && <p>暂无待签到或待反馈的活动。</p>}
+        {actionable.slice(0, 3).map(a => <Link className="personal-item" key={a.id} to={'/participation?activity=' + encodeURIComponent(a.id)}>
+          <strong>{a.title}</strong><span className="ws-tag amber">{a.checked_in ? '去反馈' : '去签到'} ›</span>
+        </Link>)}
+        <Link className="journal-discover" to="/discover">发现活动 ›</Link>
+      </section>
+      <Notifications preview />
+      {!joining && join}
+    </div>
+    {dashboard.data && <details className="journal-card">
+      <summary>任务与活动统计 · 已完成 {done} / {work.length} 项</summary>
+      {participation.data && <p>可参与活动 {activities.length} 项 · 已签到 {checked} 项 · 已反馈 {feedback} 项</p>}
       <div className="personal-grid">
         <section className="analytics-panel"><div className="personal-title"><h2>完成进度</h2><Link to="/my-tasks?tab=assignments">查看作业 ›</Link></div>
           <div className="personal-completion"><div className="personal-ring" role="img" aria-label={`任务完成率 ${rate}%`} style={{ background: `conic-gradient(#6d9950 ${rate}%, #e6dabc 0)` }}><div><strong>{rate}%</strong><span>{work.length ? '总完成率' : '暂无任务'}</span></div></div>
@@ -62,21 +94,9 @@ export default function PersonalDashboard() {
         </section>
         <section className="analytics-panel"><div className="personal-title"><h2>未来七天截止分布</h2><span>仅统计待完成事项</span></div>
           <div className="personal-week" aria-label="未来七天待办数量">{days.map(day => <div key={day.label}><strong>{day.value}</strong><div className="personal-column"><i style={{ height: `${day.value / Math.max(1, ...days.map(d => d.value)) * 100}%` }} /></div><span>{day.label}</span></div>)}</div>
-          <p>按截止日期统计；已逾期的往日事项见下方清单。</p>
-        </section>
-        <section className="analytics-panel"><div className="personal-title"><h2>接下来要完成</h2><Link to="/my-tasks?tab=activities">活动分工 ›</Link></div>
-          {!pending.length ? <p className="personal-empty">暂无待完成事项，继续保持。</p> : <>
-            {[...deadlines, ...noDeadline].slice(0, 5).map(item => <Link className="personal-item" key={item.id} to={item.to}><span><strong>{item.title}</strong><small>{item.kind} · {item.deadline && Number.isFinite(new Date(item.deadline).getTime()) ? formatDate(item.deadline) : '未设置截止时间'}</small></span><span className={`ws-tag ${item.deadline && new Date(item.deadline).getTime() < now ? 'amber' : 'green'}`}>{item.deadline && new Date(item.deadline).getTime() < now ? '已逾期' : '待完成'}</span></Link>)}
-          </>}
-        </section>
-        <section className="analytics-panel"><div className="personal-title"><h2>我的参与</h2><Link to="/participation">签到与反馈 ›</Link></div>
-          <DataState loading={participation.loading && !participation.data} error={participation.error} onRetry={participation.reload} />
-          {participation.data && <><div className="personal-participation"><div><strong>{activities.length}</strong><span>可参与活动</span></div><div><strong>{checked}</strong><span>已签到</span></div><div><strong>{feedback}</strong><span>已反馈</span></div></div>
-            {actionable.length ? actionable.slice(0, 3).map(a => <Link className="personal-item" key={a.id} to={`/participation?activity=${encodeURIComponent(a.id)}`}><strong>{a.title}</strong><span className="ws-tag amber">{a.attendance_open && !a.checked_in ? '待签到' : '待反馈'}</span></Link>) : <p className="personal-empty">目前没有待签到或待反馈的活动。</p>}
-          </>}
+          <p>按截止日期统计，已逾期事项见我的待办。</p>
         </section>
       </div>
-    </>}
-    {dashboard.updated && <p className="analytics-updated">仅展示本人任务与可参与活动 · 任务最近刷新 {dashboard.updated.toLocaleTimeString('zh-CN')}</p>}
+    </details>}
   </div>;
 }

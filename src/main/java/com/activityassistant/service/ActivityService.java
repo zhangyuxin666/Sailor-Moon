@@ -92,10 +92,16 @@ public class ActivityService {
     @Transactional
     public Map<String, Object> queue(AccountPrincipal account, String text, boolean notifyClass,
                                      String classId, JsonNode workflow) {
+        return queueForOwner(account.username(), account.id(), text, notifyClass, classId, workflow);
+    }
+
+    // 活动归属负责人，执行记录保留实际发布者。调用方须已校验班级及发布权限。
+    Map<String, Object> queueForOwner(String owner, String actorId, String text, boolean notifyClass,
+                                      String classId, JsonNode workflow) {
         String id = Ids.shortId();
         String now = LocalDateTime.now().toString();
         // 学习点: 先把活动写成 queued，用户马上能拿到 ID，而不是等完整流程执行完。
-        activities.insertActivity(id, account.username(), text.substring(0, Math.min(20, text.length())), text, now);
+        activities.insertActivity(id, owner, text.substring(0, Math.min(20, text.length())), text, now);
         String organizationId = null;
         // 仅保存活动所属班级与流程选项，投递时重新校验班级权限。
         if (classId != null && !classId.isBlank()) {
@@ -110,11 +116,15 @@ public class ActivityService {
         // 学习点: 真正交给后台的是 background_jobs 中的任务，不是在这里直接执行活动流程。
         Map<String, Object> job = jobs.enqueue("activity", id);
         // 学习点: run_id 复用 job_id，用同一个编号关联任务执行状态和工作流状态。
-        agentRuns.create(String.valueOf(job.get("id")), "activity", id, organizationId, account.id());
+        agentRuns.create(String.valueOf(job.get("id")), "activity", id, organizationId, actorId);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("activity_id", id); result.put("run_id", job.get("id")); result.put("status", job.get("status"));
-        if (searchDualWriter != null) searchDualWriter.activityAfterCommit(id);
+        indexAfterCommit(id);
         return result;
+    }
+
+    void indexAfterCommit(String id) {
+        if (searchDualWriter != null) searchDualWriter.activityAfterCommit(id);
     }
 
     public List<Map<String, Object>> list(AccountPrincipal account) {

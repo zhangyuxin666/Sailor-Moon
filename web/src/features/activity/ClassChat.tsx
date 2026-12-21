@@ -14,6 +14,7 @@ type Message = {
   sender_id: string;
   sender_name: string;
   body: string;
+  is_notice?: boolean;
   todo_id?: string;
   created_at: string;
 };
@@ -164,10 +165,11 @@ function Conversation({ roomId }: { roomId: string }) {
           {messages.map((message) => (
             <li key={message.sequence} className={message.sender_id === account?.id ? 'class-chat-mine' : ''}>
               <div className="class-chat-meta">
+                {message.is_notice && <span className="class-chat-notice">班级通知</span>}
                 <strong>{message.sender_name}</strong>
                 <time dateTime={message.created_at}>{timeFormat.format(new Date(message.created_at))}</time>
               </div>
-              <p>{message.body}</p>
+              <p>{message.is_notice ? message.body.replace(/^【班级通知】/, '') : message.body}</p>
               {message.todo_id && <Link className="ws-button light" to={'/assignments?todo=' + encodeURIComponent(message.todo_id)}>查看作业</Link>}
             </li>
           ))}

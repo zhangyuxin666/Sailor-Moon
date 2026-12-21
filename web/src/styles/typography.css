@@ -42,3 +42,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; letter-spac
   .ws-logo strong { font-size: 22px; }
   .ws-sidebar .ws-nav a { font-size: 13px; }
 }
+
+/* 页面标题已有中文名称，省去重复的英文眉题。 */
+.ws-main .ws-kicker { display: none; }

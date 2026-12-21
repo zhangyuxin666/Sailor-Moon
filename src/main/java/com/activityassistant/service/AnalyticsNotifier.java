@@ -24,9 +24,10 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Listen to PostgreSQL notifications on three channels:
+ * Listen to PostgreSQL notifications on four channels:
  * - analytics_changed: any write to dashboard-relevant tables, triggers a full recompute;
  * - user_messages: a single new in-app message, pushed only to its recipient;
+ * - workspace_changed: a per-account signal to refresh the authoritative permission snapshot;
  * - class_chat_changed: a new class chat message, signaled to windows on each node.
  *
  * Uses a dedicated connection instead of borrowing from Hikari, and reconnects automatically.
@@ -36,6 +37,7 @@ public class AnalyticsNotifier {
     private static final Logger log = LoggerFactory.getLogger(AnalyticsNotifier.class);
     private static final String ANALYTICS_CHANNEL = "analytics_changed";
     private static final String MESSAGE_CHANNEL = "user_messages";
+    private static final String WORKSPACE_CHANNEL = "workspace_changed";
     private static final String CLASS_CHAT_CHANNEL = "class_chat_changed";
 
     private final AnalyticsEventPublisher analyticsEvents;
@@ -85,9 +87,10 @@ public class AnalyticsNotifier {
                     statement.execute("LISTEN " + ANALYTICS_CHANNEL);
                     statement.execute("LISTEN " + MESSAGE_CHANNEL);
                     statement.execute("LISTEN " + CLASS_CHAT_CHANNEL);
+                    statement.execute("LISTEN " + WORKSPACE_CHANNEL);
                 }
                 PGConnection pg = connection.unwrap(PGConnection.class);
-                log.info("postgres notifier listening on {}, {}, {}", ANALYTICS_CHANNEL, MESSAGE_CHANNEL, CLASS_CHAT_CHANNEL);
+                log.info("postgres notifier listening on {}, {}, {}, {}", ANALYTICS_CHANNEL, MESSAGE_CHANNEL, CLASS_CHAT_CHANNEL, WORKSPACE_CHANNEL);
                 while (running.get()) {
                     PGNotification[] batch = pg.getNotifications(1_000);
                     if (batch == null || batch.length == 0) continue;
@@ -104,6 +107,10 @@ public class AnalyticsNotifier {
     }
 
     private void dispatch(PGNotification notification) {
+        if (WORKSPACE_CHANNEL.equals(notification.getName())) {
+            notifications.workspaceChanged(notification.getParameter());
+            return;
+        }
         if (MESSAGE_CHANNEL.equals(notification.getName())) {
             handleMessage(notification.getParameter());
             return;

@@ -137,8 +137,10 @@ public class ClassroomController {
     @GetMapping("/todos/{todoId}/submissions/{accountId}/file")
     ResponseEntity<ByteArrayResource> download(Authentication authentication, @PathVariable String todoId,
                                                 @PathVariable String accountId) {
-        ClassroomService.SubmissionDownload file = classroom.downloadSubmission(
-                AuthController.required(authentication), todoId, accountId);
+        return downloadResponse(classroom.downloadSubmission(AuthController.required(authentication), todoId, accountId));
+    }
+
+    static ResponseEntity<ByteArrayResource> downloadResponse(ClassroomService.SubmissionDownload file) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.contentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(file.filename(), StandardCharsets.UTF_8).build().toString())

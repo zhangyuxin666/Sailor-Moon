@@ -91,7 +91,44 @@
 .ws-form label.workspace-check { display: flex; align-items: center; gap: 8px; }
 .ws-form .workspace-check input { width: 17px; min-height: 17px; }
 .workspace-submit { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
-.workspace-avatar-editor .valley-detailed-editor { max-width: 440px; margin-inline: auto; }
+.ws-main .workspace-avatar-editor.ws-panel { padding: clamp(12px, 2.2vw, 24px); background: #fff1cc; }
+.avatar-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.avatar-heading h1 { font-size: 22px; color: #48602e; margin: 0; }
+.workspace-avatar-editor .valley-detailed-editor {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch;
+  max-width: 680px; margin-inline: auto; gap: 14px;
+}
+.workspace-avatar-editor .valley-editor-topline { grid-column: 1 / -1; margin: 0; }
+.workspace-avatar-editor .valley-editor-topline span:last-child { font-size: 13px; color: #fff0bb; }
+.workspace-avatar-editor .valley-farmer-stage { height: auto; min-height: 220px; grid-row: span 2; }
+.workspace-avatar-editor .valley-farmer-sprite { bottom: 54px; width: min(80%, 216px); height: auto; }
+.workspace-avatar-editor .valley-preview-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-avatar-editor .wardrobe-item-grid { margin: 0; padding: 8px; }
+.workspace-avatar-editor .valley-editor-actions { align-items: center; }
+.appearance-actions {
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;
+  text-align: center; margin: 18px auto 0;
+}
+.appearance-actions p { margin: 0; width: 100%; font-size: 14px; }
+.appearance-actions [role=alert] { color: #8b3512; }
+.appearance-actions .ws-button { min-width: 160px; }
+.appearance-actions .ws-button:disabled { filter: saturate(.4); opacity: .7; cursor: default; }
+@media (max-width: 840px) {
+  .workspace-avatar-editor .valley-detailed-editor { grid-template-columns: minmax(0, 1fr); max-width: 360px; gap: 8px; }
+  .workspace-avatar-editor .valley-editor-topline { padding-block: 5px; }
+  .workspace-avatar-editor .valley-editor-actions { border-top: none; padding-top: 0; }
+  .workspace-avatar-editor .avatar-heading { margin-bottom: 8px; }
+  .workspace-avatar-editor .appearance-actions { margin: 12px auto 0; gap: 5px; }
+  .workspace-avatar-editor .appearance-actions p { font-size: 13px; }
+  .workspace-avatar-editor .valley-editor-actions button { min-height: 38px; }
+  .workspace-avatar-editor .valley-farmer-stage { height: 160px; min-height: 0; }
+  .workspace-avatar-editor .valley-farmer-sprite { bottom: 44px; width: 104px; }
+  .workspace-avatar-editor .valley-preview-name { bottom: 4px; font-size: 12px; }
+  .workspace-avatar-editor .wardrobe-item-grid { gap: 6px; }
+  .workspace-avatar-editor .wardrobe-item-grid button { aspect-ratio: 1.25; }
+  .workspace-avatar-editor .wardrobe-item-grid button small { font-size: 10px; }
+  .workspace-avatar-editor .valley-editor-actions button { padding-inline: 5px; }
+}
 
 @media (min-width: 981px) {
   .ws-sidebar .participant-nav { overflow-y: auto; min-height: 0; }

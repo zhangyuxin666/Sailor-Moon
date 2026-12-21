@@ -390,7 +390,7 @@ class ActivityOrchestratorTest {
         private final List<String> sentContents = new ArrayList<>();
 
         private FakeClassNotificationService() {
-            super(null, null, null);
+            super(null, null, null, null);
         }
         @Override
         public Map<String, Object> activity(String activity, String room, String content, String kind, String key) {

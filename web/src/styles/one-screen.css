@@ -17,24 +17,6 @@
   padding: 12px 14px;
 }
 
-/* ===== 登录页（账号界面）：整屏一页，不出现滚动条 ===== */
-.valley-screen-account {
-  height: 100svh;
-  min-height: 0;
-  overflow: hidden;
-  padding: 10px 18px;
-}
-
-.valley-screen-account .valley-stage-content {
-  height: 100%;
-  max-height: 100%;
-  padding: 34px 22px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow: hidden;
-}
-
 .valley-screen-account .valley-page-back {
   position: absolute;
   left: 12px;
@@ -45,83 +27,90 @@
 
 .valley-screen-account .valley-character-heading { margin: 0; }
 
+/* 登录表单随内容增长，短屏和软键盘下仍可滚动。 */
+main.valley-screen-account {
+  display: flex; flex-direction: column; height: auto; min-height: 100dvh;
+  overflow: visible; padding: 24px 12px;
+}
+.valley-screen-account .valley-stage-content {
+  display: flex; flex-direction: column; gap: 8px;
+  width: min(100%, 456px); height: auto; max-height: none; margin: auto;
+  padding: 36px clamp(14px, 4vw, 28px) 18px; overflow: visible;
+}
+.valley-screen-account .valley-character-layout { display: block; flex: none; }
+.valley-screen-account .valley-account-fields { overflow: visible; padding: 0; }
 .valley-screen-account .valley-character-heading h2 {
-  font-size: clamp(18px, 2.4vh, 26px);
-  line-height: 1.2;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 26px; color: #664124; margin: 0;
+}
+.valley-character-heading h2 img { width: 38px; image-rendering: pixelated; }
+.valley-account-fields .valley-role-picker { grid-template-columns: 1fr 1fr; }
+.valley-account-fields .valley-role-picker small { font-size: 12px; }
+.valley-account-fields .valley-account-tabs { display: flex; margin: 12px 0; }
+.valley-account-fields .valley-account-tabs button { flex: 1; min-height: 42px; padding: 6px; font-size: 14px; }
+.valley-account-fields .auth-form label { font-size: 14px; }
+.valley-account-fields .auth-form input { font-size: 16px; }
+.valley-account-fields .guest-link { display: block; margin: 12px auto 0; min-height: 36px; }
+.valley-account-fields .valley-account-note { font-size: 13px; color: #644225; }
+.valley-screen-account .valley-manual-grid { grid-template-columns: 1fr; }
+
+/* 山谷角色档案 */
+.valley-screen-account .valley-stage-content:has(.profile-layout) {
+  width: min(100%, 882px); padding: 28px clamp(14px, 3vw, 34px) 26px;
+  background: #ffedc2;
+}
+.valley-screen-account .profile-layout {
+  display: grid; grid-template-columns: minmax(255px, 320px) minmax(0, 1fr);
+  gap: clamp(22px, 3vw, 44px); align-items: center; padding-top: 10px;
+}
+.profile-layout .valley-farmer-stage { height: 205px; }
+.profile-layout .chibi-wardrobe-editor .valley-farmer-sprite { width: 176px; height: 176px; bottom: 25px; }
+.profile-layout .wardrobe-item-grid { padding: 7px; gap: 6px; }
+.profile-layout .wardrobe-item-grid button { aspect-ratio: 1.25; }
+.profile-layout .wardrobe-item-grid button small { font-size: 10px; }
+.profile-layout .valley-account-fields { min-width: 0; }
+.profile-layout .valley-account-tabs button { font-size: 15px; }
+.profile-layout .valley-account-tabs button[aria-pressed=true] { color: #476022; }
+.profile-layout .valley-editor-actions { margin-top: 10px; }
+.profile-layout .valley-editor-actions button { min-height: 36px; }
+.profile-layout .valley-account-fields .auth-form { gap: 12px; margin-top: 15px; }
+.profile-layout .valley-account-fields .auth-form input:not([type=checkbox]) { padding-block: 8px; min-height: 42px; }
+@media (max-width: 740px) {
+  .valley-screen-account .valley-stage-content:has(.profile-layout) { padding: 40px 15px 16px; }
+  .valley-screen-account .profile-layout { display: flex; flex-direction: column; gap: 16px; padding-top: 0; }
+  .profile-layout > * { width: 100%; max-width: 420px; }
+  .profile-layout[data-creating=false] .valley-detailed-editor { display: none; }
+  .profile-layout .valley-farmer-stage { height: 155px; }
+  .profile-layout .chibi-wardrobe-editor .valley-farmer-sprite { width: 135px; height: 135px; bottom: 19px; }
+  .profile-layout .wardrobe-item-grid {
+    display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin;
+  }
+  .profile-layout .wardrobe-item-grid button { flex: 0 0 70px; aspect-ratio: 1; scroll-snap-align: center; }
+  .profile-layout .valley-account-tabs { margin: 4px 0 10px; }
+  .profile-layout .valley-editor-topline span:last-child { font-size: 0; }
+  .profile-layout .valley-editor-topline span:last-child::after { content: '左右滑动挑选'; font-size: 12px; }
 }
 
-.valley-screen-account .valley-character-heading p {
-  font-size: clamp(11px, 1.4vh, 13px);
-  margin: 2px 0 0;
+.profile-layout .valley-editor-topline span:last-child { color: #fff0bb; }
+.profile-layout .valley-preview-name { bottom: 4px; font-size: 12px; }
+.profile-layout .valley-farmer-stage .valley-farmer-sprite { bottom: 45px; height: 150px; width: 150px; }
+.profile-layout .valley-account-tabs button { white-space: nowrap; }
+@media (min-width: 741px) {
+  .valley-screen-account .profile-layout .profile-form {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px;
+  }
+  .profile-form > :not(.profile-password) { grid-column: 1 / -1; }
+  .profile-layout .profile-password { min-width: 0; }
+  main.valley-screen-account { padding-block: 12px; }
+  .valley-screen-account .valley-stage-content:has(.profile-layout) { padding-block: 18px; }
+  .profile-layout .valley-account-fields .profile-form { margin-top: 10px; }
+  .profile-layout .valley-account-tabs { margin: 0 0 9px; }
 }
-
-.valley-screen-account .valley-character-layout {
-  flex: 1 1 auto;
-  min-height: 0;
-  grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
-  gap: clamp(14px, 2vw, 28px);
-  align-items: stretch;
+@media (max-width: 740px) {
+  .profile-layout .valley-farmer-stage .valley-farmer-sprite { bottom: 43px; height: 104px; width: 104px; }
+  .profile-layout .valley-account-tabs button:first-child { flex: .58; }
+  .profile-layout .valley-account-tabs button { font-size: 14px; }
+  .profile-layout[data-creating=true] .valley-account-fields { display: contents; }
+  .profile-layout[data-creating=true] .valley-account-tabs { order: -1; margin-bottom: 0; }
+  .profile-layout[data-creating=true] .profile-form { margin-top: 0; }
 }
-
-.valley-screen-account .valley-detailed-editor {
-  height: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
-.valley-screen-account .valley-account-fields {
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 4px;
-  scrollbar-width: thin;
-}
-
-.valley-screen-account .valley-farmer-stage {
-  height: clamp(180px, 31vh, 290px);
-}
-
-.valley-screen-account .valley-farmer-sprite {
-  width: clamp(170px, 28vh, 270px);
-  height: clamp(170px, 28vh, 270px);
-  bottom: 6px;
-}
-
-/* 登录页只有“造型”一个分类，隐藏分类条给九宫格腾高度 */
-.valley-screen-account .valley-editor-tabs { display: none; }
-
-.valley-screen-account .valley-editor-tabs { margin: 6px 0; }
-
-.valley-screen-account .wardrobe-item-grid {
-  gap: 5px;
-  padding: 5px;
-  margin-top: 5px;
-}
-
-.valley-screen-account .selected-outfit-summary { margin: 6px 0; }
-
-.valley-screen-account .valley-editor-actions { gap: 6px; }
-
-@media (max-height: 900px) {
-  .valley-screen-account .valley-editor-storage,
-  .valley-screen-account .selected-outfit-summary,
-  .valley-screen-account .valley-preview-name { display: none; }
-}
-
-@media (max-height: 820px) {
-  .valley-screen-account .valley-farmer-stage { height: 24vh; }
-  .valley-screen-account .valley-farmer-sprite { width: 22vh; height: 22vh; }
-  .valley-screen-account .wardrobe-item-grid { gap: 4px; padding: 4px; }
-  .valley-screen-account .valley-editor-actions { gap: 4px; margin-top: 2px; }
-  .valley-screen-account .valley-editor-actions button { padding: 5px 8px; font-size: 10px; }
-}
-
-/* 窄屏优先显示账号表单，再显示角色造型，避免固定双栏挤压中文输入区域。 */
-@media (max-width: 760px) {
-  .valley-screen-account { height: auto; min-height: 100svh; overflow-y: auto; padding: 12px; }
-  .valley-screen-account .valley-stage-content { height: auto; max-height: none; overflow: visible; padding: 40px 16px 20px; }
-  .valley-screen-account .valley-character-layout { grid-template-columns: minmax(0, 1fr); flex: none; gap: 24px; }
-  .valley-screen-account .valley-account-fields { grid-row: 1; min-width: 0; overflow: visible; padding-right: 0; }
-  .valley-screen-account .valley-detailed-editor { grid-row: 2; width: 100%; max-width: 360px; height: auto; overflow: visible; justify-self: center; }
-}
-

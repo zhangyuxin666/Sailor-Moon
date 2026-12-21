@@ -28,6 +28,7 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
   const me = lastData.current?.activity.id === activityId ? lastData.current : null;
   const [rating, setRating] = useState('');
   const [comment, setComment] = useState('');
+  const [share, setShare] = useState(false);
   const [feedbackVersion, setFeedbackVersion] = useState(0);
   const [busy, setBusy] = useState('');
   const [actionError, setActionError] = useState('');
@@ -47,6 +48,7 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
     if (data?.activity.id !== activityId || dirtyRef.current) return;
     setRating(data.feedback ? String(data.feedback.rating) : '');
     setComment(data.feedback?.comment ?? '');
+    setShare(data.feedback?.share_with_delegates ?? false);
     setFeedbackVersion(data.feedback?.version ?? 0);
   }, [data, activityId]);
 
@@ -56,25 +58,33 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
     onDirtyChange(true);
   }
 
-  async function mutate(kind: 'check-in' | 'feedback', body: Record<string, unknown>) {
+  async function mutate(kind: 'check-in' | 'feedback' | 'stop-sharing', body: Record<string, unknown>) {
     if (inFlight.current) return;
-    const path = `/activities/${encodeURIComponent(activityId)}/${kind === 'check-in' ? 'check-ins' : 'feedback'}`;
+    const endpoint = kind === 'check-in' ? 'check-ins' : kind === 'stop-sharing' ? 'feedback/stop-sharing' : 'feedback';
+    const path = `/activities/${encodeURIComponent(activityId)}/${endpoint}`;
     const fingerprint = JSON.stringify({ path, body });
-    if (!requests.current.has(fingerprint)) requests.current.set(fingerprint, crypto.randomUUID());
+    if (!requests.current.has(fingerprint)) requests.current.set(fingerprint, crypto.getRandomValues(new Uint32Array(4)).join('-'));
     inFlight.current = true;
     setBusy(kind);
     onBusyChange(true);
     setActionError('');
     setMessage('');
     try {
-      await api(path, { method: 'POST', body: JSON.stringify({ ...body, request_id: requests.current.get(fingerprint) }) });
+      const result = await api<{ version?: number }>(path, {
+        method: 'POST', body: JSON.stringify({ ...body, request_id: requests.current.get(fingerprint) }),
+      });
       if (!mounted.current) return;
       if (kind === 'feedback') {
         dirtyRef.current = false;
         setDirty(false);
         onDirtyChange(false);
       }
-      setMessage(kind === 'check-in' ? '签到已记录，重复操作不会重复计数。' : '你的反馈已保存，仅活动负责人可查看原文。');
+      if (kind === 'stop-sharing') {
+        setShare(false);
+        if (result.version) setFeedbackVersion(result.version);
+      }
+      setMessage(kind === 'check-in' ? '签到已记录，重复操作不会重复计数。'
+        : kind === 'stop-sharing' ? '已停止分享，只有负责人能看到你的文字。' : '你的反馈和分享选择已保存。');
       setRevision(value => value + 1);
       onChanged();
     } catch (cause) {
@@ -95,7 +105,8 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
       setActionError('请选择1至5分的评分。');
       return;
     }
-    void mutate('feedback', { rating: value, comment: comment.trim(), expected_version: feedbackVersion });
+    void mutate('feedback', { rating: value, comment: comment.trim(), expected_version: feedbackVersion,
+      share_with_delegates: share && !!comment.trim() });
   }
 
   function restoreFeedback() {
@@ -121,7 +132,7 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
       {message && <p role="status">{message}</p>}
       {me && <>
         {me.message && <p className="reason-box">{me.message}</p>}
-        {!eligible && !me.message && <p className="reason-box">当前账号尚未进入可参与的成员快照，请联系活动负责人确认。</p>}
+        {!eligible && !me.message && <p className="reason-box">你暂时无法参与此活动，请联系负责人。</p>}
         <div className="reason-box"><p>签到状态：{me.checked_in ? '已签到' : '未签到'}{me.checked_in_at ? ' · ' + formatDate(me.checked_in_at) : ''}</p>
           <p>{ready ? me.attendance_open ? '签到已开放。' : '签到暂未开放，请等待负责人开启。'
             : me.activity.status === 'finished' ? '活动已结束，不能新增签到。'
@@ -132,7 +143,14 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
           </button>
         </div>
         <h3 style={{ marginTop: 20 }}>我的活动反馈</h3>
-        <p>评分和文字原文仅活动负责人可见；复盘只使用人数、评分等汇总，不发送反馈原文。</p>
+        <p>负责人可以看到你的评分和文字。获授权查看本班反馈的人默认只能看到评分统计。复盘只使用汇总数据。</p>
+        {me.feedback?.share_with_delegates && <div className="ws-actions">
+          <span>已分享文字，不显示姓名。</span>
+          <button type="button" className="ws-button light" disabled={!!busy || loading || !!loadError}
+            onClick={() => void mutate('stop-sharing', { expected_version: feedbackVersion })}>
+            {busy === 'stop-sharing' ? '正在撤回…' : '停止分享文字'}
+          </button>
+        </div>}
         {!me.checked_in && <p>请先完成签到，再提交反馈。</p>}
         {!me.feedback_open && <p>反馈暂未开放，已填写内容会保留。</p>}
         {dirty && <p role="status">反馈有未保存的修改；刷新本人状态不会覆盖输入。</p>}
@@ -143,11 +161,14 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
             </select></label>
             <label>反馈内容（选填，最多2000字）<textarea rows={5} maxLength={2000} value={comment}
               onChange={event => { setComment(event.target.value); markDirty(); }} /></label>
+            <label className="workspace-check"><input type="checkbox" checked={share && !!comment.trim()} disabled={!comment.trim()}
+              onChange={event => { setShare(event.target.checked); markDirty(); }} />
+              同意让本班获授权查看反馈的人看到这段文字（不显示我的姓名）</label>
             <button className="ws-button" type="submit">{busy === 'feedback' ? '正在保存…' : me.feedback ? '更新我的反馈' : '提交反馈'}</button>
           </fieldset>
           <button className="ws-button light" type="button" disabled={!!busy || loading} onClick={restoreFeedback}>重新读取已提交反馈</button>
         </form>
-        {me.feedback && <p>已有一份反馈，当前保存版本 {me.feedback.version}。重新提交会更新这份反馈，不重复计人数。</p>}
+        {me.feedback && <p>已有一份反馈，再次提交会更新这份反馈。</p>}
       </>}
     </section>
   );

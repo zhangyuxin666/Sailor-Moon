@@ -1,6 +1,6 @@
 # 工作台数据库 SQL 逐块中文注释
 
-这里按仓库中三个工作台脚本的原始顺序讲解。每段 SQL 前的中文注释都解释它解决的问题。保留原始迁移文件的字节和文件名，避免改变已经入库的 Flyway 校验和。以下代码供阅读，请勿在已有数据库中重复执行。
+这里按迁移顺序讲解工作台相关脚本。每段 SQL 前的中文注释都解释它解决的问题。保留原始迁移文件的字节和文件名，避免改变已经入库的 Flyway 校验和。以下代码供阅读，请勿在已有数据库中重复执行。
 
 ## 答辩先看这三处
 
@@ -144,7 +144,7 @@ ALTER TABLE workspace_roles ALTER COLUMN role_key SET NOT NULL,
 ALTER TABLE workspace_grants DROP CONSTRAINT workspace_grants_pkey,
     ADD PRIMARY KEY (organization_id,account_id,role_id);
 
--- 按组织和角色定位关联账号，方便停用或删除角色时撤销相关会话。
+-- 按组织和角色定位关联账号，方便角色变更时通知这些成员的在线设备更新权限。
 CREATE INDEX workspace_grants_by_role ON workspace_grants(organization_id,role_id);
 
 -- 每条记录只表达某组织中的一个角色拥有一个菜单节点。复合主键阻止重复关联。
@@ -282,3 +282,14 @@ FOR EACH ROW EXECUTE FUNCTION invalidate_workspace_org('dictionary');
 -- 过期会话按到期时间筛选和排序。该索引为 SessionCleanup 的分批清理提供查询路径。
 CREATE INDEX IF NOT EXISTS auth_sessions_expiry_idx ON auth_sessions(expires_at);
 ```
+
+## V36 授权版本与设备同步
+
+[打开原始迁移文件](../src/main/resources/db/migration/V36__live_workspace_permissions.sql)
+
+`organization_members.workspace_version` 记录该成员在本组织的授权版本。它与 V27 用于字典和活动缓存的组织版本分别维护。即使角色名和所选操作没变，只要修改了指定班级，受影响成员的版本也会更新。
+
+1. [WorkspaceService](../src/main/java/com/activityassistant/service/WorkspaceService.java) 在修改授权的事务中递增版本。删除角色前先通过 `workspace_grants` 查找受影响的成员，避免级联删除后丢失关联。
+2. 触发器通过 `pg_notify('workspace_changed', NEW.account_id)` 通知监听该数据库的服务节点。事务提交后才会投递，回滚时版本更新和通知都会取消。
+3. 各节点向该账号的在线设备发送 `workspace` 事件。设备重新请求 `/auth/workspace`，按组织核对授权版本和菜单，重新加载受影响的班级。撤销最后一个有效角色后，该组织从参与者的 `scopes` 中消失。
+4. 授权变更保留 `auth_sessions`。服务端每次操作都根据当前登录账号查询有效权限和班级范围，客户端收到通知的时间不会影响后端授权结果。

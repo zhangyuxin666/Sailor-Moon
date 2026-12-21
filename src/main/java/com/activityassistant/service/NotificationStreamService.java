@@ -45,10 +45,19 @@ public class NotificationStreamService {
     }
 
     public void push(String accountId, Map<String, Object> payload) {
+        send(accountId, "message", payload);
+    }
+
+    // 事件只要求刷新，不传递角色、班级或任何可用作授权依据的信息。
+    public void workspaceChanged(String accountId) {
+        send(accountId, "workspace", Map.of());
+    }
+
+    private void send(String accountId, String event, Map<String, Object> payload) {
         for (Subscription subscription : subscriptions) {
             if (!subscription.accountId().equals(accountId)) continue;
             try {
-                subscription.emitter().send(SseEmitter.event().name("message").data(payload));
+                subscription.emitter().send(SseEmitter.event().name(event).data(payload));
             } catch (IOException | IllegalStateException disconnected) {
                 subscriptions.remove(subscription);
                 subscription.emitter().complete();

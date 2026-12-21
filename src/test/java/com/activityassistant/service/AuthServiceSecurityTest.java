@@ -3,14 +3,17 @@
 package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
+import com.activityassistant.dto.ApiModels;
 import com.activityassistant.mapper.AuthMapper;
 import java.util.Optional;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.security.PasswordHasher;
 import com.activityassistant.support.ApiException;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -21,6 +24,25 @@ class AuthServiceSecurityTest {
     private final AuthService service = new AuthService(db, passwords, mock(AppProperties.class), mock(AuditService.class));
     private final AccountPrincipal account = new AccountPrincipal("student-1", "student", "学生", "1",
             "participant", "active", "2026-10-25T10:00:00", 1);
+
+    @Test
+    void anotherTabSwitchingAccountsCannotChangeTheNewAccountOutfit() {
+        var request = new ApiModels.AppearanceRequest("student-2", 8, 0L);
+        assertThatThrownBy(() -> service.updateAppearance(account, request))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.status()).isEqualTo(HttpStatus.FORBIDDEN));
+        verifyNoInteractions(db);
+    }
+
+    @Test
+    void savingOutfitAdvancesVersionAndRejectsAStaleWriteWithoutEndingOtherSessions() {
+        when(db.updateAppearance(account.id(), 8, 0L)).thenReturn(1);
+        assertThat(service.updateAppearance(account, new ApiModels.AppearanceRequest(account.id(), 8, 0L)))
+                .containsEntry("id", account.id()).containsEntry("appearance_index", 8)
+                .containsEntry("appearance_version", 1L);
+        assertThatThrownBy(() -> service.updateAppearance(account, new ApiModels.AppearanceRequest(account.id(), 1, 0L)))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.status()).isEqualTo(HttpStatus.CONFLICT));
+        verify(db, never()).deleteAccountSessions(anyString());
+    }
 
     @Test
     void changingPasswordClearsForcedChangeAndRevokesEveryDevice() {

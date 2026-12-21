@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -132,6 +133,11 @@ public class AuthController {
     Map<String, Object> auditLogs(Authentication authentication,
                                   @RequestParam(defaultValue = "100") int limit) {
         return accounts.auditLogs(required(authentication), limit);
+    }
+
+    @PutMapping("/account/appearance")
+    Map<String, Object> updateAppearance(Authentication authentication, @Valid @RequestBody ApiModels.AppearanceRequest body) {
+        return auth.updateAppearance(required(authentication), body);
     }
 
     // 个人数据导出：把当前账号相关数据作为 JSON 附件下载。

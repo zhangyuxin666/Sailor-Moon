@@ -33,8 +33,9 @@ export function LoginInfo({ name, username }: { name: string; username: string }
 }
 
 type Invite = { code?: string; expires?: number };
-export function ClassInvite({ room }: { room: ClassInfo }) {
-  const url = '/classes/' + encodeURIComponent(room.id) + '/invite';
+type ClassTarget = { room: ClassInfo; classPath?: string };
+export function ClassInvite({ room, classPath }: ClassTarget) {
+  const url = (classPath ?? '/classes/' + encodeURIComponent(room.id)) + '/invite';
   const { data, error, loading, reload } = useApi(() => api<Invite>(url), [url]);
   const [busy, setBusy] = useState(false);
   const { showToast } = useToast();
@@ -52,7 +53,7 @@ export function ClassInvite({ room }: { room: ClassInfo }) {
   const code = data?.code;
   const link = login + '#join=' + code;
   const message = ['请加入「' + room.name + '」', '班级邀请码 ' + code,
-    local ? '请使用老师提供的系统地址，登录参与者账号后在总览输入邀请码。' : '打开链接，登录或注册参与者账号后确认加入。' + link,
+    local ? '请使用老师提供的系统地址，登录参与者账号后在首页输入邀请码。' : '打开链接，登录或注册参与者账号后确认加入。' + link,
     '请勿转发给班外人员。'].join('\n');
   return <section className="invite-box">
     <div>
@@ -67,7 +68,7 @@ export function ClassInvite({ room }: { room: ClassInfo }) {
         </div>
         {local && <p>当前使用本机地址，扫码只会得到邀请码。请用学生可访问的地址打开系统，生成可直接入班的二维码。</p>}
       </> : <>
-        <p>学生可登录或注册参与者账号，在总览输入邀请码加入。邀请码 7 天内有效，可随时关闭。</p>
+        <p>学生可登录或注册参与者账号，在首页输入邀请码加入。邀请码 7 天内有效，可随时关闭。</p>
         <button className="ws-button" disabled={busy} onClick={() => change(true)}>生成班级邀请码</button>
       </>}
     </div>
@@ -76,7 +77,7 @@ export function ClassInvite({ room }: { room: ClassInfo }) {
   </section>;
 }
 
-export function AddStudent({ room, done }: { room: ClassInfo; done: () => void }) {
+export function AddStudent({ room, classPath, done }: ClassTarget & { done: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [added, setAdded] = useState('');
@@ -88,7 +89,7 @@ export function AddStudent({ room, done }: { room: ClassInfo; done: () => void }
     setBusy(true);
     setError('');
     try {
-      await api('/classes/' + encodeURIComponent(room.id) + '/students', { method: 'POST', body: JSON.stringify(body) });
+      await api((classPath ?? '/classes/' + encodeURIComponent(room.id)) + '/students', { method: 'POST', body: JSON.stringify(body) });
       form.reset();
       setAdded(String(body.username));
       done();

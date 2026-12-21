@@ -9,7 +9,7 @@
  * - / 重定向到 /portal（已登录）或 /login（未登录）
  */
 import { lazy } from 'react';
-import { Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useOutletContext, useSearchParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import { useAuth } from './lib/auth';
 import { RequireAuth, RequireManager } from './components/ProtectedRoute';
@@ -36,21 +36,20 @@ const ActivityEditor = lazy(() => import('./features/activity/ActivityEditor'));
 const Knowledge = lazy(() => import('./features/knowledge/Knowledge'));
 const Participation = lazy(() => import('./features/activity/Participation'));
 const Templates = lazy(() => import('./features/knowledge/Templates'));
-const Analytics = lazy(() => import('./features/dashboard/Analytics'));
 const ClassChat = lazy(() => import('./features/activity/ClassChat'));
 const SearchAccess = lazy(() => import('./features/search/SearchAccess'));
 const Logs = lazy(() => import('./features/dashboard/Logs'));
 
-// 两种基础角色共用总览路径，管理者转向分析页，参与者保留个人总览。
-function Overview() {
-  const { account } = useAuth();
-  return account?.role === 'manager' ? <Navigate to="/analytics" replace /> : <Portal />;
+// 共用布局，切换活动和作业时保留侧栏及授权数据。
+function ManagerPages() {
+  const navigation = useOutletContext();
+  return <RequireManager><Outlet context={navigation} /></RequireManager>;
 }
 
 // 参与者专属页面只渲染对应账号的子路由，其他身份跳回管理者总览。
 function ParticipantPages() {
   const { account } = useAuth();
-  return account?.role === 'participant' ? <Outlet /> : <Navigate to="/analytics" replace />;
+  return account?.role === 'participant' ? <Outlet /> : <Navigate to="/portal" replace />;
 }
 
 // 将旧作业与活动任务链接转成统一任务页的页签参数，兼容后端旧菜单地址。
@@ -78,7 +77,7 @@ export default function App() {
 
       {/* 需登录的工作台页面（共用 Layout 侧边栏） */}
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
-        <Route path="/portal" element={<Overview />} />
+        <Route path="/portal" element={<Portal />} />
         <Route path="/chat" element={<ClassChat />} />
         <Route path="/assignments" element={<AssignmentsPage />} />
         <Route path="/my-notifications" element={<Notifications standalone />} />
@@ -94,20 +93,17 @@ export default function App() {
           <Route path="/activity-tasks" element={<LegacyTaskLink tab="activities" />} />
           <Route path="/favorites" element={<Favorites />} />
         </Route>
-      </Route>
-
-      {/* 需管理者的页面 */}
-      {/* RequireManager 在渲染页面前做基础角色检查，后端还会核对业务资源归属。 */}
-      <Route element={<RequireManager><Layout /></RequireManager>}>
-        <Route path="/agent" element={<Agent />} />
-        <Route path="/knowledge" element={<Knowledge />} />
-        <Route path="/logs" element={<Logs />} />
-        <Route path="/templates" element={<Templates />} />
-        <Route path="/members" element={<Members />} />
-        <Route path="/activity" element={<ActivityList />} />
-        <Route path="/activity/new" element={<ActivityEditor />} />
-        <Route path="/activity/:id" element={<ActivityDetail />} />
-        <Route path="/analytics" element={<Analytics />} />
+        <Route element={<ManagerPages />}>
+          <Route path="/agent" element={<Agent />} />
+          <Route path="/knowledge" element={<Knowledge />} />
+          <Route path="/logs" element={<Logs />} />
+          <Route path="/templates" element={<Templates />} />
+          <Route path="/members" element={<Members />} />
+          <Route path="/activity" element={<ActivityList />} />
+          <Route path="/activity/new" element={<ActivityEditor />} />
+          <Route path="/activity/:id" element={<ActivityDetail />} />
+          <Route path="/analytics" element={<Navigate to="/portal" replace />} />
+        </Route>
       </Route>
 
       {/* 根路径重定向 */}

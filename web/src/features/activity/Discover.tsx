@@ -2,6 +2,7 @@ import { activityStatusLabel } from '../../lib/activity-view';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
+import { useVisibleFeed } from '../../lib/useVisibleFeed';
 import { useAuth } from '../../lib/auth';
 import { useActivityBehavior } from '../../lib/activity-behavior';
 import { formatDate } from '../../lib/utils';
@@ -56,7 +57,7 @@ function ActivityJoin({ id, onClose }: { id: string; onClose: () => void }) {
 
 export default function Discover() {
   const { account } = useAuth();
-  const activities = useApi(() => api<{ activities: DiscoveryActivity[] }>('/discovery/activities'), [account?.id]);
+  const activities = useVisibleFeed<{ activities: DiscoveryActivity[] }>('/discovery/activities', account?.id, 10000);
   const recommendations = useApi(() => api<{
     recommendations: { id: string; title: string }[]; recommendation_preview: boolean;
     features: { category: string; score: number }[];
@@ -90,13 +91,13 @@ export default function Discover() {
       </article>)}</div>
     </section>
     <section className="ws-panel" aria-label="可浏览活动">
-      <div className="ws-panel-title"><div><h2>可参与活动</h2><p>这里只展示你有权限查看的活动。</p></div>
+      <div className="ws-panel-title"><div><h2>可参与活动</h2><p>班级活动发布后会自动显示。</p></div>
         <button type="button" className="ws-button light" disabled={activities.loading} onClick={activities.reload}>刷新活动</button></div>
       <div className="discover-filters"><label>搜索活动<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="输入活动名称或关键词" /></label>
         <label>活动类别<select className="ws-select" value={category} onChange={e => setCategory(e.target.value)}><option value="">全部类别</option>{Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>活动状态<select className="ws-select" value={status} onChange={e => setStatus(e.target.value)}><option value="">全部状态</option>
           {[...statuses].map(([code,label]) => <option value={code} key={code}>{label}</option>)}</select></label></div>
-      <DataState loading={activities.loading} error={activities.error} onRetry={activities.reload}
+      <DataState loading={activities.loading && !activities.data} error={activities.error} onRetry={activities.reload}
         empty={!activities.loading && !activities.error && !visible.length} emptyText="暂无符合条件的活动，试试其他筛选条件。" />
       <div className="discover-activities">{visible.map(a => <article className="discover-card" key={a.id}>
         <div className="discover-tags"><span className="ws-tag green">{categories[a.category] ?? a.category}</span><span className="ws-tag">{activityStatusLabel(a)}</span></div>

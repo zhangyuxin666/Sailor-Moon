@@ -1,32 +1,18 @@
 // 工作台像素宠物的展示与交互。
 
-import { useEffect, useRef, useState } from 'react';
-import { CharacterSprite, DEFAULT_APPEARANCE, readAppearance, type CharacterAppearance } from './ValleyCharacterEditor';
+import { useRef, useState } from 'react';
+import { CharacterSprite } from './ValleyCharacterEditor';
 
-interface Props { username?: string; displayName?: string }
+interface Props { docked?: boolean; appearance: number; username?: string; displayName?: string }
 interface Position { x: number; y: number }
 
-export default function WorkspacePet({ username, displayName }: Props) {
-  const [appearance, setAppearance] = useState<CharacterAppearance>(DEFAULT_APPEARANCE);
+export default function WorkspacePet({ docked = false, appearance, username, displayName }: Props) {
   const [position, setPosition] = useState<Position>(() => {
     try { return JSON.parse(localStorage.getItem('valley-pet:position') || 'null') || { x: 24, y: 24 }; }
     catch { return { x: 24, y: 24 }; }
   });
-  const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 720px)').matches);
+  const [collapsed, setCollapsed] = useState(() => docked || window.matchMedia('(max-width: 720px)').matches);
   const drag = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
-
-  useEffect(() => {
-    const update = () => {
-      try {
-        const saved = username ? localStorage.getItem(`valley-character:${username}`) : null;
-        const draft = localStorage.getItem('valley-character:draft');
-        setAppearance(readAppearance(JSON.parse(saved || draft || 'null')));
-      } catch { setAppearance(DEFAULT_APPEARANCE); }
-    };
-    update();
-    window.addEventListener('activity:avatar-updated', update);
-    return () => window.removeEventListener('activity:avatar-updated', update);
-  }, [username]);
 
   const beginDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('button')) return;
@@ -45,6 +31,11 @@ export default function WorkspacePet({ username, displayName }: Props) {
     drag.current = null;
     try { localStorage.setItem('valley-pet:position', JSON.stringify(position)); } catch { /* optional */ }
   };
+
+  if (docked && collapsed) return <button className="pet-dock" type="button"
+    aria-label="展开桌宠" title="展开桌宠" onClick={() => setCollapsed(false)}>
+    <CharacterSprite value={appearance} />
+  </button>;
 
   return <div className={`valley-workspace-pet ${collapsed ? 'collapsed' : ''}`}
     style={{ right: position.x, bottom: position.y }} onPointerDown={beginDrag} onPointerMove={moveDrag}

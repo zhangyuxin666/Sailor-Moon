@@ -1,7 +1,8 @@
 // 提供管理者的签到反馈开关及统计面板。
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, useApi } from '../../lib/api';
+import { api } from '../../lib/api';
+import { useVisibleFeed } from '../../lib/useVisibleFeed';
 import { formatDate } from '../../lib/utils';
 import DataState from '../../components/DataState';
 import ActivityProgress from './ActivityProgress';
@@ -10,17 +11,17 @@ import type { ParticipationManagementData } from '../../types/participation';
 interface Props {
   activityId: string;
   status: string;
+  hasForm: boolean;
   onChanged?: () => Promise<unknown>;
 }
 
 type MemberFilter = 'all' | 'present' | 'absent';
 const fieldsetStyle = { border: 0, margin: 0, padding: 0, minWidth: 0, display: 'grid', gap: 12 };
 
-export default function ParticipationManagement({ activityId, status, onChanged }: Props) {
-  const [revision, setRevision] = useState(0);
-  const { data, loading, error: loadError, reload } = useApi(
-    () => api<ParticipationManagementData>(`/activities/${encodeURIComponent(activityId)}/participation`),
-    [activityId, revision],
+export default function ParticipationManagement({ activityId, status, hasForm, onChanged }: Props) {
+  // 发布是异步的，报名表和最终名单可能晚于详情页首次加载。
+  const { data, loading, error: loadError, reload } = useVisibleFeed<ParticipationManagementData>(
+    `/activities/${encodeURIComponent(activityId)}/participation`, undefined, 10000,
   );
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -79,7 +80,7 @@ export default function ParticipationManagement({ activityId, status, onChanged 
         setDirty(false);
       }
       setMessage(key === 'settings' ? '签到与反馈设置已保存。' : '签到已记录，重复操作不会重复计数。');
-      setRevision(value => value + 1);
+      await reload();
       if (onChanged) {
         try { await onChanged(); }
         catch { if (mounted.current) setActionError('操作已保存，关联页面暂未刷新，可重新加载当前数据。'); }
@@ -128,15 +129,15 @@ export default function ParticipationManagement({ activityId, status, onChanged 
   return (
     <>
     <ActivityProgress completed={summary?.checked_in} total={summary?.eligible}>
-      <DataState loading={loading} error={loadError} onRetry={reload} loadingText="正在读取活动进度…" />
+      <DataState loading={loading && !current} error={loadError} onRetry={reload} loadingText="正在读取活动进度…" />
     </ActivityProgress>
     <details className="ws-panel workspace-disclosure" aria-label="签到与反馈管理">
       <summary>签到与反馈</summary>
       <div className="ws-panel-title">
-        <div><h2>签到、缺席与活动反馈</h2><p>签到按活动成员快照记录；反馈原文仅负责人可见，复盘只使用汇总。</p></div>
+        <div><h2>签到、缺席与活动反馈</h2><p>仅负责人可以查看实名反馈。获授权的成员可以查看评分统计和本人同意分享的文字。</p></div>
         <button className="ws-button light" type="button" disabled={!!busy || loading} onClick={reload}>刷新签到与反馈</button>
       </div>
-      <DataState loading={loading} error={loadError} onRetry={reload} loadingText="正在读取签到与反馈…" />
+      <DataState loading={loading && !current} error={loadError} onRetry={reload} loadingText="正在读取签到与反馈…" />
       {actionError && <p className="auth-error" role="alert">{actionError}</p>}
       {message && <p role="status">{message}</p>}
       {current && <>
@@ -152,21 +153,21 @@ export default function ParticipationManagement({ activityId, status, onChanged 
                 <option value="closed">关闭反馈</option><option value="open">开放反馈</option>
               </select></label>
             </div>
-            <p>第一次开放时保存成员快照；保存开放设置会追加当前有效成员，离开班级的历史记录保留。活动结束后不能签到，仍可开放反馈。</p>
+            <p>{hasForm ? '请提醒学生登录后在“发现活动”中报名。使用账号报名或已分配活动任务的成员可签到，匿名报名无法关联账号。' : '首次开放时，系统会将当前班级成员加入签到名单。'}活动结束后可继续收集反馈。</p>
             {dirty && <p role="status">设置尚未保存；刷新数据不会覆盖当前修改。</p>}
             <button className="ws-button" type="submit" disabled={settingsVersion === null}>保存签到与反馈设置</button>
           </fieldset>
           <button className="ws-button light" type="button" disabled={!!busy || loading} onClick={restoreSettings}>重新读取已保存设置</button>
         </form>
         {summary && <div className="reason-box" style={{ marginTop: 16 }}>
-          <p>成员快照 {summary.eligible} 人 · 已签到 {summary.checked_in} 人 · 缺席 {summary.absent} 人</p>
+          <p>{current.roster_confirmed ? '签到名单' : '预计参加'} {summary.eligible} 人 · 已签到 {summary.checked_in} 人 · {status === 'finished' ? '缺席' : '未签到'} {summary.absent} 人</p>
           <p>已反馈 {summary.feedback_count} 人 · 平均评分 {average}{average !== '暂无评分' ? ' / 5' : ''}</p>
           <p>评分分布：{[1, 2, 3, 4, 5].map(rating => `${rating}分 ${summary.rating_counts?.[String(rating)] ?? 0}人`).join('；')}</p>
         </div>}
         <div className="ws-panel-title" style={{ marginTop: 20 }}>
-          <h3>到场与缺席名单</h3>
+          <h3>签到名单</h3>
           <label>查看成员<select className="ws-select" value={filter} onChange={event => setFilter(event.target.value as MemberFilter)}>
-            <option value="all">全部成员快照</option><option value="present">已签到</option><option value="absent">缺席</option>
+            <option value="all">全部成员</option><option value="present">已签到</option><option value="absent">未签到</option>
           </select></label>
         </div>
         <div className="ws-list">
@@ -175,8 +176,8 @@ export default function ParticipationManagement({ activityId, status, onChanged 
             style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
             <span style={{ minWidth: 0 }}><strong style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{member.display_name}</strong>
               <small style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{member.student_no || member.username || member.account_id}</small>
-              <small>{member.checked_in ? '已签到' : '缺席'}{member.checked_in_at ? ' · ' + formatDate(member.checked_in_at) : ''} · {member.feedback_submitted ? '已反馈' : '未反馈'}</small>
-              {member.eligible === false && <small style={{ whiteSpace: 'normal' }}>{member.current_member ? '尚未加入成员快照，请再次保存开放设置' : '已不在当前班级，保留历史记录'}</small>}
+              <small>{member.checked_in ? '已签到' : member.eligible === false ? '不在签到名单' : '未签到'}{member.checked_in_at ? ' · ' + formatDate(member.checked_in_at) : ''} · {member.feedback_submitted ? '已反馈' : '未反馈'}</small>
+              {member.eligible === false && <small style={{ whiteSpace: 'normal' }}>{member.current_member ? '请再次保存开放设置，更新签到名单' : '已不在当前班级，保留历史记录'}</small>}
             </span>
             <button className="ws-button light" type="button"
               aria-label={`代签：${member.display_name}（${member.student_no || member.username || member.account_id}）`}
@@ -187,8 +188,8 @@ export default function ParticipationManagement({ activityId, status, onChanged 
           </article>)}
         </div>
         <details style={{ marginTop: 20 }}>
-          <summary>查看反馈原文（仅活动负责人）</summary>
-          <p>原文用于人工改进，不会发送给复盘模型。</p>
+          <summary>查看实名反馈（仅活动负责人）</summary>
+          <p>获授权查看本班反馈的成员只能看到评分汇总和同意分享的文字，页面不显示提交人姓名。复盘只使用汇总数据。</p>
           <div className="ws-list">
             {!current.feedback.length && <div className="ws-empty">暂无反馈</div>}
             {current.feedback.map(feedback => <article className="reason-box" key={feedback.account_id}>

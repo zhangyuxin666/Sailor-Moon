@@ -19,8 +19,10 @@ public interface ClassChatMapper {
                  JOIN organization_members om ON om.organization_id = co.organization_id
                  WHERE co.class_id = c.id AND om.account_id = #{accountId} AND om.role IN ('owner', 'manager'))))
             """;
+    // 普通消息标识不允许冒号。正式通知及长消息的续段由服务端写入，不根据正文判断身份。
     String MESSAGES = """
             SELECT m.sequence, m.sender_id, a.display_name AS sender_name, m.body, m.created_at,
+                   (m.client_message_id LIKE 'notice:%' OR m.client_message_id LIKE 'more:%') AS is_notice,
                    CASE WHEN m.client_message_id LIKE 'todo:%' THEN split_part(m.client_message_id, ':', 2) END AS todo_id
             FROM class_chat_messages m JOIN accounts a ON a.id = m.sender_id WHERE m.class_id = #{classId}
             """;

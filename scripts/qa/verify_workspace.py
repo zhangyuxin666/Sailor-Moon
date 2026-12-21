@@ -8,11 +8,28 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
 
+def stream_events(response):
+    """按空行读取完整 SSE 事件，忽略心跳。"""
+    event = None
+    data = []
+    for line in response.iter_lines(chunk_size=1):
+        if line.startswith(b"event:"):
+            event = line[6:].strip()
+        elif line.startswith(b"data:"):
+            data.append(line[5:].strip())
+        elif not line and data:
+            if event:
+                yield event, b"\n".join(data)
+            event, data = None, []
+    raise AssertionError("通知流提前关闭")
+
+
 # 只在可丢弃的本机双节点环境运行。两个端口须使用同一数据库、Redis 和密钥。本脚本会创建真实测试数据。
 def check(port1, port2):
     nodes = [f"http://127.0.0.1:{int(p)}" for p in (port1, port2)]
     # 两个 Session 分别保管管理者和参与者的 Cookie。切换端口时保留同一身份，模拟请求被分配到不同节点。
     admin, student = requests.Session(), requests.Session()
+    admin.trust_env = student.trust_env = False
     root = "/auth/workspace"
 
     # 将请求方式、目标节点、预期状态码集中处理。部分写接口成功时没有响应体，不能强行解析 JSON。
@@ -51,17 +68,31 @@ def check(port1, port2):
         login["password"] = secrets.token_urlsafe(16)
         call(student, "/auth/change-password", dict(current_password=pwd, new_password=login["password"]))
         call(student, "/auth/login", login)
+    original_session = student.cookies["activity_session"]
+
+    def change_access(path, body=None, method=None):
+        # 先在节点二建立连接，等服务端就绪后从节点一修改授权。每轮单独订阅，防止上次的消息干扰判断。
+        with student.get(nodes[1] + "/notifications/stream", stream=True, timeout=(5, 10),
+                         headers={"Accept": "text/event-stream"}) as response:
+            assert response.status_code == 200, response.status_code
+            events = stream_events(response)
+            assert next(events)[0] == b"ready"
+            call(admin, base + path, body, method=method)
+            event, payload = next(events)
+            assert event == b"workspace", event
+            assert json.loads(payload) == {}, "推送只应提示更新，不传送权限详情"
+        nav = call(student, root, node=1)
+        assert student.cookies["activity_session"] == original_session
+        return nav
+
     # 登录成功但没有附加角色时，工作台范围为空，直接请求活动数据也应被拒绝。
     assert not call(student, root)["scopes"]
     call(student, base + "/activities", expected=403)
     # 用旧权限名创建角色，验证服务端能将它转换成新的冒号权限码。
     call(admin, base + "/roles", dict(name="Reader", permissions=["activity.read"]))
     role = call(admin, base + "/roles")["roles"][0]["id"]
-    call(admin, base + "/grant", dict(account=member, role=role))
-    # 节点一改变授权后，节点二必须拒绝旧令牌。重新登录后才可读取新授权。
-    call(student, root, expected=403, node=1)
-    call(student, "/auth/login", login)
-    assert call(student, root)["scopes"][0]["permissions"] == ["school:activity:list"]
+    nav = change_access("/grant", dict(account=member, role=role))
+    assert nav["scopes"][0]["permissions"] == ["school:activity:list"]
     # 正向验证活动读取，反向验证不能管理角色、跨组织查询或越权新增字典。
     call(student, base + "/activities", node=1)
     call(student, base + "/roles", expected=403)
@@ -97,39 +128,46 @@ def check(port1, port2):
     assert len(roles) == 2
     role2["id"] = next(r["id"] for r in roles if r["role_key"] == "helper")
     # 一次授予两个角色，验证页签并集和班级范围分别计算。
-    call(admin, base + "/grant", dict(account=member, role_ids=[role, role2["id"]]))
-    call(student, "/auth/login", login)
-    scope = call(student, root, node=1)["scopes"][0]
+    scope = change_access("/grant", dict(account=member, role_ids=[role, role2["id"]]))["scopes"][0]
     assert len(scope["role_keys"]) == 2
-    assert [p["id"] for p in scope["pages"]] == ["activities", "classes", "dictionary"]
+    assert [p["id"] for p in scope["pages"]] == ["classes", "activities", "dictionary"]
     # 可进入字典页，但按钮权限仍独立判断。
     assert "system:dict:edit" not in scope["permissions"]
     assert "system:dict:list" in scope["permissions"]
     assert [item["id"] for item in call(student, base + "/classes")] == [other]
+    # 仅变更管理范围时菜单可能完全相同，客户端仍需收到更新，原会话只能看到新班级。
+    role2["class_ids"] = [cid]
+    changed = change_access("/roles", role2)["scopes"][0]
+    assert changed["permissions"] == scope["permissions"]
+    assert changed["workspace_version"] > scope["workspace_version"]
+    assert [item["id"] for item in call(student, base + "/classes", node=1)] == [cid]
     # 仅有新增权限时，重复状态码触发 409。修改和删除必须在权限检查处返回 403。
     call(student, base + "/dictionary", entry, 409)
     call(student, base + "/dictionary", entry, 403, method="PUT")
     call(student, base + "/dictionary/queued", expected=403, method="DELETE")
     call(student, base + "/dictionary", dict(entry, code="done"))
-    # 停用第二个角色，检查原令牌失效及重新登录后的班级权限变化。
-    call(admin, base + "/roles", dict(role2, enabled=False))
-    call(student, root, expected=403, node=1)
-    call(student, "/auth/login", login)
+    # 停用第二个角色，班级、字典权限立即消失，原会话保留第一个角色的活动权限。
+    nav = change_access("/roles", dict(role2, enabled=False))
+    assert nav["scopes"][0]["permissions"] == ["school:activity:list"]
     call(student, base + "/classes", expected=403)
-    # 删除最后一个有效角色后，下一次登录不应再有工作台授权。
-    call(admin, base + "/roles/" + role, method="DELETE")
-    call(student, root, expected=403, node=1)
-    call(student, "/auth/login", login)
-    assert not call(student, root)["scopes"]
+    call(student, base + "/dictionary", expected=403, node=1)
+    call(student, base + "/activities", node=1)
+    # 删除最后一个有效角色后，参与者仍能访问个人首页。
+    nav = change_access("/roles/" + role, method="DELETE")
+    assert not nav["scopes"] and not any(item["to"] == "/workspace" for item in nav["menus"])
+    call(student, base + "/activities", expected=403, node=1)
+    call(student, "/portal/dashboard", node=1)
     # 只有字典查询权限也应有工作台入口，且不会额外开放班级和活动。
-    call(admin, base + "/roles", dict(role2, enabled=True, permissions=["system:dict:list"]))
-    call(student, "/auth/login", login)
-    nav = call(student, root, node=1)
+    nav = change_access("/roles", dict(role2, enabled=True, permissions=["system:dict:list"]))
     assert any(item["to"] == "/workspace" for item in nav["menus"])
     assert [p["id"] for p in nav["scopes"][0]["pages"]] == ["dictionary"]
     call(student, base + "/dictionary")
     call(student, base + "/dictionary", entry, 403)
     call(student, base + "/activities", expected=403)
+    assert not change_access("/grant", dict(account=member, role_ids=[]))["scopes"]
+    call(student, base + "/dictionary", expected=403, node=1)
+    assert call(student, "/auth/status")["account"]["id"] == member
+    print("PASS 两节点实时同步分配、换班、停用、删除、恢复和撤销，原会话保持登录")
     # 读取本人表单的公钥、标签和版本，下面用 Python 模拟浏览器的加密步骤。
     contact = root + "/contact"
     form = call(admin, contact)

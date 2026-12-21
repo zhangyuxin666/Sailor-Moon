@@ -16,7 +16,7 @@ export interface ApiError extends Error {
 /**
  * 发起 API 请求。
  * - 默认带 cookie（同源会话）
- * - 自动 JSON 序列化 body（除非 body 是 FormData）
+ * - 默认声明 JSON 类型，调用方负责序列化 body
  * - 自动解析 JSON 或文本响应
  * - 非 2xx 抛出 ApiError，message 取后端 detail 字段
  */
@@ -24,13 +24,12 @@ export async function api<T = unknown>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers = new Headers(options.headers);
 
   // FormData 时让浏览器自动设置 Content-Type（含 boundary）
-  if (!(options.body instanceof FormData)) {
-    headers['Content-Type'] = 'application/json';
+  if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
   }
-  Object.assign(headers, options.headers || {});
 
   // credentials 让浏览器按 Cookie 规则自动携带会话。脚本无需读取 HttpOnly 中的 JWT。
   const response = await fetch(path, {
@@ -40,10 +39,18 @@ export async function api<T = unknown>(
   });
 
   // 根据响应类型解析 JSON 或文本。保存授权等接口可能只返回成功状态和空响应体。
-  const contentType = response.headers.get('content-type') || '';
-  const data: unknown = contentType.includes('application/json')
-    ? await response.json()
-    : await response.text();
+  const contentType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  const body = await response.text();
+  let data: unknown = body;
+  if (contentType === 'application/json' || contentType?.endsWith('+json')) {
+    try {
+      data = body.trim() ? JSON.parse(body) : '';
+    } catch (error) {
+      if (response.ok) throw error;
+      // 代理返回残缺 JSON 时仍按 HTTP 状态处理会话失效等错误。
+      data = null;
+    }
+  }
 
   // 非成功状态先提取统一的 detail 字段，兼容旧接口返回的文本与多条字段校验错误。
   if (!response.ok) {

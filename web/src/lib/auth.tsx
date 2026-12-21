@@ -1,16 +1,19 @@
 // 管理登录态上下文、会话恢复和认证操作。
 
-import { createContext, useContext, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
-import { api } from './api';
+import { createContext, startTransition, useContext, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import { api, type ApiError } from './api';
+import { legacyAppearance, mergeAppearance, type SavedAppearance } from './appearance';
 import type { Account, AuthStatus } from '../types';
 
 // 组件通过上下文读取账号、加载状态和操作函数。JWT 由浏览器 Cookie 携带，不放进 React 状态。
 interface AuthContextValue {
   account: Account | null;
+  expired: boolean;
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
+  saveAppearance: (index: number, version: number) => Promise<void>;
 }
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -36,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null);
     if (!accountRef.current) setLoading(true);
     try {
-      const status = await api<AuthStatus>('/auth/status');
+      const status = await api<AuthStatus>('/auth/status', { cache: 'no-store' });
       // 若请求期间已经退出或发起更新的认证操作，丢弃旧结果，避免旧账号重新出现。
       if (sequence !== authSequence.current) return;
       // 之前有账号而当前服务端返回空，表示需要重新认证。首次匿名访问则正常进入登录流程。
@@ -49,6 +52,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (sequence === authSequence.current) setLoading(false);
     }
   };
+  // 写操作附带原账号和编辑开始时的版本，避免其他设备或标签页的修改被覆盖。
+  async function saveAppearance(index: number, version: number) {
+    if (!account) throw new Error('请先登录');
+    try {
+      const saved = await api<SavedAppearance>('/account/appearance', {
+        method: 'PUT',
+        body: JSON.stringify({ account_id: account.id, appearance_index: index, appearance_version: version }),
+      });
+      setAccount(current => mergeAppearance(current, saved));
+    } catch (e) {
+      if ((e as ApiError).status === 409 && accountRef.current?.id === account.id) {
+        await refresh();
+      }
+      throw e;
+    }
+  }
+
+  // 老账号首次使用有本地造型的浏览器时导入一次。离线或导入失败仍可登录。
+  useEffect(() => {
+    if (!account || expired) return;
+    const index = legacyAppearance(account);
+    if (index == null) return;
+    void saveAppearance(index, 0).then(() => {
+      localStorage.removeItem('valley-character:' + account.username);
+    }).catch(() => { /* 保留旧记录，重新登录时再尝试。 */ });
+  }, [account, expired]);
+
   // 浏览器多个标签页共用 Cookie。从后台返回时检查其他标签页是否已退出、切换账号或发生撤权。
   // 同一账号仍有效时保留已挂载的表单；服务端对每次敏感操作仍单独检查权限。
   useEffect(() => {
@@ -66,21 +96,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const status = await api<AuthStatus>('/auth/status', { signal: controller.signal, cache: 'no-store' });
         if (controller.signal.aborted || sequence !== authSequence.current) return;
         // 会话失效时弹窗，同一浏览器切换账号时重载，强制改密标记改变时更新路由判断依据。
-        if (!status.account) setExpired(true);
-        else if (status.account.id !== account.id) window.location.reload();
-        else if (status.account.force_password_change !== account.force_password_change) setAccount(status.account);
+        const latest = status.account;
+        if (!latest) setExpired(true);
+        else if (latest.id !== account.id) window.location.reload();
+        else if (latest.force_password_change !== account.force_password_change || latest.role !== account.role
+          || latest.display_name !== account.display_name || latest.appearance_version > account.appearance_version) {
+          setAccount(current => current?.id === latest.id ? mergeAppearance(latest, current) : current);
+        }
       } catch { /* 网络中断无法证明登录已失效，等待下一次检查。 */ }
       finally { checking = false; }
     };
-    // 每分钟检查一次，切回窗口时额外检查，减少等待下一次定时器的时间。
-    const timer = window.setInterval(check, 60000);
+    // 前台页面定期同步角色档案，切回应用和网络恢复时立即检查。
+    const timer = window.setInterval(check, 15000);
     window.addEventListener('focus', check);
+    window.addEventListener('online', check);
     document.addEventListener('visibilitychange', check);
     // 依赖变化或组件卸载时取消请求、清除定时器并解除监听，避免同一页面重复检查。
     return () => {
       controller.abort();
       window.clearInterval(timer);
       window.removeEventListener('focus', check);
+      window.removeEventListener('online', check);
       document.removeEventListener('visibilitychange', check);
     };
   }, [account, expired]);
@@ -90,7 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authSequence.current += 1;
     setLoading(false);
     try { await api('/auth/logout', { method: 'POST' }); } catch { /* 请求失败也清除本地界面状态，服务端会话是否撤销仍取决于请求结果。 */ }
-    setAccount(null);
+    // 与路由跳转一起切换账号，避免守卫把上一位用户的页面当作下次登录的目的地。
+    startTransition(() => setAccount(null));
     setExpired(false);
     setPassword('');
     setSignInError('');
@@ -143,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [expired, account]);
 
   return (
-    <AuthContext.Provider value={{ account, loading, error, refresh, logout }}>
+    <AuthContext.Provider value={{ account, expired, loading, error, refresh, logout, saveAppearance }}>
       {children}
       {/* 只读用户名保证以原身份恢复。允许退出，阻止按 Esc 关闭对话框后继续误操作。 */}
       {account && <dialog ref={dialog} className="account-dialog" onCancel={(event) => event.preventDefault()} aria-labelledby="session-title">

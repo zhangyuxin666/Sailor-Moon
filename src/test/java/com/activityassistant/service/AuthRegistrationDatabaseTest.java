@@ -8,6 +8,7 @@ import com.activityassistant.mapper.AuthMapper;
 import com.activityassistant.mapper.AuditMapper;
 import com.activityassistant.mapper.AnalyticsMapper;
 import com.activityassistant.security.PasswordHasher;
+import com.activityassistant.support.ApiException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,6 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 /** Opt-in against a local PostgreSQL instance. Every inserted row is rolled back. */
@@ -47,7 +49,7 @@ class AuthRegistrationDatabaseTest {
         tx.executeWithoutResult(status -> {
             status.setRollbackOnly();
             if (!service.initialized()) service.bootstrap(new ApiModels.BootstrapRequest(prefix + "-owner", "Test Owner", "test-password-123", "Test Organization", true));
-            var manager = service.register(new ApiModels.RegisterRequest(prefix + "-manager", "Test Manager", "test-password-123", "manager", "Isolated Test Valley", true));
+            var manager = service.register(new ApiModels.RegisterRequest(prefix + "-manager", "Test Manager", "test-password-123", "manager", "Isolated Test Valley", true, 0));
             var participant = service.register(new ApiModels.RegisterRequest(prefix + "-member", "Test Member", "test-password-123", "participant", "Ignored", true));
             auditedAccount.set(participant.account().id());
             assertThat(db.queryForList("SELECT 1 FROM audit_logs WHERE account_id=? AND action='account.register'",
@@ -68,6 +70,18 @@ class AuthRegistrationDatabaseTest {
             var login = service.login(new ApiModels.LoginRequest(prefix + "-member", "test-password-123"), "registration-test");
             assertThat(login.account().role()).isEqualTo("participant");
             assertThat(login.account().forcePasswordChange()).isZero();
+            assertThat(login.account().appearanceIndex()).isNull();
+            assertThat(login.account().appearanceVersion()).isZero();
+            String id = participant.account().id();
+            service.updateAppearance(participant.account(), new ApiModels.AppearanceRequest(id, 8, 0L));
+            var secondDevice = service.findByRawToken(login.token()).orElseThrow();
+            assertThat(secondDevice.appearanceIndex()).isEqualTo(8);
+            assertThat(secondDevice.appearanceVersion()).isEqualTo(1L);
+            assertThatThrownBy(() -> service.updateAppearance(login.account(), new ApiModels.AppearanceRequest(id, 3, 0L)))
+                    .isInstanceOf(ApiException.class);
+            service.updateAppearance(secondDevice, new ApiModels.AppearanceRequest(id, 1, 1L));
+            assertThat(service.findByRawToken(participant.token()).orElseThrow().appearanceIndex()).isEqualTo(1);
+            assertThat(service.findByRawToken(manager.token()).orElseThrow().appearanceIndex()).isZero();
             assertThat(db.queryForList("SELECT 1 FROM privacy_consents WHERE account_id=?", participant.account().id())).isNotEmpty();
         });
         assertThat(db.queryForList("SELECT 1 FROM accounts WHERE username LIKE ?", prefix + "%")).isEmpty();

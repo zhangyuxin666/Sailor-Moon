@@ -73,8 +73,9 @@ class ParticipationRulesTest {
                 error -> assertThat(error.status()).isEqualTo(expected));
         verify(rows, never()).insertCheckIn(anyString(), anyString(), anyString(), anyString());
         verify(rows, never()).saveSettings(anyString(), anyBoolean(), anyBoolean(), anyBoolean());
-        verify(rows, never()).insertFeedback(anyString(), anyString(), anyInt(), anyString(), anyString(), anyString());
-        verify(rows, never()).updateFeedback(anyInt(), anyString(), anyString(), anyString(), anyString());
+        verify(rows, never()).insertFeedback(anyString(), anyString(), anyInt(), anyString(), anyBoolean(), anyString(), anyString());
+        verify(rows, never()).updateFeedback(anyInt(), anyString(), anyBoolean(), anyString(), anyString(), anyString());
+        verify(rows, never()).stopSharing(anyString(), anyString());
     }
 
     @Test void studentCannotSupplyAnotherMembersIdentity() {
@@ -101,6 +102,40 @@ class ParticipationRulesTest {
     @Test void feedbackRequiresAnExistingCheckIn() {
         checkedIn = false;
         rejected(() -> service.feedback(ACTIVITY, STUDENT, feedback()), HttpStatus.FORBIDDEN);
+    }
+
+    @Test void feedbackSharingIsOptInAndCanBeRevoked() {
+        service.feedback(ACTIVITY, STUDENT, feedback());
+        verify(rows).insertFeedback(eq(ACTIVITY), eq(STUDENT.id()), eq(5), anyString(), eq(false), anyString(), anyString());
+        feedbackVersion = 1;
+        service.feedback(ACTIVITY, STUDENT, feedback().put("expected_version", 1).put("share_with_delegates", true));
+        verify(rows).updateFeedback(eq(5), anyString(), eq(true), anyString(), eq(ACTIVITY), eq(STUDENT.id()));
+        feedbackVersion = 2;
+        service.feedback(ACTIVITY, STUDENT, feedback().put("expected_version", 2).put("share_with_delegates", false));
+        verify(rows).updateFeedback(eq(5), anyString(), eq(false), anyString(), eq(ACTIVITY), eq(STUDENT.id()));
+    }
+
+    @Test void feedbackSharingRequiresBooleanConsent() {
+        rejected(() -> service.feedback(ACTIVITY, STUDENT, feedback().put("share_with_delegates","true")), HttpStatus.BAD_REQUEST);
+    }
+
+    @Test void canStopSharingOwnFeedbackAfterCollectionEnds() {
+        status = "finished";
+        feedbackVersion = 3;
+        when(rows.findSettings(ACTIVITY)).thenReturn(Optional.of(Map.of("feedback_open", false)));
+        when(rows.stopSharing(ACTIVITY, STUDENT.id())).thenReturn(1);
+        var input = mapper.createObjectNode().put("request_id", "stop-sharing-001").put("expected_version", 3);
+        assertThat(service.stopSharing(ACTIVITY, STUDENT, input))
+                .containsEntry("share_with_delegates", false).containsEntry("version", 4);
+        verify(rows).stopSharing(ACTIVITY, STUDENT.id());
+        verify(rows, never()).updateFeedback(anyInt(), anyString(), anyBoolean(), anyString(), anyString(), anyString());
+    }
+
+    @Test void cannotStopSharingForAnotherAccountOrOverwriteNewerConsent() {
+        feedbackVersion = 3;
+        var input = mapper.createObjectNode().put("request_id", "stop-sharing-002").put("expected_version", 2);
+        rejected(() -> service.stopSharing(ACTIVITY, STUDENT, input), HttpStatus.CONFLICT);
+        rejected(() -> service.stopSharing(ACTIVITY, STUDENT, input.put("account_id", OWNER.id())), HttpStatus.BAD_REQUEST);
     }
 
     @Test void unknownFieldsAreRejectedByEveryParticipationMutation() {

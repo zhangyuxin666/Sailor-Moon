@@ -215,36 +215,36 @@ export default function Logs() {
     <header className="ws-header workspace-heading">
       <div>
         <p className="ws-kicker">OBSERVABILITY CENTER</p>
-        <h1>日志与行为中心</h1>
-        <p>把异常、接口操作、登录轨迹、业务审计和行为兴趣放在同一个地方查询。</p>
+        <h1>系统记录</h1>
+        <p>查看登录和操作记录，遇到问题时可按时间和账号查找。</p>
       </div>
-      <button className="ws-button light" type="button" disabled={demoBusy} onClick={createDemoError}>
+      <details className="journal-tools"><summary>开发者工具</summary><button className="ws-button light" type="button" disabled={demoBusy} onClick={createDemoError}>
         {demoBusy ? '正在验证…' : '生成演示异常'}
-      </button>
+      </button></details>
     </header>
 
     <section className="logs-metrics" aria-label="日志概览">
-      <article><span>接口操作</span><strong>{data.summary.operations}</strong><small>失败 {data.summary.failed_operations}</small></article>
+      <article><span>操作次数</span><strong>{data.summary.operations}</strong><small>失败 {data.summary.failed_operations}</small></article>
       <article className="warning"><span>错误日志</span><strong>{data.summary.errors}</strong><small>服务端错误 {data.summary.server_errors}</small></article>
       <article><span>活跃账号</span><strong>{data.summary.active_users}</strong><small>按操作账号去重</small></article>
-      <article className="warning"><span>登录失败</span><strong>{data.summary.failed_logins}</strong><small>可用于识别暴力尝试</small></article>
-      <article><span>行为事件</span><strong>{data.summary.behavior_events}</strong><small>浏览、停留、分享点击</small></article>
+      <article className="warning"><span>登录失败</span><strong>{data.summary.failed_logins}</strong><small>留意频繁失败的账号</small></article>
+      <article><span>互动次数</span><strong>{data.summary.behavior_events}</strong><small>浏览、停留、分享点击</small></article>
     </section>
 
-    <section className="logs-legend" aria-label="日志分类说明">
-      <article><b>操作日志</b><span>每次业务接口请求的账号、接口、状态码、耗时和 trace ID。</span></article>
-      <article><b>错误日志</b><span>统一异常处理生成的规范中文提示、错误码、诊断和堆栈。</span></article>
+    <details className="journal-tools"><summary>记录说明</summary><section className="logs-legend" aria-label="日志分类说明">
+      <article><b>操作日志</b><span>查看谁在什么时候操作，是否成功。</span></article>
+      <article><b>错误日志</b><span>查找错误原因，便于向维护人员反馈。</span></article>
       <article><b>登录日志</b><span>账号登录成功或失败、IP、浏览器和失败原因。</span></article>
       <article><b>业务审计</b><span>谁对哪个业务对象执行了创建、修改、删除等关键操作。</span></article>
       <article><b>行为与兴趣</b><span>参与者浏览、停留和分享活动后形成的兴趣特征与推荐依据。</span></article>
-    </section>
+    </section></details>
 
     <section className="logs-toolbar">
       <form onSubmit={search}>
         <label>
-          搜索 trace ID、接口、账号或资源
+          搜索账号、操作地址或请求编号
           <input value={query} maxLength={100} onChange={(event) => setQuery(event.target.value)}
-            placeholder="例如：/api/search 或 trace ID" />
+            placeholder="输入账号或请求编号" />
         </label>
         <button className="ws-button" type="submit">查询</button>
       </form>
@@ -361,7 +361,7 @@ export default function Logs() {
         </section>
         <section className="logs-behavior-events">
           <header><div><h2>最近点击行为</h2><p>记录用户对哪个资源做了什么，为推荐和分析提供事实依据。</p></div></header>
-          {data.behavior.length === 0 && <Empty>还没有用户行为事件；管理者的后台操作不会出现在这里</Empty>}
+          {data.behavior.length === 0 && <Empty>还没有用户互动次数；管理者的后台操作不会出现在这里</Empty>}
           {data.behavior.map((item, index) => <article key={`${item.username}:${item.activity_id}:${item.occurred_at}:${index}`}>
             <span><strong>{item.display_name}</strong><small>@{item.username}</small></span>
             <b>{eventNames[item.event_type] || item.event_type}</b>
