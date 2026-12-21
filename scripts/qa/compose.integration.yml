@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: activity
+      POSTGRES_PASSWORD: activity
+      POSTGRES_DB: activity
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - ../../src/main/resources/db/migration:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # 初始化脚本执行期间只有 Unix socket 可用，等待最终 TCP 服务启动。
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "activity"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1::6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

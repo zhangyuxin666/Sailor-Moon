@@ -188,6 +188,8 @@ Caddy 只反向代理 Spring Boot。FastAPI、QQ Gateway 和 PostgreSQL 均不�
 
 统一检查使用 `pwsh -File scripts/check.ps1 -WithE2E`，无 Docker 时传 `-SkipDocker`；运行环境、离线边界和测试项目清理说明见 [开发规范](docs/DEVELOPMENT.md#统一检查入口)。
 
+持续并发、抢名额和集中登录可按 [本地并发压测](docs/LOAD_TEST.md) 在独立 Docker 网络中复测。报告包含接口延迟分位数、吞吐量、数据一致性检查和 PostgreSQL 热点查询。
+
 ## 业务与运维说明
 
 后台任务通过独立心跳续约和领取版本保护，默认租约30秒、单次执行上限600秒、最多3次自动尝试。外部通知失败分为明确未发送和结果未知；未知时停止自动重发，活动详情可核对网关持久记录。qq_delivery_data 卷须保留，不能通过删卷来“解除”未知状态。配置与边界见 [API](docs/API.md#执行租约与投递恢复)。

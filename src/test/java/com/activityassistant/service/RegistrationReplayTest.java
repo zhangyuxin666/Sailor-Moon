@@ -32,6 +32,26 @@ class RegistrationReplayTest {
   var response=service.register("form","Name","contact",Map.of("choice","A"),"request_123",token);
   assertThat(response).containsEntry("idempotent",true).containsEntry("registration_id",1L).containsEntry("cancellation_token",token);
   verify(mapper, never()).insert(any());verify(mapper, never()).cancelRegistration(anyString(), anyLong());
+  var ordered=inOrder(mapper,gateMapper);
+  ordered.verify(mapper).committedReceipt("form","request_123");
+  ordered.verify(gateMapper).lockActivity("activity");
+  ordered.verify(mapper).lockForm("form");
+  ordered.verify(mapper).findReplay("form","request_123");
+ }
+ @Test void committedReceiptChecksTokenAndAnswersWithoutTakingWriteLocks(){
+  registration.put("fields_json","[{\"name\":\"choice\",\"label\":\"选择\"}]");
+  registration.put("activity_id","activity");
+  registration.put("status","cancelled");
+  when(mapper.committedReceipt("form","request_123")).thenReturn(Optional.of(registration));
+  assertThat(service.register("form","Name","contact",Map.of("choice","A"),"request_123",token))
+          .containsEntry("status","cancelled").containsEntry("idempotent",true);
+  assertThatThrownBy(()->service.register("form","Name","contact",Map.of("choice","B"),"request_123",token))
+          .isInstanceOf(ApiException.class).hasMessageContaining("其他内容");
+  assertThatThrownBy(()->service.register("form","Name","contact",Map.of("choice","A"),"request_123",token+"0"))
+          .isInstanceOf(ApiException.class).hasMessageContaining("其他内容");
+  verify(gateMapper,never()).lockActivity(anyString());
+  verify(mapper,never()).lockForm(any());
+  verify(mapper,never()).insert(any());
  }
  @Test void sameRequestCannotBeUsedForDifferentAnswersOrReceipt(){
   assertThatThrownBy(()->service.register("form","Name","contact",Map.of("choice","B"),"request_123",token)).isInstanceOf(ApiException.class).hasMessageContaining("其他内容");

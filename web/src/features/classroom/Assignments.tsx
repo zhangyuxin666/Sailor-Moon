@@ -24,6 +24,12 @@ export default function Assignments() {
   const { account } = useAuth();
   const { showToast } = useToast();
   const isManager = account?.role === 'manager';
+<<<<<<< Updated upstream
+=======
+  const [params, setParams] = useSearchParams();
+  const requestedTodo = embedded && params.get('tab') === 'activities' ? null : params.get('todo');
+  const autoOpenedTodo = useRef<string | null>(null);
+>>>>>>> Stashed changes
 
   const { data, loading, error, reload } = useApi<DashboardData>(() =>
     api<DashboardData>('/portal/dashboard'),

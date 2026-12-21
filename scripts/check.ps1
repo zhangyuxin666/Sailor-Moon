@@ -31,6 +31,7 @@ $safeEnvironment = @{
     COMPOSE_DISABLE_ENV_FILE = "true"; COMPOSE_PROJECT_NAME = $testProject
     COMPOSE_FILE = ""; COMPOSE_PROFILES = ""; COMPOSE_ENV_FILES = ""
     POSTGRES_PASSWORD = "ci-only-password"; DOMAIN = "ci.invalid"
+    RABBITMQ_USERNAME = "ci"; RABBITMQ_PASSWORD = "ci-only-rabbit-password"
     DB_READ_ENABLED = "false"; DB_READ_PASSWORD = "ci-only-reader-password"; DB_REPLICATION_PASSWORD = "ci-only-replication-password"
     AI_INTERNAL_TOKEN = "ci-only-ai-token"; QQ_GATEWAY_TOKEN = "ci-only-gateway-token"
     QQ_BOT_APP_ID = ""; QQ_BOT_APP_SECRET = ""; QQ_SANDBOX = "true"
@@ -104,8 +105,9 @@ try {
     try { Invoke-Checked $testPython @("-B", "-m", "pytest", "-p", "no:cacheprovider", (Join-Path $projectRoot "tests_ai"), "-q") }
     finally { Pop-Location }
     Invoke-Checked "npm" @("run", "build", "--prefix", "web")
-    Invoke-Checked $Maven @("-B", "-ntp", "verify")
-    if (-not (Get-ChildItem -LiteralPath (Join-Path $projectRoot "target") -Filter "activity-assistant-*.war" -File)) { throw "WAR artifact is missing." }
+    if ($WithE2E) { & "$PSScriptRoot/test-integration.ps1" -Maven $Maven }
+    else { Invoke-Checked $Maven @("-B", "-ntp", "verify") }
+    Invoke-Checked $testPython @("scripts/qa/check_war.py")
     if (-not $SkipDocker) {
         Invoke-Checked "docker" @("version", "--format", "{{.Server.Version}}")
         $composeVersion = (& docker compose version --short 2>&1 | Out-String).Trim()

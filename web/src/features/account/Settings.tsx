@@ -3,7 +3,7 @@
  * 账号信息、修改密码、头像、隐私数据、退出登录、操作审计
  */
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { passwordChangeRequired } from '../../lib/auth-policy';
@@ -24,6 +24,7 @@ export default function Settings() {
   const { account, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const isManager = account?.role === 'manager';
   const mustChangePassword = passwordChangeRequired(account);
@@ -72,7 +73,7 @@ export default function Settings() {
       setNewPassword('');
       setConfirmPassword('');
       await logout();
-      navigate('/login', { replace: true, state: { passwordChanged: true } });
+      navigate('/login', { replace: true, state: { passwordChanged: true, from: location.state?.from } });
     } catch (err) {
       showToast(err instanceof Error ? err.message : '修改失败', 'error');
     } finally {

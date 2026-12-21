@@ -47,7 +47,7 @@ export function formatDateFull(value?: string | null): string {
  * Calendar overflows and nonexistent local times (DST gaps) are rejected.
  */
 function parseDateTime(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})?$/i.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:\d{2})?$/i.exec(value);
   if (!match) return null;
   const [, yearText, monthText, dayText, hourText, minuteText, secondText, fraction, zone] = match;
   const year = Number(yearText);
@@ -56,12 +56,14 @@ function parseDateTime(value: string): Date | null {
   const hour = Number(hourText);
   const minute = Number(minuteText);
   const second = Number(secondText ?? 0);
-  const millisecond = Number((fraction ?? '').padEnd(3, '0'));
+  const millis = (fraction ?? '').slice(0, 3).padEnd(3, '0');
+  const millisecond = Number(millis);
   if (year < 1 || month < 1 || month > 12 || day < 1 ||
       day > new Date(Date.UTC(year, month, 0)).getUTCDate() ||
       hour > 23 || minute > 59 || second > 59) return null;
   if (zone) {
-    const date = new Date(value);
+    if (zone.length > 1 && (zone.slice(1) > '18:00' || Number(zone.slice(4)) > 59)) return null;
+    const date = new Date(value.replace(/\.\d+/, '.' + millis));
     return Number.isNaN(date.getTime()) ? null : date;
   }
   const date = new Date(0);

@@ -107,6 +107,8 @@ QQ Gateway。
 ```powershell
 # 完整本地回归：锁定依赖安装、单元测试、前端构建、WAR verify、Compose 和离线跨服务流程
 pwsh -File scripts/check.ps1 -WithE2E
+# 单独运行 Java verify，含真实 PostgreSQL 和 Redis 测试
+pwsh -File scripts/test-integration.ps1
 # 无 Docker 环境：仍执行测试和构建
 pwsh -File scripts/check.ps1 -SkipDocker
 # 已按锁文件装好依赖时可复用环境；自定义解释器可传 -Python 或 -Maven
@@ -115,9 +117,17 @@ pwsh -File scripts/check.ps1 -SkipInstall -Python .\.venv\Scripts\python.exe
 pwsh -File scripts/test-backup-contract.ps1
 ```
 
+<<<<<<< Updated upstream
 默认会安装 `web`、`qq-gateway` 的 npm 锁定依赖和 `requirements-test.lock`；不传 `-WithE2E` 时仍检查 Compose 配置，但不运行跨服务流程。`-WithE2E` 不能与 `-SkipDocker` 同用。脚本对测试注入虚假内部令牌和离线地址，Python 在空临时目录执行，Compose 校验不读取本地实际环境文件；真实 QQ 和模型验收需另行记录。
+=======
+默认会安装 `web` 的 npm 锁定依赖和 `requirements-test.lock`。不传 `-WithE2E` 时仍检查 Compose 配置，但不运行跨服务流程。`-WithE2E` 不能与 `-SkipDocker` 同用。脚本对测试注入虚假内部令牌和离线地址，Python 在空临时目录执行，Compose 校验不读取本地实际环境文件。真实模型验收需另行记录。
+>>>>>>> Stashed changes
 
-跨服务检查只操作保留测试项目 `sm-ci` 和 `compose.test.yml`，依次覆盖单实例、双 Tomcat，并将报告写到 `target/e2e-single.json`、`target/e2e-cluster.json`。结束时会删除该测试项目及其测试卷；不要把个人或业务数据部署在 `sm-ci` 下。报告的存在和命令说明不代表本次已运行或远端 CI 已通过，应核对当前执行输出。备份/恢复实际流程见 [DEPLOYMENT.md](DEPLOYMENT.md)。
+Maven 在 `initialize` 阶段清理生成的迁移目录、静态资源目录和 WAR 展开目录，以免切换分支后继续打包旧文件。统一检查还会运行 [check_war.py](../scripts/qa/check_war.py)，逐个核对 WAR 内的迁移脚本与 `src/main/resources/db/migration`、静态文件与 `web/dist`。文件缺失、多余、重名或内容不一致都会中止检查。
+
+`-WithE2E` 在打包时调用 [test-integration.ps1](../scripts/test-integration.ps1)。它使用随机的 `sm-integration-*` 项目启动 PostgreSQL 16（含 pgvector）和 Redis 7，在本机回环地址分配随机端口。PostgreSQL 通过只读挂载的基线及增量 SQL 初始化。迁移测试另建临时数据库，使用 Flyway 检查新库和历史版本升级。服务就绪后脚本把连接参数传给 Maven，并在退出时清理容器和卷。直接运行 `mvn verify` 时，未指定连接参数的数据库与缓存测试会跳过。
+
+跨服务检查使用独立的 `sm-ci-*` 项目和 `compose.test.yml`，依次验证单实例、切换后数据保留、双 Tomcat。三个 JSON 报告默认写入系统临时目录下的 `sm-check-results-*`，可通过 `-ResultsDirectory` 指定仓库外目录。检查结束后清理该项目及其测试卷。备份/恢复实际流程见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
 ## 测试与提交门槛
 

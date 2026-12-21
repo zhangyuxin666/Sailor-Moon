@@ -110,27 +110,38 @@ public interface ClassroomMapper {
     void assignTodo(@Param("todoId") Object todoId, @Param("accountId") Object accountId, @Param("now") String now);
 
     @Select("""
+<<<<<<< Updated upstream
             SELECT c.*
             FROM classes c JOIN class_organizations co ON co.class_id=c.id JOIN organization_members om ON om.organization_id=co.organization_id
+=======
+            SELECT c.id, c.name, c.created_at, c.manager_id, co.organization_id,
+                   COUNT(cm.account_id) AS member_count
+            FROM classes c
+            JOIN class_organizations co ON co.class_id=c.id
+            JOIN organization_members om ON om.organization_id=co.organization_id
+            LEFT JOIN class_members cm ON cm.class_id=c.id
+>>>>>>> Stashed changes
             WHERE om.account_id=#{accountId} AND om.role IN ('owner','manager')
-            ORDER BY c.created_at DESC
+            GROUP BY c.id, co.organization_id
+            ORDER BY c.created_at DESC, c.id
             """)
     List<Map<String, Object>> listManagedClasses(@Param("accountId") String accountId);
 
+    // 单独聚合分配，避免和班级成员同时联接造成重复计数。保留尚未分配给任何人的待办。
     @Select("""
-            SELECT t.*, c.name AS class_name
-            FROM todos t JOIN classes c ON c.id=t.class_id
-            WHERE t.class_id=#{classId}
-            ORDER BY t.created_at DESC
+            SELECT t.*, c.name AS class_name,
+                   COUNT(*) FILTER (WHERE ta.status='done') AS done_count,
+                   COUNT(ta.account_id) AS total_count
+            FROM todos t
+            JOIN classes c ON c.id=t.class_id
+            JOIN class_organizations co ON co.class_id=c.id
+            JOIN organization_members om ON om.organization_id=co.organization_id
+            LEFT JOIN todo_assignees ta ON ta.todo_id=t.id
+            WHERE om.account_id=#{accountId} AND om.role IN ('owner','manager')
+            GROUP BY c.id, t.id
+            ORDER BY c.created_at DESC, c.id, t.created_at DESC, t.id
             """)
-    List<Map<String, Object>> listClassTodos(@Param("classId") Object classId);
-
-    @Select("""
-            SELECT status, COUNT(*) AS count
-            FROM todo_assignees
-            WHERE todo_id=#{todoId} GROUP BY status
-            """)
-    List<Map<String, Object>> countTodoStatuses(@Param("todoId") Object todoId);
+    List<Map<String, Object>> listManagedTodos(@Param("accountId") String accountId);
 
     @Select("""
             SELECT t.*, c.name AS class_name, ta.status AS my_status, ta.note, ta.original_filename, ta.submitted_at
@@ -316,13 +327,6 @@ public interface ClassroomMapper {
             VALUES (#{id}, #{accountId}, 'owner', #{now})
             """)
     void addOrganizationOwner(@Param("id") String id, @Param("accountId") String accountId, @Param("now") String now);
-
-    @Select("""
-            SELECT COUNT(*) AS count
-            FROM class_members
-            WHERE class_id=#{classId}
-            """)
-    long countMembers(@Param("classId") Object classId);
 
     @Select("""
             SELECT COALESCE(SUM(size_bytes),0) AS count

@@ -125,7 +125,7 @@ function ParticipationDetail({ activityId, onChanged, onDirtyChange, onBusyChang
       {message && <p role="status">{message}</p>}
       {me && <>
         {me.message && <p className="reason-box">{me.message}</p>}
-        {!eligible && !me.message && <p className="reason-box">当前账号尚未进入可参与的成员快照，请联系活动负责人确认。</p>}
+        {!eligible && !me.message && <p className="reason-box">你暂时无法参与此活动，请联系负责人。</p>}
         <div className="reason-box"><p>签到状态：{me.checked_in ? '已签到' : '未签到'}{me.checked_in_at ? ' · ' + formatDate(me.checked_in_at) : ''}</p>
           <p>{ready ? me.attendance_open ? '签到已开放。' : '签到暂未开放，请等待负责人开启。'
             : me.activity.status === 'finished' ? '活动已结束，不能新增签到。'

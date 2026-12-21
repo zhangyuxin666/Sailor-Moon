@@ -8,6 +8,7 @@ Spring 启动时由 Flyway 按版本执行 `src/main/resources/db/migration/`，
 
 不要手工逐个重复执行增量 SQL，也不要修改已在团队或部署环境执行过的迁移来修复字段。部分后续语句没有重复执行保护，应由 Flyway 管理；新增结构使用新版本。升级前备份数据，失败时保留原始错误与迁移记录，不能随意删除历史或清库。
 
+<<<<<<< Updated upstream
 ## 2. V1–V8 迁移索引
 
 1. [V1__business_schema.sql](../src/main/resources/db/migration/V1__business_schema.sql)：建立业务基础表、组织/班级/账号、作业/文件、活动/任务/表单/提醒、消息/QQ、审计、幂等及 `rag_documents`；启用 `vector`，向量为 1536 维，使用 HNSW 余弦索引。
@@ -18,6 +19,33 @@ Spring 启动时由 Flyway 按版本执行 `src/main/resources/db/migration/`，
 6. [V6__reliable_execution.sql](../src/main/resources/db/migration/V6__reliable_execution.sql)：Worker/租约版本/期限、在途旧任务恢复边界、`outbound_deliveries` 及投递逻辑键和错误字段。
 7. [V7__knowledge_and_recaps.sql](../src/main/resources/db/migration/V7__knowledge_and_recaps.sql)：资料版本、时间和 embedding_profile；建立带请求标识、版本、统计快照、正文与生成状态的 `activity_recaps`。旧向量标记 `legacy_unknown`，不会默认当作新向量来源。
 8. [V8__participation_and_templates.sql](../src/main/resources/db/migration/V8__participation_and_templates.sql)：参与设置、追加式成员快照、签到、反馈、参与操作重放记录、业务模板及应用去重记录。
+=======
+- **新库**由 Flyway 一次执行 [B19__business_schema.sql](../src/main/resources/db/migration/B19__business_schema.sql)，建立截至 V19 的表、索引、约束、触发器和向量扩展。
+- **已有 Flyway 历史的库**由 [DatabaseMigrationConfig.java](../src/main/java/com/activityassistant/config/DatabaseMigrationConfig.java) 从基线恢复原迁移资源，供 Flyway 保留原文件名、校验和及版本顺序。已完成的迁移继续保留历史记录，尚未执行的版本照常补齐。
+- 现有非空架构需要有效的 Flyway 历史。升级前备份数据，保留原始错误和迁移记录。本地从旧源码更新后先执行 `mvn clean`，清除旧的编译资源副本。
+- V28 扩展全局搜索同步范围。V29 至 V31 包含邮箱登录、活动展示状态和班级邀请。V32、V33 补充报名和组织成员查询索引。已发布的基线、历史 SQL 内容和以下分支兼容映射应保持不变。
+
+### 合并后的升级顺序
+
+| 原库历史 | V22 至 V24 | V25 至 V27 |
+| --- | --- | --- |
+| 已执行 `V22__workspace_access.sql` 的库 | 工作台、组织权限、缓存版本 | 行为索引、账号报名、群聊兼容 |
+| 新库、尚未执行 V22 的库、已执行 `V22__behavior_recompute_index.sql` 的库 | 行为索引、账号报名、群聊兼容 | 工作台、组织权限、缓存版本 |
+
+Spring Boot 启动时根据已执行的脚本名选择顺序。工作台优先的旧库在临时目录按原版本映射 SQL 文件，Flyway 仍对原始内容校验，未执行的脚本才会运行。仅执行到 V22 的库也会沿用所属分支的顺序。两条路径最终具有同一组工作台和参与者功能。直接运行默认配置的 Flyway CLI 不会调用该项目的兼容策略，旧库请通过 Spring Boot 升级。
+
+还有一类旧库的 V13 是 `V13__wechat_mp.sql`。该分支保留微信登录字段和历史校验和，应用从基线取出缺失的分析通知函数及触发器，作为该分支专用的 V27.1 执行。普通 V13 为分析通知的库无需这一步。
+
+如果历史 V29 是 `V29__activity_public_status.sql`，则保留 V29 活动状态和 V30 班级邀请，在 V31 补齐邮箱登录。此映射可以和工作台优先的迁移顺序同时使用。其他库沿用默认顺序。
+
+升级前先备份并停止旧应用节点。保留原数据卷、附件和密钥卷，使用新构建的应用启动，检查 `/health/ready` 及下文的历史查询。遇到未识别的校验和差异时先核查原始脚本，不要清空数据卷、编辑历史表或自动执行 repair。构建时使用干净的编译输出目录，避免旧文件名残留在 `target/classes/db/migration`。
+
+默认 Maven 测试包含版本去重检查。需要验证新库、历史分支、部分升级、重复启动及异常校验和时，在具备创建测试库权限的隔离 PostgreSQL 16 + pgvector 实例上运行以下命令。示例账号和数据库为 activity，测试会在该实例内创建随机命名的临时库并在结束时清理。
+
+```powershell
+mvn test "-Dtest=DatabaseMigrationConfigTest,MigrationVersionTest" "-Dmigration.test.jdbc=jdbc:postgresql://127.0.0.1:59438/activity"
+```
+>>>>>>> Stashed changes
 
 ## 3. 核心实体关系
 

@@ -8,12 +8,14 @@ import com.activityassistant.mapper.ClassroomMapper;
 import com.activityassistant.security.AccountPrincipal;
 import com.activityassistant.support.ApiException;
 import com.activityassistant.support.Ids;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 
@@ -32,9 +34,13 @@ import java.util.Set;
 
 @Service
 public class ClassroomService {
+<<<<<<< Updated upstream
     private DeliveryLogService deliveryLog;
     @org.springframework.beans.factory.annotation.Autowired
     public void deliveryLog(DeliveryLogService service){this.deliveryLog=service;}
+=======
+    private static final ObjectMapper PLAN_JSON = new ObjectMapper();
+>>>>>>> Stashed changes
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
             ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".zip", ".png", ".jpg", ".jpeg");
 
@@ -255,30 +261,20 @@ public class ClassroomService {
         return Map.of("id", id, "title", body.title(), "assigned_count", members.size());
     }
 
+    // 让班级、组织权限、分配与完成数使用同一快照，避免并发调整时出现互相矛盾的列表。
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Map<String, Object> dashboard(AccountPrincipal account) {
         if (account.isManager()) {
-            List<Map<String, Object>> classes = mutable(classroomData.listManagedClasses(account.id()));
-            List<Map<String, Object>> todos = new ArrayList<>();
-            for (Map<String, Object> classroom : classes) {
-                long count = classroomData.countMembers(classroom.get("id"));
-                classroom.put("member_count", count);
-                List<Map<String, Object>> rows = mutable(classroomData.listClassTodos(classroom.get("id")));
-                for (Map<String, Object> todo : rows) {
-                    List<Map<String, Object>> counts = classroomData.countTodoStatuses(todo.get("id"));
-                    long done = counts.stream().filter(row -> "done".equals(row.get("status"))).mapToLong(row -> ((Number) row.get("count")).longValue()).sum();
-                    long total = counts.stream().mapToLong(row -> ((Number) row.get("count")).longValue()).sum();
-                    todo.put("done_count", done); todo.put("total_count", total);
-                    todos.add(todo);
-                }
-            }
-            return Map.of("role", "manager", "classes", classes, "todos", todos);
+            var classes = classroomData.listManagedClasses(account.id());
+            return Map.of("role", "manager", "classes", classes,
+                    "todos", classes.isEmpty() ? List.of() : classroomData.listManagedTodos(account.id()));
         }
         List<Map<String, Object>> todos = classroomData.listAssignedTodos(account.id());
         List<Map<String, Object>> activityTasks = mutable(classroomData.listAssignedTasks(account.id()));
         for (Map<String, Object> item : activityTasks) {
             String eventTime = item.get("created_at").toString();
             try {
-                if (item.get("plan_json") != null) eventTime = new com.fasterxml.jackson.databind.ObjectMapper().readTree(item.get("plan_json").toString()).path("event_time").asText(eventTime);
+                if (item.get("plan_json") != null) eventTime = PLAN_JSON.readTree(item.get("plan_json").toString()).path("event_time").asText(eventTime);
             } catch (Exception ignored) {}
             item.remove("plan_json"); item.put("event_time", eventTime);
         }

@@ -100,14 +100,25 @@ public interface ParticipationMapper {
             """)
     void saveRequest(@Param("id") String id, @Param("actorId") String actorId, @Param("requestId") String requestId, @Param("kind") String kind, @Param("payload") String payload, @Param("result") String result, @Param("createdAt") String createdAt);
 
-    @Insert("""
-            INSERT INTO activity_participants(activity_id,account_id,added_at) SELECT ac.activity_id,a.id,#{createdAt}
+    // 预览与实际开放签到使用同一份名单，避免把尚未报名的同学统计为缺席。
+    String ROSTER_SOURCE = """
             FROM activity_classes ac
             JOIN class_organizations co ON co.class_id=ac.class_id AND co.organization_id=ac.organization_id
             JOIN class_members cm ON cm.class_id=ac.class_id
             JOIN accounts a ON a.id=cm.account_id
             JOIN organization_members om ON om.organization_id=ac.organization_id AND om.account_id=a.id
             WHERE ac.activity_id=#{id} AND a.status='active'
+<<<<<<< Updated upstream
+=======
+              AND (NOT EXISTS (SELECT 1 FROM forms f WHERE f.activity_id=ac.activity_id)
+                   OR EXISTS (SELECT 1 FROM registrations r JOIN forms f ON f.id=r.form_id WHERE f.activity_id=ac.activity_id AND r.account_id=a.id AND r.status='active')
+                   OR EXISTS (SELECT 1 FROM activity_task_assignees ata JOIN tasks t ON t.id=ata.task_id WHERE t.activity_id=ac.activity_id AND ata.account_id=a.id))
+            """;
+
+    @Insert("""
+            INSERT INTO activity_participants(activity_id,account_id,added_at) SELECT ac.activity_id,a.id,#{createdAt}
+            """ + ROSTER_SOURCE + """
+>>>>>>> Stashed changes
             ON CONFLICT DO NOTHING
             """)
     void snapshotRoster(@Param("createdAt") String createdAt, @Param("id") String id);
@@ -196,12 +207,8 @@ public interface ParticipationMapper {
 
     @Select("""
             WITH member_ids AS(SELECT cm.account_id
-            FROM activity_classes ac
-            JOIN class_organizations co ON co.class_id=ac.class_id AND co.organization_id=ac.organization_id
-            JOIN class_members cm ON cm.class_id=ac.class_id
-            JOIN accounts a ON a.id=cm.account_id
-            JOIN organization_members om ON om.account_id=a.id AND om.organization_id=ac.organization_id
-            WHERE ac.activity_id=#{id} AND a.status='active'), ids AS(SELECT account_id
+            """ + ROSTER_SOURCE + """
+            ), ids AS(SELECT account_id
             FROM activity_participants
             WHERE activity_id=#{rosterId} UNION SELECT account_id
             FROM member_ids) SELECT ids.account_id,COALESCE(a.display_name,'已离开成员') display_name,COALESCE(a.username,'') username,COALESCE(a.student_no,'') student_no,(m.account_id IS NOT NULL) current_member,(m.account_id IS NOT NULL AND (r.account_id IS NOT NULL OR #{confirmed}=false)) eligible,(r.account_id IS NOT NULL) rostered,(ci.account_id IS NOT NULL) checked_in,ci.checked_in_at,(f.account_id IS NOT NULL) feedback_submitted

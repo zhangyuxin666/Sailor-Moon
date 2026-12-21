@@ -51,6 +51,23 @@ test('empty fields remain empty', () => {
   assert.equal(localToISO(''), '');
 });
 
+test('AI microseconds and Java nanoseconds stay editable at browser precision', () => {
+  inTimezone('UTC', () => {
+    assert.equal(isoToLocal('2027-01-01T08:30:00.123456+08:00'), '2027-01-01T00:30:00.123');
+    assert.equal(isoToLocal('2027-01-01T00:30:59.999999999Z'), '2027-01-01T00:30:59.999');
+    assert.equal(isoToLocal('2027-01-01T00:30:00.000000001'), '2027-01-01T00:30');
+    assert.equal(isoToLocal('2027-01-01T00:30:00.1234567890Z'), '');
+  });
+});
+
+test('explicit offsets must be within the backend range of ±18 hours', () => {
+  inTimezone('UTC', () => {
+    assert.equal(isoToLocal('2027-01-01T10:00+18:00'), '2026-12-31T16:00');
+    assert.equal(isoToLocal('2027-01-01T10:00+18:01'), '');
+    assert.equal(isoToLocal('2027-01-01T10:00-19:00'), '');
+  });
+});
+
 test('invalid and overflowing dates never silently change the saved time', () => {
   for (const value of ['not-a-date', '2026-02-30T12:00', '2026-13-01T12:00', '2026-10-26T24:00', '2026-10-26T12:60']) {
     assert.equal(isoToLocal(value), '');

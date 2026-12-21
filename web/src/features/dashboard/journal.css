@@ -1,0 +1,49 @@
+/* 首页使用与侧栏相同的木框和羊皮纸色。 */
+.journal-home {
+  display: grid;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  color: #57361f;
+  overflow-wrap: anywhere;
+}
+.journal-home > .ws-button { justify-self: start; }
+.journal-card {
+  min-width: 0;
+  padding: 22px;
+  background: #fff3cf;
+  border: 3px solid #764428;
+  box-shadow: inset 0 0 0 3px #edbd73, inset 0 0 0 5px #ffe6ac, 0 4px #54311e66;
+  border-radius: 6px;
+}
+.journal-home .journal-head, .journal-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.journal-head h1 { color: #485f2d; margin: 0; font-size: clamp(21px, 2.2vw, 28px); }
+.journal-card p { margin: 10px 0 0; line-height: 1.65; color: #725032; font-size: 14px; }
+.journal-columns { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.journal-card .personal-title { margin-bottom: 10px; flex-wrap: wrap; }
+.journal-card .personal-title h2, .journal-card summary { margin: 0; font-size: 17px; font-weight: bold; color: #674022; }
+.journal-card summary { cursor: pointer; }
+.journal-card .personal-grid { margin: 16px 0 0; }
+.journal-card .personal-item { font-size: 15px; line-height: 1.5; }
+.journal-card .personal-item small { color: #755032; font-size: 13px; }
+.journal-card .personal-title a, .journal-discover { color: #426325; font-size: 14px; }
+.journal-discover { display: inline-block; margin-top: 14px; }
+.journal-home .join-class form { min-width: 0; max-width: 100%; }
+.journal-home .join-class .ws-input { min-width: 0; flex: 1 1 140px; }
+@media (max-width: 1100px) {
+  .journal-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .journal-home, .journal-columns { gap: 14px; }
+  .journal-card { padding: 16px; }
+  .journal-actions { width: 100%; gap: 6px; }
+  .journal-actions .ws-button { padding: 8px 4px; flex: 1; font-size: 14px; }
+  .journal-home .join-class form { width: 100%; }
+}

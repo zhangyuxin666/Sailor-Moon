@@ -36,14 +36,22 @@ def _clock_number(value: str) -> int:
         return int(value)
     digits = "零一二三四五六七八九"
     value = value.replace("两", "二")
+    if len(value) == 2 and value.startswith("零") and value[1] in digits:
+        return digits.index(value[1])
     if "十" in value:
         tens, ones = value.split("十")
+        if len(tens) > 1 or len(ones) > 1 or tens == "零":
+            raise ValueError("invalid clock number")
         return 10 * (digits.index(tens) if tens else 1) + (digits.index(ones) if ones else 0)
+    if len(value) != 1:
+        raise ValueError("invalid clock number")
     return digits.index(value)
 
 
 def has_alternative_times(text: str) -> bool:
     text = normalize("NFKC", text)
+    if re.search(rf"(?:{_DAY})\s*(?:或者?|还是)\s*(?:{_DAY})", text):
+        return True
     clocks = list(_CLOCK_PATTERN.finditer(text))
     return any(
         re.fullmatch(rf"\s*(?:或|或者|还是)\s*(?:{_DAY})?\s*", text[before.end():after.start()])
@@ -55,17 +63,18 @@ def model_time(value: object) -> str:
     if not isinstance(value, str):
         return ""
     # An ISO interval may use a slash between two full timestamps.
-    start = normalize("NFKC", value).strip().split("/", 1)[0].strip()
-    if not _ISO_DATETIME.fullmatch(start):
+    parts = [part.strip() for part in normalize("NFKC", value).split("/", 2)]
+    if len(parts) > 2 or not all(_ISO_DATETIME.fullmatch(part) for part in parts):
         return ""
     try:
-        parsed = datetime.fromisoformat(start)
+        parsed = [datetime.fromisoformat(part) for part in parts]
     except ValueError:
         return ""
-    offset = parsed.utcoffset()
-    if offset is not None and abs(offset) > timedelta(hours=18):
-        return ""
-    return parsed.isoformat()
+    for instant in parsed:
+        offset = instant.utcoffset()
+        if offset is not None and abs(offset) > timedelta(hours=18):
+            return ""
+    return parsed[0].isoformat()
 
 
 def resolved_draft_time(text: str, now: datetime, generated: object) -> str:

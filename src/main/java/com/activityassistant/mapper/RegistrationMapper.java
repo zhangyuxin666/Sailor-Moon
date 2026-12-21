@@ -62,34 +62,30 @@ public interface RegistrationMapper {
         return Optional.ofNullable(findReplayRow(formId, requestId));
     }
 
+    // 已提交回执及其表单字段来自同一快照。未命中时必须在锁内用 findReplay 再查一次。
     @Select("""
-            SELECT *
-            FROM activities
-            WHERE id=#{activityId}
+            SELECT r.id,r.name,r.contact,r.extra_json,r.status,r.cancel_token_hash,
+                   f.fields_json,f.activity_id
+            FROM registrations r JOIN forms f ON f.id=r.form_id JOIN activities a ON a.id=f.activity_id
+            WHERE r.form_id=#{formId} AND r.request_id=#{requestId}
             """)
-    Map<String, Object> findActivityRow(@Param("activityId") String activityId);
+    Map<String, Object> committedReceiptRow(@Param("formId") String formId, @Param("requestId") String requestId);
 
-    default Optional<Map<String, Object>> findActivity(String activityId) {
-        return Optional.ofNullable(findActivityRow(activityId));
+    default Optional<Map<String, Object>> committedReceipt(String formId, String requestId) {
+        return Optional.ofNullable(committedReceiptRow(formId, requestId));
     }
 
+    // 分开匹配散列和历史空值，允许两支各自使用部分索引，只做一次数据库往返。
     @Select("""
-            SELECT name,contact
+            SELECT identity_key,name,contact
+            FROM registrations
+            WHERE form_id=#{formId} AND status='active' AND identity_key=#{identity}
+            UNION ALL
+            SELECT identity_key,name,contact
             FROM registrations
             WHERE form_id=#{formId} AND status='active' AND identity_key IS NULL
             """)
-    List<Map<String, Object>> listLegacyIdentities(@Param("formId") String formId);
-
-    @Select("""
-            SELECT id
-            FROM registrations
-            WHERE form_id=#{formId} AND identity_key=#{identity} AND status='active'
-            """)
-    Map<String, Object> findActiveIdentityRow(@Param("formId") String formId, @Param("identity") String identity);
-
-    default Optional<Map<String, Object>> findActiveIdentity(String formId, String identity) {
-        return Optional.ofNullable(findActiveIdentityRow(formId, identity));
-    }
+    List<Map<String, Object>> listIdentityCandidates(@Param("formId") String formId, @Param("identity") String identity);
 
     @Select("""
             SELECT *
@@ -151,7 +147,9 @@ public interface RegistrationMapper {
     void updateSettings(@Param("capacity") Object capacity, @Param("deadline") String deadline, @Param("status") String status, @Param("id") Object id);
 
     @Select("""
-            SELECT f.*,a.title AS activity_title,a.status AS activity_status,a.plan_json
+            SELECT f.*,a.title AS activity_title,a.status AS activity_status,a.plan_json,
+                   (SELECT count(*) FROM registrations r
+                    WHERE r.form_id=f.id AND r.status='active') AS registration_count
             FROM forms f JOIN activities a ON a.id=f.activity_id
             WHERE f.id=#{id}
             """)
@@ -173,10 +171,10 @@ public interface RegistrationMapper {
     }
 
     @Select("""
-            SELECT *
-            FROM forms
-            WHERE activity_id=#{activityId}
-            ORDER BY created_at LIMIT 1
+            SELECT f.*,a.title AS activity_title,a.status AS activity_status,a.plan_json
+            FROM forms f JOIN activities a ON a.id=f.activity_id
+            WHERE f.activity_id=#{activityId}
+            ORDER BY f.created_at LIMIT 1
             """)
     Map<String, Object> findActivityFormRow(@Param("activityId") String activityId);
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadTypeScript } from './load-typescript.mjs';
 
-const { passwordChangeRequired, protectedRedirect } = await loadTypeScript('../src/lib/auth-policy.ts');
+const { loginDestination, passwordChangeRequired, protectedRedirect } = await loadTypeScript('../src/lib/auth-policy.ts');
 const participant = { username: 'student', display_name: '同学', role: 'participant', force_password_change: 0 };
 const manager = { ...participant, role: 'manager' };
 
@@ -35,4 +35,21 @@ test('ordinary accounts and older responses without a flag remain usable', () =>
   assert.equal(passwordChangeRequired({ ...participant, force_password_change: undefined }), false);
   assert.equal(protectedRedirect(participant, '/assignments'), null);
   assert.equal(protectedRedirect(manager, '/activity/123', true), null);
+});
+
+test('login restores a task and its original query, including after password change', () => {
+  const from = { pathname: '/my-tasks', search: '?tab=assignments&todo=42', hash: '#submit' };
+  assert.equal(loginDestination(from), '/my-tasks?tab=assignments&todo=42#submit');
+  assert.equal(loginDestination({ pathname: '/activity/new', search: '?draft=d1' }), '/activity/new?draft=d1');
+});
+
+test('class invitations take precedence and stay in the URL fragment', () => {
+  assert.equal(loginDestination({ pathname: '/settings' }, '#join=012345abcdef'), '/portal#join=012345abcdef');
+  assert.equal(loginDestination(undefined, '#join=wrong'), '/portal');
+});
+
+test('login falls back to home for external destinations and login loops', () => {
+  for (const pathname of ['//example.org', 'https://example.org', '/login', '/login/', '']) {
+    assert.equal(loginDestination({ pathname }), '/portal');
+  }
 });

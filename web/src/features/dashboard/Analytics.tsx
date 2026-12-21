@@ -127,8 +127,8 @@ export default function Analytics() {
     <div className="analytics-meadow" aria-hidden="true"><i /><i /><i /><i /></div>
     <JunimoSticker color="green" className="header-junimo" />
     <header className="ws-header analytics-header"><div>
-      <p className="ws-kicker">DATA CENTER</p><h1>活动数据大屏</h1>
-      <p>用统一指标观察活动、报名、任务执行和参与效果。</p>
+      <h1>数据统计</h1>
+      <p>查看活动报名、任务完成和签到情况。</p>
     </div><div className="analytics-filters">
       <label>班级<select className="ws-select" value={classId} onChange={(event) => setClassId(event.target.value)}>
         <option value="">全部班级</option>{data?.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -137,9 +137,9 @@ export default function Analytics() {
         <option value={7}>近 7 天</option><option value={30}>近 30 天</option><option value={90}>近 90 天</option>
       </select></label>
       <button className="ws-button light" type="button" onClick={load}>刷新</button>
-      <span className={`analytics-live ${live}`}>{live === 'live' ? '实时推送中' : live === 'connecting' ? '连接中…' : '已降级为轮询'}</span>
+      <span className={`analytics-live ${live}`}>{live === 'live' ? '实时推送中' : live === 'connecting' ? '连接中…' : '定时更新'}</span>
     </div></header>
-    <DataState loading={loading} error={error} onRetry={load} loadingText="数据大屏加载中…" />
+    <DataState loading={loading} error={error} onRetry={load} loadingText="正在加载统计数据…" />
     {!loading && !error && data && <>
       <section className="analytics-metrics">{metrics.map(([label, value, hint], index) => <article key={label} className={`metric-${index + 1}`}>
         <JunimoSticker color={(['green', 'blue', 'yellow', 'pink', 'purple'] as const)[index]} mood={index % 2 ? 'calm' : 'happy'} />

@@ -11,6 +11,7 @@ import WorkspacePet from './WorkspacePet';
 import { CharacterSprite, storedAppearance } from './ValleyCharacterEditor';
 
 const settingsItem = { to: '/settings', label: '设置', icon: '⚙' };
+<<<<<<< Updated upstream
 const managerNav = [
   { to: '/analytics', label: '总览', icon: '◈' },
   { to: '/activity', label: '任务管理', icon: '▣' },
@@ -28,6 +29,50 @@ const participantNav = [
 ];
 
 export default function Layout() {
+=======
+// menus 用于整个侧栏，scopes 给工作台提供分组织的角色、权限和可见页签。
+type Navigation = { menus: typeof settingsItem[]; scopes: Scope[] };
+
+// 分组只整理后端允许的菜单，未授权项目不会生成链接。新增的未知路由仍会显示在顶层。
+// 仅排列当前账号可见的菜单。首页为两种身份共用的路由。
+const menuOrder = ['/portal', '/my-tasks', '/discover', '/activity', '/assignments', '/chat',
+  '/participation', '/my-notifications', '/members', '/favorites', '/workspace', '/analytics', '/settings', '/logs'];
+const labels: Record<string, string> = {
+  '/portal': '首页', '/analytics': '数据统计', '/my-notifications': '消息通知',
+  '/chat': '班级群聊', '/workspace': '教务管理', '/logs': '操作日志',
+};
+
+function SidebarMenu({ items }: { items: Navigation['menus'] }) {
+  const { pathname, search } = useLocation();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname, search]);
+  // 保留原始菜单供教务页判断管理权限，只合并侧栏入口。
+  const hasWorkspace = items.some(item => item.to === '/workspace');
+  const links = items.filter(item => item.to !== '/search' && !(hasWorkspace && item.to === '/members'));
+  if (links.some(item => item.to === '/analytics') && !links.some(item => item.to === '/portal')) {
+    links.push({ to: '/portal', label: '首页', icon: '◈' });
+  }
+  const rank = (path: string) => menuOrder.includes(path) ? menuOrder.indexOf(path) : menuOrder.length;
+  links.sort((a, b) => rank(a.to) - rank(b.to));
+  const link = (item: typeof settingsItem) => (
+    <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}
+      className={({ isActive }) => isActive || (item.to === '/workspace' && pathname === '/members') ? 'active' : undefined}>
+      <span><ValleyIcon glyph={item.icon} /></span>{labels[item.to] ?? item.label}
+    </NavLink>
+  );
+  const extra = links.slice(4);
+  return <>
+    {links.slice(0, 4).map(link)}
+    {extra.length > 0 && <>
+      <button type="button" className="nav-more" aria-controls="more-links" aria-expanded={open}
+        onClick={() => setOpen(value => !value)}>{open ? '收起' : '更多'}</button>
+      <div className="nav-extra" id="more-links" data-open={open}>{extra.map(link)}</div>
+    </>}
+  </>;
+}
+
+export default function Layout({ children }: { children?: ReactNode }) {
+>>>>>>> Stashed changes
   const { account, logout } = useAuth();
   const navigate = useNavigate();
   const isManager = account?.role === 'manager';
@@ -51,14 +96,15 @@ export default function Layout() {
     <div className="ws-shell">
       {/* 侧边栏 */}
       <aside className="ws-sidebar">
-        <NavLink to={isManager ? '/analytics' : '/portal'} className="ws-logo">
+        <NavLink to={mustChangePassword ? '/settings' : '/portal'} className="ws-logo">
           <i><img className="valley-brand-chicken" src="/assets/stardew/chicken.png" alt="" /></i>
           <span>
             <strong>活动管家</strong>
-            <small>CLASS JOURNAL</small>
+
           </span>
         </NavLink>
 
+<<<<<<< Updated upstream
         <nav className={navItems === participantNav ? 'ws-nav participant-nav' : 'ws-nav'} aria-label="工作台导航">
           {navItems.map((item) => (
             <NavLink key={item.to} to={item.to}>
@@ -66,6 +112,13 @@ export default function Layout() {
               {item.label}
             </NavLink>
           ))}
+=======
+        {navItems.some(item => item.to === '/search') &&
+          <NavLink className="journal-search" to="/search">⌕ 搜索</NavLink>}
+        <nav className={!isManager ? 'ws-nav participant-nav' : 'ws-nav'} aria-label="工作台导航">
+          {nav.error && <button className="ws-button light" onClick={nav.reload}>重新加载菜单</button>}
+          <SidebarMenu key={account?.id} items={navItems} />
+>>>>>>> Stashed changes
         </nav>
 
         <div className="valley-sidebar-farm" aria-hidden="true" />

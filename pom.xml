@@ -122,6 +122,25 @@
             </resource>
         </resources>
         <plugins>
+            <!-- 分支切换后旧迁移和前端文件可能残留在资源目录或解包的 WAR 中。 -->
+            <plugin>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>refresh-war-resources</id>
+                        <phase>initialize</phase>
+                        <goals><goal>clean</goal></goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset><directory>${project.build.outputDirectory}/db/migration</directory></fileset>
+                                <fileset><directory>${project.build.outputDirectory}/static</directory></fileset>
+                                <fileset><directory>${project.build.directory}/${project.build.finalName}</directory></fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

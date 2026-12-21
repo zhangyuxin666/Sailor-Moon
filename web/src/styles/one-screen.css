@@ -17,24 +17,6 @@
   padding: 12px 14px;
 }
 
-/* ===== 登录页（账号界面）：整屏一页，不出现滚动条 ===== */
-.valley-screen-account {
-  height: 100svh;
-  min-height: 0;
-  overflow: hidden;
-  padding: 10px 18px;
-}
-
-.valley-screen-account .valley-stage-content {
-  height: 100%;
-  max-height: 100%;
-  padding: 34px 22px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow: hidden;
-}
-
 .valley-screen-account .valley-page-back {
   position: absolute;
   left: 12px;
@@ -45,10 +27,23 @@
 
 .valley-screen-account .valley-character-heading { margin: 0; }
 
-.valley-screen-account .valley-character-heading h2 {
-  font-size: clamp(18px, 2.4vh, 26px);
-  line-height: 1.2;
+/* 登录表单随内容增长，短屏和软键盘下仍可滚动。 */
+main.valley-screen-account {
+  display: flex; flex-direction: column; height: auto; min-height: 100dvh;
+  overflow: visible; padding: 24px 12px;
 }
+.valley-screen-account .valley-stage-content {
+  display: flex; flex-direction: column; gap: 8px;
+  width: min(100%, 456px); height: auto; max-height: none; margin: auto;
+  padding: 36px clamp(14px, 4vw, 28px) 18px; overflow: visible;
+}
+.valley-screen-account .valley-character-layout { display: block; flex: none; }
+.valley-screen-account .valley-account-fields { overflow: visible; padding: 0; }
+.valley-screen-account .valley-character-heading h2 {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 26px; color: #664124; margin: 0;
+}
+<<<<<<< Updated upstream
 
 .valley-screen-account .valley-character-heading p {
   font-size: clamp(11px, 1.4vh, 13px);
@@ -116,3 +111,15 @@
   .valley-screen-account .valley-editor-actions button { padding: 5px 8px; font-size: 10px; }
 }
 
+=======
+.valley-character-heading h2 img { width: 38px; image-rendering: pixelated; }
+.valley-account-fields .valley-role-picker { grid-template-columns: 1fr 1fr; }
+.valley-account-fields .valley-role-picker small { font-size: 12px; }
+.valley-account-fields .valley-account-tabs { display: flex; margin: 12px 0; }
+.valley-account-fields .valley-account-tabs button { flex: 1; min-height: 42px; padding: 6px; font-size: 14px; }
+.valley-account-fields .auth-form label { font-size: 14px; }
+.valley-account-fields .auth-form input { font-size: 16px; }
+.valley-account-fields .guest-link { display: block; margin: 12px auto 0; min-height: 36px; }
+.valley-account-fields .valley-account-note { font-size: 13px; color: #644225; }
+.valley-screen-account .valley-manual-grid { grid-template-columns: 1fr; }
+>>>>>>> Stashed changes
