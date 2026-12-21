@@ -243,9 +243,18 @@ public class AuthService {
         // 锁住账号记录后再检查旧密码，避免两个改密事务根据同一个旧值同时通过校验。
         String encoded = accounts.lockPassword(account.id()).orElseThrow();
         if (!passwords.verify(currentPassword, encoded)) throw ApiException.badRequest("当前密码错误");
+        replacePassword(account.id(), encoded, newPassword, "account.password_change");
+    }
+
+    // 仅由已锁定账号并核实绑定验证码的找回流程调用，与验证码消费处于同一个事务。
+    void recoverPassword(String accountId, String encoded, String newPassword) {
+        replacePassword(accountId, encoded, newPassword, "account.password_recovery");
+    }
+
+    private void replacePassword(String accountId, String encoded, String newPassword, String action) {
         if (passwords.verify(newPassword, encoded)) throw ApiException.badRequest("新密码不能与当前密码相同");
-        setPassword(account.id(), newPassword, false);
-        audits.write("account.password_change", account.id(), organizationOf(account.id()), "account", account.id(), null);
+        setPassword(accountId, newPassword, false);
+        audits.write(action, accountId, organizationOf(accountId), "account", accountId, null);
     }
 
     // 写入新密码摘要并设置强制改密标记；重置密码后旧会话全部失效。

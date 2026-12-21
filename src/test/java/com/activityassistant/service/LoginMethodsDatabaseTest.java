@@ -4,6 +4,7 @@ package com.activityassistant.service;
 
 import com.activityassistant.config.AppProperties;
 import com.activityassistant.config.LoginMethodProperties;
+import com.activityassistant.dto.ApiModels;
 import com.activityassistant.mapper.AuthMapper;
 import com.activityassistant.mapper.LoginMethodMapper;
 import org.mybatis.spring.SqlSessionFactoryBean;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -30,9 +33,13 @@ import static org.mockito.Mockito.*;
 @EnabledIfSystemProperty(named = "login.test.jdbc", matches = ".+")
 class LoginMethodsDatabaseTest {
     private static final String PASSWORD = "test-password-123";
+    private static final String NEW_PASSWORD = "New-password-123";
     private final LoginProviders providers = mock(LoginProviders.class);
+    private final String phone = "13" + String.format(java.util.Locale.ROOT, "%09d", new java.security.SecureRandom().nextInt(1_000_000_000));
+    private final String email = "member-" + UUID.randomUUID() + "@example.test";
     private JdbcTemplate db;
     private AuthService auth;
+    private LoginMethodMapper loginData;
     private LoginMethods methods;
     private String accountId;
     private String token;
@@ -52,9 +59,10 @@ class LoginMethodsDatabaseTest {
         factory.getConfiguration().addMapper(AuthMapper.class);
         factory.getConfiguration().addMapper(LoginMethodMapper.class);
         auth = new AuthService(new SqlSessionTemplate(factory).getMapper(AuthMapper.class), passwords, app, mock(AuditService.class));
-        methods = new LoginMethods(new SqlSessionTemplate(factory).getMapper(LoginMethodMapper.class), auth, passwords, providers,
+        loginData = new SqlSessionTemplate(factory).getMapper(LoginMethodMapper.class);
+        methods = new LoginMethods(loginData, auth, passwords, providers,
                 new LoginMethodProperties("", "", "test-key", "test-secret", "test-sign", "test-template", "",
-                        "", 465, "", "", "", "活动管家", false),
+                        "smtp.example.test", 465, "test", "test-mail-secret", "test@example.test", "活动管家", false),
                 new DataSourceTransactionManager(dataSource));
         address = UUID.randomUUID().toString();
         accountId = auth.createAccount("login-test-" + address.substring(0, 8), "Test Member", PASSWORD, "participant", "");
@@ -71,7 +79,6 @@ class LoginMethodsDatabaseTest {
     @Test
     void smsBindingChallengeCannotLogInAndLoginChallengeIsSingleUse() {
         when(providers.phoneEnabled()).thenReturn(true);
-        String phone = "13" + String.format(java.util.Locale.ROOT, "%09d", new java.security.SecureRandom().nextInt(1_000_000_000));
         var account = auth.findByRawToken(token).orElseThrow();
         var binding = methods.authorizeBinding(account, token, PASSWORD, address);
         String bindingId = methods.sendCode(phone, binding, address);
@@ -79,6 +86,8 @@ class LoginMethodsDatabaseTest {
         verify(providers).sendPhoneCode(eq(phone), sent.capture());
         String bindingCode = sent.getValue();
         assertThatThrownBy(() -> methods.loginByPhone(bindingId, bindingCode)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> methods.resetPassword("phone", bindingId, bindingCode, NEW_PASSWORD))
+                .isInstanceOf(ApiException.class);
         methods.bindPhone(bindingId, bindingCode, account, token);
         assertThat(methods.bindings(accountId)).containsEntry("bound_phone", phone.substring(0, 3) + "****" + phone.substring(7));
 
@@ -92,6 +101,99 @@ class LoginMethodsDatabaseTest {
         var login = methods.loginByPhone(loginId, loginCode);
         assertThat(auth.findByRawToken(login.token())).contains(account);
         assertThatThrownBy(() -> methods.loginByPhone(loginId, loginCode)).isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void emailLoginUsesNormalizedBindingAndSingleUseCode() {
+        when(providers.emailEnabled()).thenReturn(true);
+        var account = auth.findByRawToken(token).orElseThrow();
+        var binding = methods.authorizeBinding(account, token, PASSWORD, address);
+        String bindingId = methods.sendEmailCode(email.toUpperCase(java.util.Locale.ROOT), binding, address);
+        var sent = ArgumentCaptor.forClass(String.class);
+        verify(providers).sendEmailCode(eq(email), sent.capture());
+        String bindingCode = sent.getValue();
+        assertThatThrownBy(() -> methods.loginByEmail(bindingId, bindingCode)).isInstanceOf(ApiException.class);
+        methods.bindEmail(bindingId, bindingCode, account, token);
+        assertThat(methods.bindings(accountId)).containsEntry("bound_email", "me***@example.test");
+
+        db.update("DELETE FROM login_method_limits WHERE bucket=?", "email:address:" + AuthService.sha256(email));
+        String loginId = methods.sendEmailCode(email, null, address);
+        verify(providers, times(2)).sendEmailCode(eq(email), sent.capture());
+        String loginCode = sent.getValue();
+        assertThat(loginCode).matches("[0-9]{6}");
+        var login = methods.loginByEmail(loginId, loginCode);
+        assertThat(auth.findByRawToken(login.token())).contains(account);
+        assertThatThrownBy(() -> methods.loginByEmail(loginId, loginCode)).isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void unboundResetRequestsReturnChallengeIdsWithoutSendingMessages() {
+        when(providers.phoneEnabled()).thenReturn(true);
+        when(providers.emailEnabled()).thenReturn(true);
+        assertThat(methods.sendPasswordResetCode("phone", phone, address)).matches("[0-9a-f]{32}");
+        assertThat(methods.sendPasswordResetCode("email", email, address)).matches("[0-9a-f]{32}");
+        verify(providers, never()).sendPhoneCode(anyString(), anyString());
+        verify(providers, never()).sendEmailCode(anyString(), anyString());
+        verify(providers, never()).sendPasswordResetEmail(anyString(), anyString());
+    }
+
+    @Test
+    void fiveWrongResetAttemptsInvalidateTheCodeAndLeaveTheSessionIntact() {
+        when(providers.phoneEnabled()).thenReturn(true);
+        loginData.bindMethod(accountId, "phone", phone);
+        String id = methods.sendPasswordResetCode("phone", phone, address);
+        var sent = ArgumentCaptor.forClass(String.class);
+        verify(providers).sendPhoneCode(eq(phone), sent.capture());
+        String correct = sent.getValue();
+        String wrong = "000000".equals(correct) ? "111111" : "000000";
+        for (int attempt = 0; attempt < 5; attempt++) {
+            assertThatThrownBy(() -> methods.resetPassword("phone", id, wrong, NEW_PASSWORD)).isInstanceOf(ApiException.class);
+        }
+        assertThatThrownBy(() -> methods.resetPassword("phone", id, correct, NEW_PASSWORD)).isInstanceOf(ApiException.class);
+        assertThat(auth.findByRawToken(token)).isPresent();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"phone", "email"})
+    void resetRevokesAllSessionsAndPendingCodesAcrossBothChannels(String provider) {
+        when(providers.phoneEnabled()).thenReturn(true);
+        when(providers.emailEnabled()).thenReturn(true);
+        loginData.bindMethod(accountId, "phone", phone);
+        loginData.bindMethod(accountId, "email", email);
+        var account = auth.findByRawToken(token).orElseThrow();
+        String otherToken = auth.createSession(accountId);
+        var sent = ArgumentCaptor.forClass(String.class);
+
+        String loginId = methods.sendEmailCode(email, null, address);
+        verify(providers).sendEmailCode(eq(email), sent.capture());
+        String loginCode = sent.getValue();
+        assertThatThrownBy(() -> methods.resetPassword("email", loginId, loginCode, NEW_PASSWORD)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> methods.sendPasswordResetCode("email", email, address))
+                .isInstanceOf(ApiException.class).hasMessageContaining("频繁");
+        db.update("DELETE FROM login_method_limits WHERE bucket=?", "email:address:" + AuthService.sha256(email));
+
+        String phoneId = methods.sendPasswordResetCode("phone", phone, address);
+        verify(providers).sendPhoneCode(eq(phone), sent.capture());
+        String phoneCode = sent.getValue();
+        String emailId = methods.sendPasswordResetCode("email", email, address);
+        verify(providers).sendPasswordResetEmail(eq(email), sent.capture());
+        String emailCode = sent.getValue();
+        assertThat(phoneCode).matches("[0-9]{6}");
+        assertThat(emailCode).matches("[0-9]{6}");
+        assertThatThrownBy(() -> methods.loginByPhone(phoneId, phoneCode)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> methods.loginByEmail(emailId, emailCode)).isInstanceOf(ApiException.class);
+
+        if ("phone".equals(provider)) methods.resetPassword(provider, phoneId, phoneCode, NEW_PASSWORD);
+        else methods.resetPassword(provider, emailId, emailCode, NEW_PASSWORD);
+        assertThat(auth.findByRawToken(token)).isEmpty();
+        assertThat(auth.findByRawToken(otherToken)).isEmpty();
+        assertThatThrownBy(() -> methods.resetPassword("phone", phoneId, phoneCode, PASSWORD)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> methods.resetPassword("email", emailId, emailCode, PASSWORD)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> methods.loginByEmail(loginId, loginCode)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> auth.login(new ApiModels.LoginRequest(account.username(), PASSWORD), address))
+                .isInstanceOf(ApiException.class);
+        var signedIn = auth.login(new ApiModels.LoginRequest(account.username(), NEW_PASSWORD), address);
+        assertThat(auth.findByRawToken(signedIn.token())).contains(account);
     }
 
     @Test

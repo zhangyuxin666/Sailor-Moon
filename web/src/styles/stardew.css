@@ -110,6 +110,13 @@ input[type=checkbox], input[type=radio] { accent-color: #64813d; }
 .ws-button.dark { color: #fff4cf; border-color: #3d5d29; background: #6a873f; text-shadow: 1px 1px #3e5826; }
 .ws-button.danger { color: #9a3e28; border-color: #b46547; background: #f8d4ac; text-shadow: none; }
 .ws-button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* 登录页和账号设置复用的验证码输入行。 */
+.verification-code { display: grid; gap: 7px; min-width: 0; }
+.verification-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.verification-code-row input { min-width: 0; }
+.verification-code-row .ws-button { min-width: 108px; padding: 6px 10px; margin-bottom: 2px; }
+.verification-note { color: #476022; font-size: 13px; }
 .ws-tag, .ws-pill, .tag-list .tag {
   border-radius: 2px; font-size: 12px; border-color: #cca166;
 }

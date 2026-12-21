@@ -50,7 +50,6 @@ main.valley-screen-account {
 .valley-account-fields .valley-account-tabs button { flex: 1; min-height: 42px; padding: 6px; font-size: 14px; }
 .valley-account-fields .auth-form label { font-size: 14px; }
 .valley-account-fields .auth-form input { font-size: 16px; }
-.valley-account-fields .guest-link { display: block; margin: 12px auto 0; min-height: 36px; }
 .valley-account-fields .valley-account-note { font-size: 13px; color: #644225; }
 .valley-screen-account .valley-manual-grid { grid-template-columns: 1fr; }
 

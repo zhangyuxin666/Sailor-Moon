@@ -103,14 +103,22 @@ Invoke-RestMethod http://127.0.0.1:18080/cluster/node
 Invoke-RestMethod http://127.0.0.1:8000/health/ready
 ```
 
-## 微信扫码与手机号登录
+## 手机号与邮箱登录
 
-启用后，用户先用用户名和密码登录，在「设置 → 登录方式」绑定微信或中国大陆手机号。退出后可在登录页选择微信扫码或短信验证码。绑定方式可以在设置中更换或解绑，登录沿用原有账号权限。
+先用用户名和密码登录，在「设置 → 账号 → 登录方式」输入当前密码并验证中国大陆手机号或邮箱。绑定后即可用对应的 6 位验证码登录原账号，也可在同一处更换或解绑。验证码 5 分钟内有效，同一手机号或邮箱每 60 秒可申请一次。
 
-- 微信扫码登录需要在微信开放平台为已审核的网站应用开通微信登录，将授权回调域设为站点域名。设置 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET`。站点须使用公开 HTTPS，回调为 `https://<域名>/auth/wechat/callback`。生产 Compose 由 `DOMAIN` 生成 `PUBLIC_BASE_URL`。自行部署时设置 `PUBLIC_BASE_URL=https://<域名>` 和 `COOKIE_SECURE=true`。[微信开放平台](https://open.weixin.qq.com/)
+忘记密码时，在「密码登录」选择「忘记密码？」，用已绑定的手机号或邮箱获取找回码并设置新密码。登录码与找回码不能混用。重置成功后，所有设备都要重新登录。未绑定的组织成员可以联系管理者重置临时密码。
+
+短信和邮件可分别启用。将配置写入后端运行环境，使用 Compose 时填写 `.env` 或生产环境的 `.env.production`，然后重新创建后端容器。登录页保留密码、手机号和邮箱三个入口。服务未配置时，选择对应入口可查看说明，无法发送验证码。
+
 - 短信登录使用阿里云号码认证服务，需提供获准的签名和含 `code`、`min` 变量的验证码模板。设置 `SMS_ACCESS_KEY_ID`、`SMS_ACCESS_KEY_SECRET`、`SMS_SIGN_NAME`、`SMS_TEMPLATE_CODE`。指定认证方案时再设置 `SMS_SCHEME_NAME`。RAM 凭据需要 `dypns:SendSmsVerifyCode` 权限。[阿里云接入指南](https://help.aliyun.com/zh/pnvs/use-cases/sms-verify-for-individual-developers)
+- 邮箱登录通过 SMTP 发信。设置 `MAIL_HOST`、`MAIL_USERNAME`、`MAIL_PASSWORD` 和发件地址 `MAIL_FROM`，可用 `MAIL_FROM_NAME` 指定发件人名称。默认使用 `MAIL_PORT=465` 和 `MAIL_SSL=true`。若服务商要求 STARTTLS，按其要求设置端口，并设 `MAIL_SSL=false`、`MAIL_STARTTLS=true`。
 
-把配置写入后端运行环境，Compose 部署使用对应的 `.env` 或 `.env.production`。重新构建并启动后端，Flyway 会应用 V12。凭据未配置时，对应入口显示为暂未启用。自行部署反向代理时，由代理覆盖客户端提交的转发地址头，以保证按 IP 限流有效。
+后端启动时由 Flyway 应用数据库迁移，包括邮箱登录所需的表。自行部署反向代理时，由代理覆盖客户端提交的转发地址头，以保证按 IP 限流有效。
+
+### 微信扫码接口配置
+
+当前登录页未提供扫码入口。使用后端微信接口时，需在[微信开放平台](https://open.weixin.qq.com/)为已审核的网站应用开通微信登录，将授权回调域设为站点域名，并设置 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET`。站点须使用公开 HTTPS，回调为 `https://<域名>/auth/wechat/callback`。生产 Compose 由 `DOMAIN` 生成 `PUBLIC_BASE_URL`。自行部署时设置 `PUBLIC_BASE_URL=https://<域名>` 和 `COOKIE_SECURE=true`。
 
 ## 本地开发
 

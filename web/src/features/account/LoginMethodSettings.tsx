@@ -4,8 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { api, useApi } from '../../lib/api';
 import type { LoginMethodAvailability } from '../../lib/login-methods';
 import DataState from '../../components/DataState';
-import PhoneCodeForm from './PhoneCodeForm';
-import EmailCodeForm from './EmailCodeForm';
+import VerificationCodeForm from './VerificationCodeForm';
 import { useToast } from '../../components/Toast';
 
 interface Bindings extends LoginMethodAvailability {
@@ -41,7 +40,7 @@ export default function LoginMethodSettings() {
   return <section className="ws-panel">
     <div className="ws-panel-title"><div>
       <h2>登录方式</h2>
-      <p>绑定后可使用短信验证码或邮箱验证码登录此账号。</p>
+      <p>绑定后，可通过短信或邮箱验证码登录和找回密码。</p>
     </div></div>
     <DataState loading={loading} error={error} onRetry={reload} />
     {data && <>
@@ -49,11 +48,11 @@ export default function LoginMethodSettings() {
       <p>邮箱 · {data.bound_email ?? (data.email ? '未绑定' : '服务暂未启用')}</p>
       {data.phone && <details>
         <summary>{data.bound_phone ? '更换手机号' : '绑定手机号'}</summary>
-        <PhoneCodeForm onBound={() => { showToast('手机号绑定成功'); reload(); }} />
+        <VerificationCodeForm method="phone" onBound={() => { showToast('手机号绑定成功'); reload(); }} />
       </details>}
       {data.email && <details>
         <summary>{data.bound_email ? '更换邮箱' : '绑定邮箱'}</summary>
-        <EmailCodeForm onBound={() => { showToast('邮箱绑定成功'); reload(); }} />
+        <VerificationCodeForm method="email" onBound={() => { showToast('邮箱绑定成功'); reload(); }} />
       </details>}
       {(data.bound_phone || data.bound_email) && <form className="ws-form" onSubmit={event => event.preventDefault()}>
         <label>当前密码（解绑登录方式时验证）

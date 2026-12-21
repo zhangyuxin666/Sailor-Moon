@@ -176,8 +176,10 @@ public interface AuthMapper {
             """)
     void createSecurity(@Param("accountId") String accountId, @Param("forceChange") int forceChange, @Param("now") String now);
 
-    // 重置密码和主动改密都按账号撤销全部会话，这与按摘要退出单台设备不同。
+    // 改密时同时清除各渠道未使用的验证码，防止旧验证码再次登录或覆盖新密码。
     @Delete("""
+            WITH revoke_phone AS (DELETE FROM phone_login_challenges WHERE account_id=#{accountId}),
+                 revoke_email AS (DELETE FROM email_login_challenges WHERE account_id=#{accountId})
             DELETE
             FROM auth_sessions
             WHERE account_id=#{accountId}

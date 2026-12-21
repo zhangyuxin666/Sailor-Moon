@@ -87,6 +87,14 @@ public interface LoginMethodMapper {
         return Optional.ofNullable(consumeEmailCodeRow(expectedHash, id, bindingSession, verifiedHash));
     }
 
+    // 仅用于确定需要锁定的账号，实际授权仍须原子校验并消费验证码。
+    @Select("""
+            SELECT account_id FROM phone_login_challenges WHERE #{provider}='phone' AND id=#{id}
+            UNION ALL
+            SELECT account_id FROM email_login_challenges WHERE #{provider}='email' AND id=#{id}
+            """)
+    String findChallengeOwner(@Param("provider") String provider, @Param("id") String id);
+
     @Insert("""
             INSERT INTO wechat_login_states (state, browser_hash, binding_account_id, binding_session_hash, expires_at)
             VALUES (#{state}, #{browserHash}, #{accountId}, #{sessionHash}, CURRENT_TIMESTAMP + INTERVAL '10 minutes')

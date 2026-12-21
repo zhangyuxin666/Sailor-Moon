@@ -157,7 +157,7 @@
 | 前端入口 | [`web/src/vite-env.d.ts`](../web/src/vite-env.d.ts) | 声明 Vite 前端构建环境类型 |
 | 前端业务 | [`web/src/features/account/Login.tsx`](../web/src/features/account/Login.tsx) | 展示登录和注册流程、登录方式切换 |
 | 前端业务 | [`web/src/features/account/LoginMethodSettings.tsx`](../web/src/features/account/LoginMethodSettings.tsx) | 显示和管理微信与手机绑定 |
-| 前端业务 | [`web/src/features/account/PhoneCodeForm.tsx`](../web/src/features/account/PhoneCodeForm.tsx) | 复用手机号和验证码输入、发送交互 |
+| 前端业务 | [`web/src/features/account/VerificationCodeForm.tsx`](../web/src/features/account/VerificationCodeForm.tsx) | 手机号和邮箱的登录、绑定与密码找回 |
 | 前端业务 | [`web/src/features/account/Privacy.tsx`](../web/src/features/account/Privacy.tsx) | 呈现隐私信息和相关页面操作 |
 | 前端业务 | [`web/src/features/account/Settings.tsx`](../web/src/features/account/Settings.tsx) | 提供账号设置、改密和其他账号管理入口 |
 | 前端业务 | [`web/src/features/account/StardewLoginScene.tsx`](../web/src/features/account/StardewLoginScene.tsx) | 渲染登录页主题场景 |

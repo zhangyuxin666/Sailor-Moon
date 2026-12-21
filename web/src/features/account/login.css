@@ -1,0 +1,138 @@
+/* 与左侧衣橱等高时固定表单起点，切换方式和显示提示都不会推移按钮。 */
+@media (min-width: 741px) {
+  .profile-layout[data-creating=false] .valley-account-fields {
+    align-self: start;
+    padding-top: 50px;
+  }
+  .profile-layout[data-creating=false] .valley-account-fields[data-resetting=true] { padding-top: 8px; }
+}
+.login-welcome {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  font-size: 21px;
+  color: #674025;
+  letter-spacing: .06em;
+}
+.login-welcome::before, .login-welcome::after {
+  content: '';
+  flex: 1;
+  height: 8px;
+  background: linear-gradient(#bc8545 0 0) right center / 8px 8px no-repeat,
+              linear-gradient(#dcb374 0 0) center / 100% 2px no-repeat;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, calc(100% - 8px) 40%, calc(100% - 4px) 0,
+    100% 50%, calc(100% - 4px) 100%, calc(100% - 8px) 60%, calc(100% - 8px) 100%, 0 100%);
+}
+.login-welcome::after { transform: scaleX(-1); }
+.valley-login-methods {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(6px, 1vw, 12px);
+  margin-bottom: 22px;
+}
+.valley-login-methods button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-height: 86px;
+  padding: 8px 2px;
+  border: 2px solid #ad7641;
+  color: #6c4125;
+  background: #ffdf9f;
+  box-shadow: inset 2px 2px #fff6cd, inset -2px -2px #e1ac63, 0 3px #88532c;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.valley-login-methods button[aria-pressed=false]:hover:not(:disabled) { background: #ffecbc; }
+.valley-login-methods button[aria-pressed=true] {
+  color: #fffbe1;
+  background: #587a36;
+  border-color: #395423;
+  box-shadow: inset 2px 2px #96b656, inset -2px -2px #49642c, 0 3px #354a23;
+  text-shadow: 0 1px #324a22;
+}
+.valley-login-methods button:disabled { cursor: wait; }
+.valley-login-methods svg { filter: drop-shadow(0 2px #86582340); }
+.valley-account-fields .auth-form div.profile-password { position: relative; display: grid; gap: 7px; }
+.valley-account-fields .forgot-password {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: #466628;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.profile-layout[data-creating=false] .valley-account-fields .auth-form {
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.profile-layout[data-creating=false] .auth-form input {
+  font-size: 16px;
+  font-weight: 400;
+  min-height: 46px;
+}
+.profile-layout[data-creating=false] .auth-form input:focus { border-color: #65883d; }
+.profile-layout[data-creating=false] .auth-form > button { gap: 10px; font-size: 16px; font-weight: 600; }
+.profile-layout[data-creating=false] .auth-form > button:disabled { cursor: not-allowed; }
+.profile-layout[data-creating=false] .auth-form input:disabled { background: #f4e3bd; }
+.reset-password-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.reset-password-fields label { min-width: 0; }
+.login-links, .login-return {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 22px;
+  padding-top: 10px;
+  border-top: 2px solid #e2be81;
+  font-size: 14px;
+}
+.login-links button:first-child, .login-return button { color: #476326; font-weight: 600; }
+.login-links button, .login-return button { min-height: 40px; }
+.login-return { justify-content: center; margin-top: 14px; padding-top: 6px; }
+.profile-layout .valley-account-fields[data-resetting=true] .auth-form { gap: 12px; }
+.valley-account-fields[data-resetting=true] .login-welcome { margin-bottom: 10px; }
+.valley-account-fields[data-resetting=true] .valley-login-methods { margin-bottom: 14px; }
+.valley-account-fields[data-resetting=true] .valley-login-methods button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 58px;
+}
+.login-success, .login-method-status {
+  padding: 10px 12px;
+  color: #465b27;
+  background: #e8edba;
+  border: 2px solid #a3ac60;
+  font-size: 14px;
+}
+.login-method-status {
+  min-height: 235px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 18px;
+  color: #764c2c;
+  background: #fff3d1;
+  border-color: #dbb678;
+}
+.login-method-status strong { font-size: 16px; }
+.login-method-status p { line-height: 1.7; margin: 0; text-wrap: balance; }
+@media (max-width: 740px) {
+  .login-welcome { font-size: 17px; margin-bottom: 12px; }
+  .valley-login-methods { margin-bottom: 18px; }
+  .valley-login-methods button { min-height: 76px; font-size: 14px; }
+  .valley-login-methods svg { width: 26px; height: 26px; }
+  .valley-account-fields[data-resetting=true] .valley-login-methods button { gap: 6px; }
+  .login-links, .login-return { margin-top: 16px; padding-top: 6px; }
+}
+@media (max-width: 365px) {
+  .valley-login-methods button { font-size: 13px; }
+  .reset-password-fields { grid-template-columns: minmax(0, 1fr); }
+}

@@ -9,9 +9,10 @@ import DataState from '../../components/DataState';
 import { loginDestination, passwordChangeRequired } from '../../lib/auth-policy';
 import ValleyCharacterEditor from '../../components/ValleyCharacterEditor';
 import StardewLoginScene from './StardewLoginScene';
-import PhoneCodeForm from './PhoneCodeForm';
-import EmailCodeForm from './EmailCodeForm';
+import LoginMethodPicker, { type LoginMethod } from './LoginMethodPicker';
+import VerificationCodeForm from './VerificationCodeForm';
 import type { LoginMethodAvailability } from '../../lib/login-methods';
+import './login.css';
 
 // 角色卡仅用于注册。登录后的真实身份来自后端，游客只查看演示数据。
 type Role = 'manager' | 'participant';
@@ -34,8 +35,10 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   // 创建账号与登录共用表单。可用的额外登录方式由服务端配置决定。
   const [creating, setCreating] = useState(false);
-  const [method, setMethod] = useState<'password' | 'phone' | 'email'>('password');
-  const { data: methods, error: methodsError, reload: reloadMethods } =
+  const [method, setMethod] = useState<LoginMethod>('password');
+  const [resetting, setResetting] = useState(false);
+  const [recovered, setRecovered] = useState(false);
+  const { data: methods, loading: methodsLoading, error: methodsError, reload: reloadMethods } =
     useApi(() => api<LoginMethodAvailability>('/auth/login-methods'));
   const hash = location.hash || location.state?.from?.hash || '';
   const invite = /^#join=[a-f0-9]{12}$/i.test(hash) ? hash : '';
@@ -57,13 +60,21 @@ export default function Login() {
   const [acceptPrivacy, setAcceptPrivacy] = useState(false);
   // 只有已初始化、非新建账号等条件满足时才展示对应登录入口，防止首次建号流程混入其他方式。
   const newUser = creating || !initialized;
-  const showMethods = !newUser;
+  function selectMethod(next: LoginMethod) {
+    setMethod(next);
+    setPassword('');
+    setError('');
+    setRecovered(false);
+  }
+  function switchRecovery(active: boolean) {
+    setResetting(active);
+    selectMethod(active ? (methods?.email && !methods.phone ? 'email' : 'phone') : 'password');
+  }
   function switchMode(register: boolean) {
     if (creating === register) return;
     setCreating(register);
-    setPassword('');
+    selectMethod('password');
     setConfirmPassword('');
-    setError('');
   }
   const passwordChanged = (location.state as { passwordChanged?: boolean } | null)?.passwordChanged === true;
   // 进入登录页先检查已有会话。已登录就按强制改密状态跳转；尚未初始化时引导创建首位管理者。
@@ -126,50 +137,66 @@ export default function Login() {
           <ValleyCharacterEditor value={outfit} onChange={setOutfit} previewOnly={!newUser} disabled={submitting}
             name={newUser ? displayName || username : '登录后使用账号保存的造型'}
             role={newUser ? (role === 'manager' ? '管理者' : '参与者') : ''} />
-          <div className="valley-account-fields">
-            {initialized && <div className="valley-account-tabs" role="group" aria-label="账号操作">
+          <div className="valley-account-fields" data-resetting={resetting}>
+            {newUser && initialized && <div className="valley-account-tabs" role="group" aria-label="账号操作">
               <button type="button" disabled={submitting} aria-pressed={!creating} onClick={() => switchMode(false)}>登录</button>
               <button type="button" disabled={submitting} aria-pressed={creating} onClick={() => switchMode(true)}>注册 · 创建角色档案</button>
             </div>}
             {newUser && initialized && !invite && <div className="valley-role-picker" role="group" aria-label="选择身份">
               {roles.map(item => <button type="button" key={item.id} aria-pressed={role === item.id} disabled={submitting} onClick={() => { setRole(item.id); setError(''); }}><strong>{item.name}</strong><small>{item.description}</small></button>)}
             </div>}
-            {invite && initialized && <p className="valley-account-note">{newUser ? '将注册参与者账号，完成后请确认加入班级。' : '已收到班级邀请，请用参与者账号登录后确认加入。'}</p>}
-            {passwordChanged && <p role="status">密码已更新，请重新登录。</p>}
-            {/* 登录方式取决于服务端是否已配置。未启用的方式不可直接发起认证。 */}
-            {showMethods && (methods?.phone || methods?.email) && <>
-              <div className="valley-account-tabs valley-login-methods" role="group" aria-label="登录方式">
-                <button type="button" aria-pressed={method === 'password'} disabled={submitting}
-                  onClick={() => { setMethod('password'); setError(''); }}>用户名密码</button>
-                {methods?.phone && <button type="button" aria-pressed={method === 'phone'} disabled={submitting || !methods?.phone}
-                  onClick={() => { setMethod('phone'); setError(''); }}>手机号登录</button>}
-                {methods?.email && <button type="button" aria-pressed={method === 'email'} disabled={submitting || !methods?.email}
-                  onClick={() => { setMethod('email'); setError(''); }}>邮箱登录</button>}
-              </div>
-              {method !== 'password' && <p className="valley-account-note">请使用已在设置中绑定的{method === 'phone' ? '手机号' : '邮箱'}。</p>}
+            {!newUser && <>
+              <h3 className="login-welcome">{resetting ? '找回密码' : '欢迎回到山谷'}</h3>
+              <LoginMethodPicker value={method} disabled={submitting} resetting={resetting}
+                onChange={next => { if (method !== next) selectMethod(next); }} />
             </>}
-            {showMethods && methodsError && <button type="button" className="valley-text-button" onClick={reloadMethods}>重试加载验证码登录</button>}
-            {/* 手机号登录由单独组件处理验证码。其余情况提交当前密码或新建账号表单。 */}
-            {showMethods && method === 'phone' && methods?.phone ? <>
-              {error && <div className="auth-error" role="alert">{error}</div>}
-              <PhoneCodeForm onLogin={finishCodeLogin} onBusyChange={setSubmitting} />
-            </> : showMethods && method === 'email' && methods?.email ? <>
-              {error && <div className="auth-error" role="alert">{error}</div>}
-              <EmailCodeForm onLogin={finishCodeLogin} onBusyChange={setSubmitting} />
-            </> : <form className={newUser ? "auth-form profile-form" : "auth-form"} onSubmit={handleSubmit}>
+            {invite && initialized && !resetting && <p className="valley-account-note">{newUser ? '将注册参与者账号，完成后请确认加入班级。' : '已收到班级邀请，请用参与者账号登录后确认加入。'}</p>}
+            {!newUser && method === 'password' && (passwordChanged || recovered) &&
+              <p className="login-success" role="status">密码已更新，请使用新密码登录。</p>}
+            {!newUser && method !== 'password' && !methods?.[method] &&
+              <div className="login-method-status" role="status">
+                {methodsLoading ? '正在检查验证码服务…' : methodsError ? <>
+                  <strong>暂时无法获取验证方式</strong>
+                  <button className="ws-button light" type="button" onClick={reloadMethods}>重新加载</button>
+                </> : <>
+                  <strong>{method === 'phone' ? '短信' : '邮箱'}验证码服务暂未启用</strong>
+                  {resetting
+                    ? <p>{methods?.phone || methods?.email ? '请切换到另一种已绑定的验证方式。' : '若你是组织成员，请联系管理者重置密码。'}</p>
+                    : <>
+                      <p>服务启用后，可在「设置 → 账号」绑定{method === 'phone' ? '手机号' : '邮箱'}。</p>
+                      <button className="ws-button light" type="button" onClick={() => selectMethod('password')}>使用密码登录</button>
+                    </>}
+                </>}
+              </div>}
+            {!newUser && (['phone', 'email'] as const).map(provider => methods?.[provider] &&
+              <VerificationCodeForm key={provider + (resetting ? '-reset' : '-login')} method={provider}
+                active={method === provider} onBusyChange={setSubmitting}
+                {...(resetting ? { onReset: () => { switchRecovery(false); setRecovered(true); } } : { onLogin: finishCodeLogin })} />
+            )}
+            {(newUser || method === 'password') && <form className={newUser ? "auth-form profile-form" : "auth-form"} onSubmit={handleSubmit}>
                 {!initialized && <p className="valley-account-note">首次使用，请先创建管理者和组织。</p>}
                 {/* 注册需要显示姓名，管理者还可填写组织名称。参与者由管理者后续加入班级。 */}
                 {newUser && <label>姓名<input autoComplete="name" required maxLength={40} value={displayName} onChange={e => setDisplayName(e.target.value)} /></label>}
                 {newUser && (!initialized || (!invite && role === 'manager')) && <label>组织名称<input required maxLength={80} value={organizationName} placeholder="例如：软件工程五班" onChange={e => setOrganizationName(e.target.value)} /></label>}
-                <label>用户名<input autoComplete="username" required minLength={newUser ? 3 : 1} maxLength={40} pattern={newUser ? '[A-Za-z0-9_\\-]{3,40}' : undefined} title={newUser ? '3—40位英文字母、数字、下划线或短横线' : undefined} value={username} onChange={e => setUsername(e.target.value)} /></label>
-                <label className="profile-password">密码<input type="password" autoComplete={newUser ? 'new-password' : 'current-password'} required minLength={newUser ? 8 : 1} maxLength={128} placeholder={newUser ? '至少8位' : undefined} value={password} onChange={e => setPassword(e.target.value)} /></label>
+                <label>用户名<input autoComplete="username" required minLength={newUser ? 3 : 1} maxLength={40} placeholder={newUser ? undefined : '请输入用户名'} pattern={newUser ? '[A-Za-z0-9_\\-]{3,40}' : undefined} title={newUser ? '3—40位英文字母、数字、下划线或短横线' : undefined} value={username} onChange={e => setUsername(e.target.value)} /></label>
+                <div className="profile-password">
+                  <label htmlFor="account-password">密码</label>
+                  <input id="account-password" type="password" autoComplete={newUser ? 'new-password' : 'current-password'} required minLength={newUser ? 8 : 1} maxLength={128} placeholder={newUser ? '至少8位' : '请输入密码'} value={password} onChange={e => setPassword(e.target.value)} />
+                  {!newUser && <button type="button" className="valley-text-button forgot-password" disabled={submitting}
+                    onClick={() => switchRecovery(true)}>忘记密码？</button>}
+                </div>
                 {newUser && <label className="profile-password">确认密码<input type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>}
                 {newUser ? <label className="privacy-check"><input type="checkbox" required checked={acceptPrivacy} onChange={e => setAcceptPrivacy(e.target.checked)} />我已阅读并同意 <Link to="/privacy" target="_blank">隐私政策与用户协议</Link></label> : null}
                 {newUser && !invite && role === 'participant' && <p className="valley-account-note">已有班级账号请直接登录。自行注册后，可在首页输入老师提供的邀请码加入班级。</p>}
               {error && <div className="auth-error" role="alert">{error}</div>}
               <button type="submit" disabled={submitting}>{submitting ? '请稍候…' : newUser ? '保存档案并登录' : '登录'} <b aria-hidden="true">→</b></button>
             </form>}
-            {!newUser && <button type="button" className="valley-text-button guest-link" disabled={submitting} onClick={() => setGuestTour(true)}>游客体验</button>}
+            {!newUser && (resetting ? <div className="login-return">
+              <button type="button" className="valley-text-button" disabled={submitting} onClick={() => switchRecovery(false)}><span aria-hidden="true">← </span>返回登录</button>
+            </div> : <div className="login-links">
+              <button type="button" className="valley-text-button" disabled={submitting} onClick={() => switchMode(true)}>注册 · 创建角色档案</button>
+              <button type="button" className="valley-text-button" disabled={submitting} onClick={() => setGuestTour(true)}>游客体验</button>
+            </div>)}
           </div>
         </div>
       </>}

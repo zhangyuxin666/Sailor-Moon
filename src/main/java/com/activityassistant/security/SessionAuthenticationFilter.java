@@ -30,7 +30,8 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
     // 写请求使用单独的白名单，不能因为某路径允许 GET 就同时允许 POST。
     private static final Set<String> AUTH_POST_PATHS = Set.of(
             "/auth/login", "/auth/bootstrap", "/auth/change-password", "/auth/logout",
-            "/auth/phone/code", "/auth/phone/login", "/auth/email/code", "/auth/email/login", "/auth/wechat/start");
+            "/auth/phone/code", "/auth/phone/login", "/auth/email/code", "/auth/email/login", "/auth/wechat/start",
+            "/auth/password-reset/phone/code", "/auth/password-reset/email/code", "/auth/password-reset");
 
     private final AuthService authService;
 

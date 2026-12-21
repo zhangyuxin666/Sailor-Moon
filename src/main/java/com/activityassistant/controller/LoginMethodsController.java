@@ -1,4 +1,4 @@
-// 提供微信扫码、手机号验证码及绑定和解绑接口。
+// 提供扫码登录、验证码登录、绑定与密码找回接口。
 
 package com.activityassistant.controller;
 
@@ -77,6 +77,22 @@ class LoginMethodsController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.SET_COOKIE, AuthController.sessionCookie(properties, result.token()).toString())
                 .body(result.account().toPublicMap());
+    }
+
+    @PostMapping("/auth/password-reset/phone/code")
+    Map<String, String> sendPhoneReset(@Valid @RequestBody Phone body, HttpServletRequest request) {
+        return Map.of("challenge_id", methods.sendPasswordResetCode("phone", body.phone(), request.getRemoteAddr()));
+    }
+
+    @PostMapping("/auth/password-reset/email/code")
+    Map<String, String> sendEmailReset(@Valid @RequestBody EmailAddress body, HttpServletRequest request) {
+        return Map.of("challenge_id", methods.sendPasswordResetCode("email", body.email(), request.getRemoteAddr()));
+    }
+
+    @PostMapping("/auth/password-reset")
+    ResponseEntity<Void> resetPassword(@Valid @RequestBody PasswordReset body) {
+        methods.resetPassword(body.provider(), body.challengeId(), body.code(), body.newPassword());
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     @PostMapping("/account/login-methods/phone/code")
@@ -170,5 +186,9 @@ class LoginMethodsController {
                         @NotBlank @Size(max = 128) String password) {}
     record EmailCode(@NotNull @Pattern(regexp = "[a-f0-9]{32}") String challengeId,
                      @NotNull @Pattern(regexp = "[0-9]{6}") String code) {}
+    record PasswordReset(@NotNull @Pattern(regexp = "phone|email") String provider,
+                         @NotNull @Pattern(regexp = "[a-f0-9]{32}") String challengeId,
+                         @NotNull @Pattern(regexp = "[0-9]{6}") String code,
+                         @NotBlank @Size(min = 8, max = 128) String newPassword) {}
     record Password(@NotBlank @Size(max = 128) String password) {}
 }

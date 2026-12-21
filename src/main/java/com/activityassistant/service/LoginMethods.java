@@ -1,4 +1,4 @@
-// 处理短信或微信登录与绑定、验证码及 OAuth 状态等业务规则。
+// 处理登录、绑定、找回密码和验证码。
 
 package com.activityassistant.service;
 
@@ -80,6 +80,18 @@ public class LoginMethods {
     }
 
     public String sendCode(String phone, Binding binding, String address) {
+        return sendCode(phone, binding, address, false);
+    }
+
+    public String sendPasswordResetCode(String provider, String subject, String address) {
+        return switch (provider) {
+            case "phone" -> sendCode(subject, null, address, true);
+            case "email" -> sendEmailCode(subject, null, address, true);
+            default -> throw ApiException.badRequest("不支持的找回方式");
+        };
+    }
+
+    private String sendCode(String phone, Binding binding, String address, boolean reset) {
         requireEnabled(providers.phoneEnabled(), "手机号登录暂未启用");
         reserve(ipLimit("sms", address, 60, 3600),
                 new Limit("sms:phone:" + AuthService.sha256(phone), 1, 60),
@@ -91,11 +103,16 @@ public class LoginMethods {
         reserve(new Limit("sms:total", 300, 3600));
         String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
         providers.sendPhoneCode(phone, code);
-        loginData.createPhoneChallenge(id, accountId, phone, binding == null ? null : binding.sessionHash(), codeHash(id, code));
+        loginData.createPhoneChallenge(id, accountId, phone, binding == null ? null : binding.sessionHash(),
+                reset ? resetCodeHash("phone", id, code) : codeHash(id, code));
         return id;
     }
 
     public String sendEmailCode(String email, Binding binding, String address) {
+        return sendEmailCode(email, binding, address, false);
+    }
+
+    private String sendEmailCode(String email, Binding binding, String address, boolean reset) {
         requireEnabled(providers.emailEnabled(), "邮箱登录暂未启用");
         String normalized = normalizeEmail(email);
         if (!EMAIL_PATTERN.matcher(normalized).matches()) {
@@ -116,11 +133,44 @@ public class LoginMethods {
         if (accountId == null) return id;
         reserve(new Limit("email:total", 300, 3600));
         String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
-        providers.sendEmailCode(normalized, code);
+        if (reset) providers.sendPasswordResetEmail(normalized, code);
+        else providers.sendEmailCode(normalized, code);
         loginData.createEmailChallenge(id, accountId, normalized,
                 binding == null ? null : binding.sessionHash(),
-                codeHash(id, code, properties.mailPassword()));
+                reset ? resetCodeHash("email", id, code) : codeHash(id, code, properties.mailPassword()));
         return id;
+    }
+
+    // 找回码与登录码共用限流、有效期和尝试次数。用途及渠道参与校验，绑定码另受会话限制。
+    private String resetCodeHash(String provider, String id, String code) {
+        String secret = "phone".equals(provider) ? properties.smsAccessKeySecret() : properties.mailPassword();
+        return codeHash("password-reset:" + provider + ":" + id, code, secret);
+    }
+
+    public void resetPassword(String provider, String id, String code, String newPassword) {
+        switch (provider) {
+            case "phone" -> requireEnabled(providers.phoneEnabled(), "手机号找回暂未启用");
+            case "email" -> requireEnabled(providers.emailEnabled(), "邮箱找回暂未启用");
+            default -> throw invalidCode();
+        }
+        String hash = resetCodeHash(provider, id, code);
+        Boolean changed = transaction.execute(status -> {
+            // 和解绑、主动改密保持相同的锁顺序。另一个请求改密后，旧验证码已被清除。
+            String accountId = loginData.findChallengeOwner(provider, id);
+            if (accountId == null) return false;
+            var account = loginData.lockActiveAccount(accountId).orElse(null);
+            if (account == null) return false;
+            var challenge = ("phone".equals(provider)
+                    ? loginData.consumeCode(hash, id, null, hash)
+                    : loginData.consumeEmailCode(hash, id, null, hash)).orElse(null);
+            if (challenge == null || !Boolean.TRUE.equals(challenge.get("verified"))
+                    || !accountId.equals(challenge.get("account_id"))
+                    || !accountId.equals(accountFor(provider, (String) challenge.get(provider)))) return false;
+            auth.recoverPassword(accountId, (String) account.get("password_hash"), newPassword);
+            return true;
+        });
+        // 错码先提交尝试次数，再返回统一错误，不能让异常回滚失败计数。
+        if (!Boolean.TRUE.equals(changed)) throw invalidCode();
     }
 
     public AuthService.LoginResult loginByPhone(String id, String code) {

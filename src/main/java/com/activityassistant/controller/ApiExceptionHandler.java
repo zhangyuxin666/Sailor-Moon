@@ -30,6 +30,8 @@ public class ApiExceptionHandler {
     // 表单字段名映射为中文，参数校验失败时用户可以直接定位输入项。
     private static final Map<String, String> FIELD_NAMES = Map.ofEntries(
             Map.entry("username", "用户名"), Map.entry("password", "密码"),
+            Map.entry("newPassword", "新密码"), Map.entry("currentPassword", "当前密码"),
+            Map.entry("email", "邮箱地址"), Map.entry("phone", "手机号"),
             Map.entry("display_name", "显示名称"), Map.entry("student_no", "学号"),
             Map.entry("role", "账号角色"), Map.entry("class_id", "班级"),
             Map.entry("text", "活动需求"), Map.entry("q", "搜索内容"));
@@ -138,10 +140,10 @@ public class ApiExceptionHandler {
         } catch (RuntimeException ignored) {
             // 获取组织上下文失败时保留原始请求错误，不能被辅助查询覆盖。
         }
-        // 同时检查框架匹配到的路由和实际请求路径。个人电话接口不记录原始异常消息和堆栈。
-        boolean privateForm = "/auth/workspace/contact".equals(request.getAttribute(
-                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE))
-                || String.valueOf(request.getRequestURI()).endsWith("/auth/workspace/contact");
+        // 校验异常可能含被拒绝的密码、验证码或联系方式，敏感表单只记录对外提示。
+        boolean privateForm = privateForm(String.valueOf(request.getAttribute(
+                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)))
+                || privateForm(String.valueOf(request.getRequestURI()));
         // 分离可见提示与内部诊断，匿名请求也保留追踪号。这里只写错误日志，业务审计由切面负责。
         logs.recordError(traceId, organizationId, account == null ? null : account.id(),
                 account == null ? "anonymous" : account.username(), clientIp(request),
@@ -157,6 +159,12 @@ public class ApiExceptionHandler {
         body.put("trace_id", traceId);
         body.putAll(extra);
         return ResponseEntity.status(status).body(body);
+    }
+
+    private boolean privateForm(String path) {
+        return path.endsWith("/auth/workspace/contact") || path.contains("/auth/password-reset")
+                || path.contains("/auth/phone/") || path.contains("/auth/email/")
+                || path.contains("/account/login-methods");
     }
 
     // 优先使用当前请求保存的追踪号，取不到再查看线程上下文。

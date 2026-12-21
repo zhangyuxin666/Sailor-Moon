@@ -106,14 +106,22 @@ class LoginProviders {
     }
 
     void sendEmailCode(String email, String code) {
+        sendEmailCode(email, code, "活动管家邮箱验证码");
+    }
+
+    void sendPasswordResetEmail(String email, String code) {
+        sendEmailCode(email, code, "活动管家重置密码验证码");
+    }
+
+    private void sendEmailCode(String email, String code, String subject) {
         if (!emailEnabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "邮箱登录暂未启用");
         try {
             MimeMessage message = mail.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
             helper.setFrom(settings.mailFrom(), settings.mailSenderName());
             helper.setTo(email);
-            helper.setSubject("活动管家邮箱验证码");
-            helper.setText("您的活动管家邮箱验证码为：" + code + "，5 分钟内有效。请勿泄露给他人。", false);
+            helper.setSubject(subject);
+            helper.setText("您的" + subject + "为 " + code + "，5 分钟内有效。请勿泄露给他人。若非本人操作，请忽略此邮件。", false);
             mail.send(message);
         } catch (Exception exception) {
             // Never expose SMTP credentials or provider details to the browser.
