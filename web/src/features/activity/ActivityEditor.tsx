@@ -1,4 +1,4 @@
-// 编辑活动字段、问题及生成的活动草案。
+// 新建活动，并在同一个编辑页核对、保存和发布已有草稿。
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
@@ -13,6 +13,14 @@ import type { ClassInfo, DashboardData, DraftDetail, DraftItem, PublicFormField,
 
 type Mode = 'choose' | 'ai' | 'manual';
 
+const draftNames = { activity: '活动', assignment: '作业', survey: '问卷', notice: '班级通知' };
+
+function resultTarget(result: Pick<DraftItem, 'result_type' | 'result_id'>) {
+  if (result.result_type === 'todo') return '/assignments';
+  if (result.result_type === 'notice') return '/chat';
+  return result.result_id ? '/activity/' + encodeURIComponent(result.result_id) : '/activity';
+}
+
 export default function ActivityEditor() {
   const [params] = useSearchParams();
   const draftId = params.get('draft');
@@ -21,10 +29,9 @@ export default function ActivityEditor() {
 
 function ExistingDraft({ id }: { id: string }) {
   const { data, loading, error, reload } = useApi(() => api<DraftItem>('/agent/drafts/' + encodeURIComponent(id)), [id]);
-  if (!data) return <DataState loading={loading} error={error} onRetry={reload} loadingText="正在读取活动草稿…" />;
-  if (data.status === 'published') return <Navigate to={data.result_type === 'activity' && data.result_id ? '/activity/' + data.result_id : '/activity'} replace />;
-  if (data.draft.intent_type !== 'activity') return <Navigate to={'/agent?draft=' + encodeURIComponent(id)} replace />;
-  return <ActivityForm draft={data} classId={data.class_id ?? ''} />;
+  if (!data) return <DataState loading={loading} error={error} onRetry={reload} loadingText="正在读取草稿…" />;
+  if (data.status === 'published') return <Navigate to={resultTarget(data)} replace />;
+  return <DraftForm draft={data} classId={data.class_id ?? ''} />;
 }
 
 function NewActivity() {
@@ -74,7 +81,7 @@ function NewActivity() {
     }
   }
 
-  if (mode === 'manual') return <ActivityForm classes={classes} classId={classId} onBack={() => setMode('choose')} />;
+  if (mode === 'manual') return <DraftForm classes={classes} classId={classId} onBack={() => setMode('choose')} />;
 
   return <div className="workspace-page workspace-editor">
     <Link className="ws-button light workspace-back" to="/activity">‹ 返回活动管理</Link>
@@ -133,18 +140,25 @@ function ClassSelect({ classes, value, onChange }: { classes: ClassInfo[]; value
   </label>;
 }
 
-function ActivityForm({ draft, classId, classes, onBack }: {
+function DraftForm({ draft, classId, classes, onBack }: {
   draft?: DraftItem; classId: string; classes?: ClassInfo[]; onBack?: () => void;
 }) {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  // 手写或 AI 生成的始终是活动。应用模板和继续编辑时以服务端的草稿类型为准。
+  const intent = draft?.draft.intent_type ?? 'activity';
+  const name = draftNames[intent];
+  const isActivity = intent === 'activity';
+  const isAssignment = intent === 'assignment';
+  const isSurvey = intent === 'survey';
   const [saved, setSaved] = useState(draft);
   const [targetClass, setTargetClass] = useState(classId);
   const [title, setTitle] = useState(draft?.draft.title ?? '');
   const [description, setDescription] = useState(draft?.draft.description || draft?.draft.summary || '');
-  const [eventTime, setEventTime] = useState(isoToLocal(draft?.draft.event_time));
-  const [notifyClass, setNotifyClass] = useState(draft?.draft.workflow.publish_message ?? true);
-  const [createForm, setCreateForm] = useState(draft?.draft.workflow.create_form ?? false);
+  const [time, setTime] = useState(isoToLocal(isAssignment ? draft?.draft.deadline : draft?.draft.event_time));
+  const [workflow, setWorkflow] = useState(draft?.draft.workflow ?? { publish_message: true });
+  const notifyClass = workflow.publish_message ?? (isActivity || intent === 'notice');
+  const createForm = isSurvey || (isActivity && !!workflow.create_form);
   const [fields, setFields] = useState<PublicFormField[]>(registrationQuestions(draft?.draft.form_fields ?? []));
   const initialAnswers = draft?.draft.input as { answers?: Record<string, string> } | undefined;
   const [answers, setAnswers] = useState(initialAnswers?.answers ?? {});
@@ -157,9 +171,11 @@ function ActivityForm({ draft, classId, classes, onBack }: {
     return () => { mounted.current = false; };
   }, []);
   const savedPayload = useRef('');
-  const questions = [...new Set(draft?.draft.missing_information ?? [])].filter((question) => !/活动时间|活动日期|开始时间|event_time/.test(question));
+  const questions = isActivity || isSurvey ? [...new Set(draft?.draft.missing_information ?? [])]
+    .filter((question) => !/活动时间|活动日期|开始时间|event_time/.test(question)) : [];
   const tasks = draft?.draft.execution_plan?.tasks ?? [];
-  const generation = draft?.draft.execution_plan?.generation;
+  const materials = draft?.draft.execution_plan?.materials ?? [];
+  const generation = draft?.draft.execution_plan?.generation ?? draft?.draft.generation;
 
   function updateField(name: string, changes: Partial<PublicFormField>) {
     setFields((items) => items.map((item) => item.name === name ? { ...item, ...changes } : item));
@@ -177,17 +193,26 @@ function ActivityForm({ draft, classId, classes, onBack }: {
     setAction(publish ? 'publish' : 'save');
     setError('');
     try {
-      if (!targetClass || !title.trim()) throw new Error('请选择班级并填写活动标题');
-      if (publish && !eventTime) throw new Error('请填写活动时间');
-      const formFields = createForm ? validateFormFields(fields) : [];
+      if (!targetClass || !title.trim()) throw new Error('请选择班级并填写' + name + '标题');
+      if (publish && isActivity && !time) throw new Error('请填写活动时间');
+      if (publish && isAssignment && !time) throw new Error('请填写作业截止时间');
+      if (publish && intent === 'notice' && !notifyClass) throw new Error('请确认将通知发送到班级群聊');
+      // 关闭报名时保留已保存的题目，是否生成公开表单由工作流控制。
+      const formFields = createForm ? validateFormFields(fields) : saved?.draft.form_fields ?? [];
       const payload: DraftDetail = {
         ...draft?.draft,
-        intent_type: 'activity',
+        intent_type: intent,
         complexity: draft?.draft.complexity ?? 'simple',
         title: title.trim(),
         description: description.trim(),
-        event_time: localToISO(eventTime),
-        workflow: { ...draft?.draft.workflow, publish_message: notifyClass, create_form: createForm },
+        ...(isActivity && { event_time: localToISO(time) }),
+        ...(isAssignment && { deadline: localToISO(time) }),
+        workflow: {
+          ...workflow,
+          ...(!isActivity && { assign_tasks: false, create_calendar: false, schedule_reminder: false }),
+          publish_message: notifyClass,
+          create_form: createForm,
+        },
         form_fields: formFields,
         input: { ...(draft?.draft.input as object), answers: Object.fromEntries(Object.entries(answers).filter(([, value]) => value.trim())) },
       };
@@ -208,8 +233,8 @@ function ActivityForm({ draft, classId, classes, onBack }: {
         return;
       }
       const result = await api<PublishResult>('/agent/drafts/' + encodeURIComponent(item.id) + '/publish', { method: 'POST' });
-      showToast('活动已提交');
-      if (mounted.current) navigate(result.result_id ? '/activity/' + encodeURIComponent(result.result_id) : '/activity', { replace: true });
+      showToast(name + '已提交');
+      if (mounted.current) navigate(resultTarget(result), { replace: true });
     } catch (cause) {
       setError(visibleOperationalError(cause instanceof Error ? cause.message : '', '操作未完成，已填写内容仍在表单中。'));
     } finally {
@@ -222,25 +247,29 @@ function ActivityForm({ draft, classId, classes, onBack }: {
     {onBack ? <button className="ws-button light workspace-back" type="button" disabled={!!action} onClick={onBack}>‹ 返回创建方式</button>
       : <Link className="ws-button light workspace-back" to="/activity">‹ 返回活动管理</Link>}
     <header className="ws-header workspace-heading">
-      <h1>{draft ? '编辑活动' : '人工手写活动'}</h1>
+      <h1>{draft ? '编辑' + name : '人工手写活动'}</h1>
       {saved && <span className="ws-tag amber">编辑中</span>}
     </header>
-    {saved && <ActivityProgress completed={0}><p>发布并签到后更新进度。</p></ActivityProgress>}
+    {saved && isActivity && <ActivityProgress completed={0}><p>发布并签到后更新进度。</p></ActivityProgress>}
     {generation && <details className="ws-panel"><summary>查看生成依据</summary><GenerationInfo value={generation} /></details>}
     <form className="ws-panel ws-form" onSubmit={(event) => { event.preventDefault(); void save(true); }}>
       <fieldset className="workspace-fields" disabled={!!action}>
-        {saved ? <p>活动班级 <strong>{saved.class_name}</strong></p>
+        {saved ? <p>所属班级 <strong>{saved.class_name}</strong></p>
           : <ClassSelect classes={classes ?? []} value={targetClass} onChange={setTargetClass} />}
-        <label>活动标题<input required maxLength={255} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-        <label>活动时间<input type="datetime-local" step="any" required value={eventTime} onChange={(event) => setEventTime(event.target.value)} /></label>
-        <label>活动说明<textarea rows={5} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
+        <label>{name}标题<input required maxLength={255} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+        {(isActivity || isAssignment) && <label>{isAssignment ? '作业截止时间' : '活动时间'}
+          <input type="datetime-local" step="any" required value={time} onChange={(event) => setTime(event.target.value)} />
+        </label>}
+        <label>{name}说明<textarea rows={5} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
         {questions.map((question) => <label key={question}>{question}
           <input maxLength={5000} value={answers[question] ?? ''} onChange={(event) => setAnswers({ ...answers, [question]: event.target.value })} />
         </label>)}
-        <label className="workspace-check"><input type="checkbox" checked={createForm} onChange={(event) => setCreateForm(event.target.checked)} /> 开放报名表单</label>
-        <label className="workspace-check"><input type="checkbox" checked={notifyClass} onChange={e => setNotifyClass(e.target.checked)} /> 发布时通知班级群聊</label>
-        {createForm && <section className="workspace-questions" aria-label="报名表单">
-          <h2>报名表单</h2>
+        {isActivity && <label className="workspace-check"><input type="checkbox" checked={createForm}
+          onChange={event => setWorkflow({ ...workflow, create_form: event.target.checked })} /> 开放报名表单</label>}
+        <label className="workspace-check"><input type="checkbox" checked={notifyClass} required={intent === 'notice'}
+          onChange={event => setWorkflow({ ...workflow, publish_message: event.target.checked })} /> 发布时通知班级群聊</label>
+        {createForm && <section className="workspace-questions" aria-label={isSurvey ? '问卷题目' : '报名表单'}>
+          <h2>{isSurvey ? '问卷题目' : '报名表单'}</h2>
           <p>默认必填：{fields.filter((field) => field.name === 'name' || field.name === 'contact').map((field) => field.label).join('、')}</p>
           {fields.filter((field) => field.name !== 'name' && field.name !== 'contact').map((field, index) => <div className="workspace-question" key={field.name}>
             <label>题目 {index + 1}<input required maxLength={255} value={field.label} onChange={(event) => updateField(field.name, { label: event.target.value })} /></label>
@@ -257,14 +286,26 @@ function ActivityForm({ draft, classId, classes, onBack }: {
           </div>)}
           <button className="ws-button light" type="button" disabled={fields.length >= 100} onClick={addQuestion}>添加题目</button>
         </section>}
-        {!!tasks.length && <details><summary>查看活动分工（{tasks.length} 项）</summary>
+        {isActivity && draft?.draft.generation && <details>
+          <summary>更多发布选项</summary>
+          <label className="workspace-check"><input type="checkbox" checked={!!workflow.create_calendar}
+            onChange={event => setWorkflow({ ...workflow, create_calendar: event.target.checked })} /> 生成日历文件</label>
+          <label className="workspace-check"><input type="checkbox" checked={!!workflow.schedule_reminder}
+            onChange={event => setWorkflow({ ...workflow, schedule_reminder: event.target.checked })} /> 安排活动提醒</label>
+          {!!tasks.length && <label className="workspace-check"><input type="checkbox" checked={!!workflow.assign_tasks}
+            onChange={event => setWorkflow({ ...workflow, assign_tasks: event.target.checked })} /> 创建分工任务</label>}
+        </details>}
+        {isActivity && !!tasks.length && <details><summary>查看活动分工（{tasks.length} 项）</summary>
           <ul>{tasks.map((task, index) => <li key={index}>{task.title} · {task.assignee || '待分配'}</li>)}</ul>
+        </details>}
+        {isActivity && !!materials.length && <details><summary>物料清单（{materials.length} 项）</summary>
+          <ul>{materials.map((material, index) => <li key={index}>{material}</li>)}</ul>
         </details>}
       </fieldset>
       {error && <p className="auth-error" role="alert">{error}</p>}
       <div className="workspace-submit">
         <button className="ws-button light" type="button" disabled={!!action} onClick={() => void save(false)}>{action === 'save' ? '正在保存…' : '保存草稿'}</button>
-        <button className="ws-button" type="submit" disabled={!!action}>{action === 'publish' ? '正在发布…' : '发布活动'}</button>
+        <button className="ws-button" type="submit" disabled={!!action}>{action === 'publish' ? '正在发布…' : '发布' + name}</button>
       </div>
     </form>
   </div>;

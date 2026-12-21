@@ -5,7 +5,7 @@
  * - /privacy（公开）
  * - /forms/:id（公开报名）
  * - /portal、/assignments、/settings（需登录）
- * - /agent、/members、/activity、/activity/:id（需管理者）
+ * - /members、/activity、/activity/:id（需管理者）
  * - / 重定向到 /portal（已登录）或 /login（未登录）
  */
 import { lazy } from 'react';
@@ -20,7 +20,6 @@ const Login = lazy(() => import('./features/account/Login'));
 const Portal = lazy(() => import('./features/dashboard/Portal'));
 const PublicForm = lazy(() => import('./features/activity/PublicForm'));
 const Privacy = lazy(() => import('./features/account/Privacy'));
-const Agent = lazy(() => import('./features/activity/Agent'));
 const Assignments = lazy(() => import('./features/classroom/Assignments'));
 const MyTasks = lazy(() => import('./features/classroom/MyTasks'));
 const Discover = lazy(() => import('./features/activity/Discover'));
@@ -59,6 +58,13 @@ function LegacyTaskLink({ tab }: { tab: 'assignments' | 'activities' }) {
   return <Navigate to={`/my-tasks?${next.toString()}`} replace />;
 }
 
+// 已收藏的旧草案链接仍可继续编辑，普通旧入口直接回活动列表。
+function LegacyDraftLink() {
+  const [params] = useSearchParams();
+  const id = params.get('draft');
+  return <Navigate replace to={id ? '/activity/new?draft=' + encodeURIComponent(id) : '/activity'} />;
+}
+
 // 管理者继续使用原作业页面，参与者由兼容路由进入个人任务。
 function AssignmentsPage() {
   const { account } = useAuth();
@@ -94,7 +100,7 @@ export default function App() {
           <Route path="/favorites" element={<Favorites />} />
         </Route>
         <Route element={<ManagerPages />}>
-          <Route path="/agent" element={<Agent />} />
+          <Route path="/agent" element={<LegacyDraftLink />} />
           <Route path="/knowledge" element={<Knowledge />} />
           <Route path="/logs" element={<Logs />} />
           <Route path="/templates" element={<Templates />} />

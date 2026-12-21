@@ -87,7 +87,7 @@ input[type=checkbox], input[type=radio] { accent-color: #64813d; }
 .ws-header p:not(.ws-kicker) { color: #775133; }
 .ws-kicker { color: #927033; font-size: 12px; letter-spacing: .08em; }
 
-.ws-button, .auth-form > button, .task-nudge, .example-chips button {
+.ws-button, .auth-form > button, .task-nudge {
   border: 2px solid #8a492a;
   border-radius: 2px;
   color: #66351e;
@@ -98,7 +98,7 @@ input[type=checkbox], input[type=radio] { accent-color: #64813d; }
   text-shadow: 0 1px #ffedc1;
 }
 .ws-button:hover, .ws-button.light:hover, .ws-button.dark:hover, .auth-form > button:hover,
-.task-nudge:hover, .example-chips button:hover {
+.task-nudge:hover {
   color: #633019;
   border-color: #784323;
   background: #ffe29c;
@@ -155,16 +155,6 @@ input[type=checkbox], input[type=radio] { accent-color: #64813d; }
 dialog::backdrop { background: #132c3a88; backdrop-filter: blur(2px); }
 .ws-toast { border: 3px double #7c4d2a; border-radius: 0; color: #58371e; background: #fff1ba; font-size: 12px; }
 .ws-toast.error { color: #fff1ce; background: #9e4f33; border-color: #6c3623; }
-.agent-hero { color: #58371e; border: 10px solid transparent; border-image: var(--valley-frame) 15 / 10px stretch; border-radius: 0; background: #efd092; }
-.agent-hero h1 { font-size: 36px; letter-spacing: 0; }
-.agent-hero p { color: #76532e; }
-.agent-compose { border-radius: 0; background: #f9e8bd; border-color: #b88747; }
-.agent-compose textarea { color: #5c3a21; background: #fff2ce; }
-.agent-compose textarea::placeholder { color: #795a3a; }
-.agent-compose-footer { background: #e8c48c; border-color: #b58750; }
-.agent-compose-footer .ws-select { color: #694329; background: #fff0ca; border-color: #b9884f; }
-.agent-compose-footer .ws-button { color: #fff5cf; border-color: #485f28; background: #718c42; }
-.example-chips button { padding: 8px 11px; }
 .integration-icon, .public-form-brand .brand-mark { border-radius: 0; color: #fff4c7; background: #738d43; }
 .integration-copy strong { font-size: 12px; }
 .integration-copy span, .binding-command { font-size: 12px; }
@@ -211,8 +201,6 @@ dialog::backdrop { background: #132c3a88; backdrop-filter: blur(2px); }
 .ws-shell .ws-header,
 .ws-shell .ws-panel,
 .ws-shell .ws-metric,
-.ws-shell .agent-compose,
-.ws-shell .agent-hero,
 .ws-shell .integration-card,
 .ws-shell .settings-card,
 .ws-shell .data-table-wrap,
@@ -227,7 +215,6 @@ dialog::backdrop { background: #132c3a88; backdrop-filter: blur(2px); }
 }
 .ws-shell .ws-list-item,
 .ws-shell .data-table,
-.ws-shell .agent-compose-footer,
 .ws-shell .integration-row {
   background-color: rgba(255, 251, 231, .56);
   backdrop-filter: blur(8px);
@@ -288,7 +275,6 @@ input::file-selector-button { border: 2px solid #af7a42; color: #6d4328; backgro
   .valley-workspace-bar time { font-size: 10px; }
   .policy-page { width: calc(100% - 22px); margin-block: 12px; padding: 20px; }
   .policy-page h1 { font-size: 24px; }
-  .agent-hero h1 { font-size: 24px; }
 }
 
 /* ---- 活动详情页：指标条 + 折叠面板（减少首屏信息密度） ---- */

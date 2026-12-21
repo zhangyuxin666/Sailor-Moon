@@ -162,12 +162,11 @@
 | 前端业务 | [`web/src/features/account/Settings.tsx`](../web/src/features/account/Settings.tsx) | 提供账号设置、改密和其他账号管理入口 |
 | 前端业务 | [`web/src/features/account/StardewLoginScene.tsx`](../web/src/features/account/StardewLoginScene.tsx) | 渲染登录页主题场景 |
 | 前端业务 | [`web/src/features/activity/ActivityDetail.tsx`](../web/src/features/activity/ActivityDetail.tsx) | 组合活动详情、进度、任务、报名管理及复盘等界面 |
-| 前端业务 | [`web/src/features/activity/ActivityEditor.tsx`](../web/src/features/activity/ActivityEditor.tsx) | 编辑活动字段、问题及生成的活动草案 |
+| 前端业务 | [`web/src/features/activity/ActivityEditor.tsx`](../web/src/features/activity/ActivityEditor.tsx) | 新建活动，编辑与发布 AI 生成或来自模板的草稿 |
 | 前端业务 | [`web/src/features/activity/ActivityList.tsx`](../web/src/features/activity/ActivityList.tsx) | 展示当前用户可见的活动列表与筛选 |
 | 前端业务 | [`web/src/features/activity/ActivityManagement.tsx`](../web/src/features/activity/ActivityManagement.tsx) | 提供改期、取消、报名规则、任务与变更记录的管理操作 |
 | 前端业务 | [`web/src/features/activity/ActivityProgress.tsx`](../web/src/features/activity/ActivityProgress.tsx) | 渲染活动进度条及已完成和总步骤数量 |
 | 前端业务 | [`web/src/features/activity/ActivityReactions.tsx`](../web/src/features/activity/ActivityReactions.tsx) | 呈现活动点赞、收藏等交互 |
-| 前端业务 | [`web/src/features/activity/Agent.tsx`](../web/src/features/activity/Agent.tsx) | 管理自然语言需求、草案列表、编辑与发布页面 |
 | 前端业务 | [`web/src/features/activity/GenerationInfo.tsx`](../web/src/features/activity/GenerationInfo.tsx) | 显示生成来源、依据和需用户确认的信息 |
 | 前端业务 | [`web/src/features/activity/Participation.tsx`](../web/src/features/activity/Participation.tsx) | 提供参与者签到和反馈页面 |
 | 前端业务 | [`web/src/features/activity/ParticipationManagement.tsx`](../web/src/features/activity/ParticipationManagement.tsx) | 提供管理者的签到反馈开关及统计面板 |

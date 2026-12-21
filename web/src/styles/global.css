@@ -661,90 +661,6 @@ dialog::backdrop {
 
 .recap-content { color: #3f3f3f; font-size: 12px; line-height: 1.8; white-space: pre-wrap; }
 
-/* ---------- AI 助手页（来自 workspace.css） ---------- */
-.agent-hero {
-  position: relative;
-  overflow: hidden;
-  margin-bottom: 12px;
-  padding: clamp(26px, 4vw, 46px);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  color: #fff;
-  background: linear-gradient(135deg, #5b7cff 0%, #4d6bfe 55%, #3f56e3 100%);
-  box-shadow: 0 24px 70px rgba(77, 107, 254, .28);
-  animation: ui-rise .45s ease both;
-}
-.agent-hero::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background-image: radial-gradient(circle, rgba(255, 255, 255, .18) .7px, transparent .8px);
-  background-size: 20px 20px;
-  mask-image: linear-gradient(135deg, #000, transparent 72%);
-  pointer-events: none;
-}
-.agent-hero > * { position: relative; }
-.agent-hero h2 { margin-bottom: 8px; font-family: var(--font-display); font-size: clamp(27px, 3vw, 39px); letter-spacing: -.045em; }
-.agent-hero > p { color: rgba(255, 255, 255, .85); font-size: 12px; }
-
-.agent-compose {
-  overflow: hidden;
-  margin-top: 24px;
-  border: 1px solid rgba(255, 255, 255, .22);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .14);
-}
-.agent-compose textarea {
-  width: 100%;
-  min-height: 132px;
-  display: block;
-  padding: 18px;
-  border: 0;
-  border-radius: 0;
-  color: #fff;
-  background: transparent;
-  resize: vertical;
-  line-height: 1.7;
-}
-.agent-compose textarea:focus { box-shadow: none; }
-.agent-compose textarea::placeholder { color: rgba(255, 255, 255, .6); }
-
-.agent-compose-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px;
-  border-top: 1px solid rgba(255, 255, 255, .22);
-}
-.agent-compose-footer .ws-select { border-color: rgba(255, 255, 255, .35); color: #fff; background: rgba(27, 40, 120, .42); }
-.agent-compose-footer .ws-button { color: var(--primary); border-color: #fff; background: #fff; }
-
-.example-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-.example-chips button { padding: 7px 10px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; color: rgba(255, 255, 255, .85); background: transparent; cursor: pointer; font-size: 9px; }
-.example-chips button:hover { color: #fff; border-color: #fff; }
-
-.agent-request, .agent-review, .agent-tutorial, #agent-history { max-width: 900px; }
-.agent-tutorial, #agent-history { margin-bottom: 16px; }
-.agent-request { padding: clamp(18px, 3vw, 32px); }
-.agent-request h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: 0; }
-.agent-request .agent-compose { margin-top: 16px; }
-.agent-request textarea { min-height: 112px; }
-.example-chips { align-items: center; }
-.example-chips > span { font-size: 12px; margin-right: 4px; }
-.agent-tutorial ol { list-style: none; margin: 12px 0 0; padding: 0; }
-.agent-tutorial li { display: grid; grid-template-columns: minmax(185px, 1fr) 2fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-.agent-tutorial li p, .agent-result-note { margin: 0; line-height: 1.65; }
-.agent-tutorial li button { display: block; margin-top: 8px; }
-.agent-details { padding: 12px; border: 1px solid var(--line); }
-.agent-details summary { cursor: pointer; font-weight: 700; }
-.agent-details summary span { display: inline-block; margin-left: 10px; font-size: 12px; font-weight: 400; }
-.agent-details[open] > summary { margin-bottom: 10px; }
-.agent-questions { display: grid; gap: 12px; }
-.agent-review .agent-option { display: flex; justify-content: flex-start; }
-.agent-review .agent-option input { width: 17px; min-height: 17px; flex: none; }
-.agent-review .agent-option small { display: block; margin-top: 4px; font-weight: 400; }
-
 .reason-box {
   padding: 14px;
   border-left: 3px solid var(--primary);
@@ -755,7 +671,6 @@ dialog::backdrop {
   line-height: 1.75;
 }
 
-.workflow-list { display: grid; gap: 7px; }
 .workflow-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); font-size: 10px; font-weight: 700; }
 .workflow-item input { width: 17px; height: 17px; accent-color: var(--primary); }
 .publish-bar { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
@@ -1049,14 +964,11 @@ dialog::backdrop {
   .ws-header h1 { font-size: 37px; }
   .ws-actions { width: 100%; }
   .ws-actions .ws-button { flex: 1; }
-  .ws-metrics, .ws-grid, .ws-form-row, .agent-tutorial li { grid-template-columns: 1fr; }
+  .ws-metrics, .ws-grid, .ws-form-row { grid-template-columns: 1fr; }
   .ws-metric { min-height: 112px; }
   .ws-panel { padding: 19px; }
   .ws-panel-title { flex-direction: column; }
   .ws-panel-title > .ws-button, .ws-panel-title > .ws-select { width: 100%; }
-  .agent-hero { padding: 24px 18px; }
-  .agent-compose-footer { align-items: stretch; flex-direction: column; }
-  .agent-compose-footer .ws-select, .agent-compose-footer .ws-button { width: 100%; }
   .publish-bar .ws-button { flex: 1; }
   .toast-container { right: 16px; bottom: 16px; left: 16px; max-width: none; }
   .auth-page { padding: 0; }

@@ -75,6 +75,7 @@ export interface DraftDetail {
   missing_information?: string[];
   reasoning?: string;
   workflow: DraftWorkflow;
+  generation?: Generation;
   form_fields?: PublicFormField[];
   execution_plan?: DraftExecutionPlan;
   [key: string]: unknown;

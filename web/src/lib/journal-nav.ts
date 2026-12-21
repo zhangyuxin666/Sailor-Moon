@@ -18,6 +18,8 @@ export function journalSections(menus: Menu[], pathname: string, manager: boolea
     });
   };
   allowed.delete('/search');
+  // 旧节点仍可能返回已下线的独立创建入口。
+  allowed.delete('/agent');
   // 旧版服务端用 /analytics 表示管理者首页。
   if (manager && allowed.delete('/analytics') && !allowed.has('/portal')) {
     allowed.set('/portal', { to: '/portal', label: '首页', icon: '◈' });
@@ -25,7 +27,7 @@ export function journalSections(menus: Menu[], pathname: string, manager: boolea
   group('首页', [['/portal', '首页']]);
   if (manager) {
     group('活动管理', [['/activity', '活动列表'], ['/assignments', '作业管理']],
-      ['/agent', '/knowledge', '/templates']);
+      ['/knowledge', '/templates']);
   } else {
     group('我的任务', [['/my-tasks', '我的任务'], ['/assignments', '作业提交'], ['/activity-tasks', '活动分工']]);
     group('发现活动', [['/discover', '活动广场'], ['/participation', '签到与反馈'], ['/favorites', '我的收藏']]);

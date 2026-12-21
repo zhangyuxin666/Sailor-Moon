@@ -11,7 +11,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; letter-spac
 .ws-logo strong { font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: .03em; }
 .ws-logo small { font-family: var(--font-sans); font-size: 10px; letter-spacing: .08em; }
 .ws-user strong { font-size: 14px; }.ws-user small { font-size: 12px; }
-.ws-button, .auth-form > button, .task-nudge, .example-chips button { font-size: 14px; line-height: 1.5; font-weight: 500; text-shadow: none; }
+.ws-button, .auth-form > button, .task-nudge { font-size: 14px; line-height: 1.5; font-weight: 500; text-shadow: none; }
 .ws-button.dark { text-shadow: none; }
 .ws-form label, .public-registration-form label, .auth-form label { font-size: 14px; line-height: 1.7; }
 .ws-input, .ws-textarea, .ws-select, .ws-form input, .ws-form textarea, .ws-form select { font-size: 14px; line-height: 1.6; }

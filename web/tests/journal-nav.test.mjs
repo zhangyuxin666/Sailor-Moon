@@ -29,7 +29,7 @@ test('仅保留改密权限时不会出现其他入口', () => {
 });
 
 test('管理者旧版统计入口归到首页，活动管理只保留活动和作业', () => {
-  const groups = journalSections(menus('/analytics', '/activity', '/assignments'), '/portal', true);
+  const groups = journalSections(menus('/analytics', '/activity', '/agent', '/assignments'), '/portal', true);
   assert.deepEqual(groups.map(g => g.title), ['首页', '活动管理']);
   assert.equal(groups[0].selected, true);
   assert.deepEqual(groups.flatMap(g => g.entries.map(e => e.to)), ['/portal', '/activity', '/assignments']);

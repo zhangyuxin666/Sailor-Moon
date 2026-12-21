@@ -37,7 +37,7 @@ export default function Layout({ children }: { children?: ReactNode }) {
   const location = useLocation();
   // 编辑或提交时给表单让出空间，窄屏也不会被悬浮角色遮住。
   const editing = location.pathname === '/activity/new' || location.pathname === '/my-tasks'
-    || ['/assignments', '/workspace', '/members', '/settings', '/agent', '/knowledge'].includes(location.pathname);
+    || ['/assignments', '/workspace', '/members', '/settings', '/knowledge'].includes(location.pathname);
   // 基础角色决定首页跳转和身份文字，是否显示班委工作台由后端授权快照决定。
   const isManager = account?.role === 'manager';
   const managerHome = isManager && location.pathname === '/portal';
