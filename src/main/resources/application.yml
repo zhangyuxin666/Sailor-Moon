@@ -68,8 +68,12 @@ spring:
         missing-queues-fatal: false
   flyway:
     enabled: true
-  jackson:
+  # Spring Boot 4 的 Jackson 2 兼容模块使用独立配置前缀，前端沿用下划线字段。
+  jackson2:
     property-naming-strategy: SNAKE_CASE
+  http:
+    converters:
+      preferred-json-mapper: jackson2
   mvc:
     problemdetails:
       enabled: false
