@@ -1,4 +1,4 @@
-# 每轮仅操作随机创建的项目。源库和恢复库均不发布宿主端口。
+# 【误删演练】每轮使用独立项目，先备份 A，再插入 B，记录目标时间后删除两条记录。（下一步：隔离演练）
 [CmdletBinding()]
 param([ValidateRange(1,5)][int]$Rounds=1)
 $ErrorActionPreference='Stop'
@@ -15,15 +15,15 @@ function Remove-Lab {
 }
 function Save-LabBase {
     $clock=[Diagnostics.Stopwatch]::StartNew()
-    Invoke-LabCompose exec -T -u postgres source pg_basebackup -D /base/snapshot -X stream -c fast -l $project
-    Invoke-LabCompose exec -T -u postgres source pg_verifybackup /base/snapshot
+    Invoke-LabCompose exec -T -u postgres source pg_basebackup -D /base/snapshot -X stream -c fast -l $project  # 【物理基础备份】复制数据库文件并流式接收备份期间的 WAL。（下一步：完整性验证）
+    Invoke-LabCompose exec -T -u postgres source pg_verifybackup /base/snapshot  # 【完整性验证】根据备份清单检查文件是否完整。（插入 B 后：恢复目标）
     Invoke-LabCompose exec -T source du -sh /base/snapshot
     "backup+verify seconds $($clock.Elapsed.TotalSeconds)"
 }
 function Test-LabRestore {
     $clock=[Diagnostics.Stopwatch]::StartNew()
     Invoke-LabCompose up -d --pull never restored
-    # 提升后才可判定成功，避免读到回放中的临时结果。
+    # 【恢复验证】等恢复库退出回放，再核对恢复库有 A、B 且源库仍为空。（演练结束，清理临时环境）
     Invoke-LabCompose exec -T -u postgres restored sh -ec 'for i in $(seq 1 90); do if [ "$(psql -XAtqc "select pg_is_in_recovery()" 2>/dev/null)" = f ]; then exit 0; fi; sleep 1; done; exit 1'
     $result=Read-LabSql "select string_agg(id,',' order by id) from proof" restored
     "restored=$result seconds=$($clock.Elapsed.TotalSeconds)"
@@ -43,14 +43,14 @@ try {
             Read-LabSql 'select clock_timestamp() as backup_start'
             Save-LabBase
             Read-LabSql "insert into proof values ('B')"
-            $env:TARGET_UTC=Read-LabSql "select to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD HH24:MI:SS.US')||'+00'"
+            $env:TARGET_UTC=Read-LabSql "select to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD HH24:MI:SS.US')||'+00'"  # 【恢复目标】取数据库时钟，时间点在 B 提交后、误删前。（误删后：日志切换）
             "target=$env:TARGET_UTC"
             Read-LabSql 'delete from proof'
             $count=Read-LabSql 'select count(*) from proof'
             "after delete=$count"
             if($count -ne '0'){throw 'Expected empty source'}
             $wal=Read-LabSql 'select pg_walfile_name(pg_current_wal_insert_lsn())'
-            Read-LabSql 'select pg_switch_wal()'
+            Read-LabSql 'select pg_switch_wal()'  # 【日志切换】结束当前 WAL 段，再等待归档成功。（归档脚本：归档防覆盖）
             for($i=0;$i -lt 60;$i++){
                 $state=Read-LabSql "select archived_count,last_archived_wal,failed_count from pg_stat_archiver"
                 if($state -match "\|$wal\|0$"){break}

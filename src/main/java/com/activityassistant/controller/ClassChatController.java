@@ -26,14 +26,14 @@ public class ClassChatController {
         return Map.of("rooms", chat.rooms(AuthController.required(authentication)));
     }
 
-    // GET 查询指定班级的历史消息或浏览器尚未看到的新消息。
+    // 【查询接口】GET 按班级和游标查询历史消息或增量消息。（鉴权后，首次或上翻：历史分页；补查：增量查询）
     @GetMapping("/rooms/{classId}/messages")
     Map<String, Object> messages(Authentication authentication, @PathVariable String classId,
                                  @RequestParam(required = false) Long after, @RequestParam(required = false) Long before) {
         return Map.of("messages", chat.messages(classId, AuthController.required(authentication), after, before));
     }
 
-    // POST 从地址取班级、从请求体取正文、从登录会话取发送者。
+    // 【发送接口】POST 从路径取班级、从请求体取正文、从登录会话取发送者。（下一步：消息发送）
     @PostMapping("/rooms/{classId}/messages")
     Map<String, Object> send(Authentication authentication, @PathVariable String classId,
                              @Valid @RequestBody MessageRequest request) {

@@ -7,7 +7,7 @@ type Options<T extends Row> = {
   error: (message: string) => void;
   status: (text: string) => void;
 };
-
+// 【指数退避重连】基础等待时间从 1 秒起逐次翻倍，封顶 30 秒，再加随机抖动。（重新握手：握手鉴权；连通后：离线消息补偿）
 export function retryDelay(count: number) {
   const base = Math.min(1000 * 2 ** count, 30000);
   // 在上限附近仍保留随机性，避免大量窗口同一时刻重新握手。
@@ -15,7 +15,7 @@ export function retryDelay(count: number) {
 }
 
 export function mergeMessages<T extends Row>(current: T[], incoming: T[]) {
-  // sequence 是班级内唯一的序号。历史页和增量页共用同一合并规则。
+  // 【消息去重】用班内唯一的 sequence 作为 Map 的键，合并历史页和增量页。（合并完成，更新消息列表）
   const rows = new Map(current.map(row => [row.sequence, row]));
   for (const row of incoming) rows.set(row.sequence, row);
   return [...rows.values()].sort((a, b) => a.sequence - b.sequence);
@@ -57,7 +57,7 @@ export function startChat<T extends Row>({ url, read, append, error, status }: O
     status('实时连接已停止，请检查登录状态或班级权限');
   }
 
-  // 所有增量触发共用一个请求循环。请求期间的多个通知合并为一次尾随查询。
+  // 【离线消息补偿】重连后从已有的最新序号继续查询，多个通知共用同一个同步循环。（下一步：查询接口）
   async function sync() {
     if (signal.aborted) return;
     pending = true;
@@ -125,7 +125,7 @@ export function startChat<T extends Row>({ url, read, append, error, status }: O
       return;
     }
     socket = current;
-    // 握手卡住也要恢复。成功升级后，改由每次 ping 的响应期限检测假连接。
+    // 【心跳检测】握手设超时，连通后每 20 秒发一次 ping，10 秒内没收到 pong 就重连。（收到 ping：心跳应答；超时：指数退避重连）
     deadline = window.setTimeout(retry, 10000);
     current.onopen = () => {
       if (current !== socket) return;
@@ -144,7 +144,7 @@ export function startChat<T extends Row>({ url, read, append, error, status }: O
         }
       }, 20000);
     };
-    current.onmessage = event => {
+    current.onmessage = event => {  // 【前端监听】收到 pong 清除超时定时器，收到 messages_changed 则调用 sync 补查正文。（消息提醒：离线消息补偿；收到 pong 后继续：心跳检测）
       if (current !== socket) return;
       if (event.data === 'pong' && deadline !== undefined) {
         // 至少存活一个心跳周期且收到对应响应，才视为稳定，短连不清零。

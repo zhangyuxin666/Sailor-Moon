@@ -33,13 +33,13 @@ public class ClassChatService {
         if ((after != null && after < 0) || (before != null && before <= 0) || (after != null && before != null)) {
             throw ApiException.badRequest("无效的消息位置");
         }
-        // after 用于增量同步。最新页与向前翻页由 SQL 按降序取数，再反转为阅读顺序。
+        // 【消息反转】增量消息直接返回，历史页用 reversed() 把数据库的降序结果转成正序。（下一步：消息去重）
         if (after != null) return chat.after(classId, after);
         var latest = before == null ? chat.latest(classId) : chat.before(classId, before);
         return latest.reversed();
     }
 
-    // 锁班级、查重、生成序号和保存消息在同一个事务中提交。
+    // 【消息发送】同一事务内完成班级校验、加锁、查重、分配序号和写入。（权限检查：班级权限）
     @Transactional
     public Map<String, Object> send(String classId, AccountPrincipal account, String clientId, String body) {
         requireAccess(classId, account);
@@ -48,7 +48,7 @@ public class ClassChatService {
 
     // 用户发言与后台通知共用锁和序号。调用方先验证身份并开启事务。
     Map<String,Object> store(String classId, String sender, String clientId, String body) {
-        // 锁定班级行，确保并发发送时顺序号唯一，也能识别同一条消息的重试。
+        // 【发送去重】先锁班级行，再按班级、发送者和客户端消息 ID 查重，重试时返回已有消息。（新消息：消息入库）
         if (chat.lockClass(classId) == null) throw ApiException.notFound("班级不存在");
         var existing = chat.byClientId(classId, sender, clientId);
         if (existing != null) return existing;

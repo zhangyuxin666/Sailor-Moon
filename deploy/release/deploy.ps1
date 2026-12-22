@@ -29,7 +29,7 @@ try {
             $prior=Invoke-Engine image ls --no-trunc --format '{{.ID}}' $entry.image
             if($prior -and $prior -ne $entry.id){throw "Conflicting tag: $($entry.image)"}
         }
-        Invoke-Engine load -i images.tar
+        Invoke-Engine load -i images.tar  # 【镜像导入】将离线包中的镜像加载到本机。（下一步：一键部署）
         foreach($entry in $manifest.images){
             if((Invoke-Engine image inspect --format '{{.Id}}' $entry.image) -ne $entry.id){throw "Image mismatch: $($entry.image)"}
         }
@@ -47,7 +47,7 @@ try {
         'Start' {
             $refs=Invoke-Stack config --images | Sort-Object -Unique
             if(Compare-Object @($manifest.images.image) @($refs)){throw 'Compose image list mismatch'}
-            Invoke-Stack up -d --no-build --pull never --wait --wait-timeout 420
+            Invoke-Stack up -d --no-build --pull never --wait --wait-timeout 420  # 【一键部署】使用本地镜像启动服务并等待就绪。（查看运行节点：双实例与端口）
             Invoke-Stack ps
         }
         'Status' {Invoke-Stack ps}

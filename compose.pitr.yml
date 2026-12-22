@@ -1,4 +1,4 @@
-# 只由 scripts/pitr.ps1 在随机项目中启动，不引用开发库或宿主数据。
+# 【隔离演练】scripts/pitr.ps1 每轮创建独立项目，源库和恢复库使用不同的数据卷。（下一步：WAL归档）
 services:
   source:
     image: pgvector/pgvector:1.0.0-pg16

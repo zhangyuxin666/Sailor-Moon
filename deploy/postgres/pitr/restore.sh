@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-# 独立空卷，绝不清空或复用已有实例。
+# 【时间点恢复】在独立空卷中校验并复制基础备份，创建 recovery.signal 后从归档回放到 TARGET_UTC。（下一步：恢复验证）
 test -n "$TARGET_UTC"
 test -z "$(ls -A "$PGDATA")"
 pg_verifybackup /base/snapshot

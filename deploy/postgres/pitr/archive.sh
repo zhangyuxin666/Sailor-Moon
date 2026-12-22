@@ -2,7 +2,7 @@
 set -eu
 umask 077
 dst=/archive/$2
-# 相同内容的归档重试可以成功，不同内容绝不覆盖。临时文件与目标在同一卷。
+# 【归档防覆盖】仅允许内容相同的日志段重复归档，临时文件与目标放在同一卷。（演练确认归档后：时间点恢复）
 if test -e "$dst"; then cmp "$1" "$dst"; exit; fi
 tmp=$(mktemp /archive/.part.XXXXXX)
 trap 'rm -f "$tmp"' EXIT

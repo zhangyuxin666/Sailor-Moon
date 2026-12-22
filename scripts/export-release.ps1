@@ -50,7 +50,7 @@ try {
     @{commit=$commit;images=$images} | ConvertTo-Json -Depth 4 | Set-Content "$dest/manifest.json" -Encoding ascii
     Copy-Item "$PSScriptRoot/../deploy/release/*" $dest -Exclude 'compose.template.yml'
     $names=@($images.image)
-    Invoke-BuildTool docker save -o "$dest/images.tar" @names
+    Invoke-BuildTool docker save -o "$dest/images.tar" @names  # 【镜像导出】将发布清单中的镜像打成离线包。（下一步：镜像导入）
     Get-ChildItem $dest -File | Sort-Object Name | ForEach-Object {
         (Get-FileHash $_.FullName -Algorithm SHA256).Hash+'  '+$_.Name
     } | Set-Content "$dest/SHA256SUMS" -Encoding ascii

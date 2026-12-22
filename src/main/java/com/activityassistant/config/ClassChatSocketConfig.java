@@ -38,7 +38,7 @@ public class ClassChatSocketConfig implements WebSocketConfigurer {
         this.socket = socket;
         this.chat = chat;
     }
-
+    // 【WebSocket注册】将 /ws/chat 绑定到群聊处理器并注册握手拦截器。（下一步：握手鉴权）
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(socket, "/ws/chat").addInterceptors(new HandshakeInterceptor() {
@@ -51,7 +51,7 @@ public class ClassChatSocketConfig implements WebSocketConfigurer {
                     response.setStatusCode(HttpStatus.BAD_REQUEST);
                     return false;
                 }
-                // 建立实时连接前，先确认当前账号有权限进入这个班的群聊。
+                // 【握手鉴权】建立连接前检查登录会话和目标班级的访问权限。（下一步：班级权限）
                 if (!(request.getPrincipal() instanceof Authentication auth)
                         || !(auth.getPrincipal() instanceof AccountPrincipal account)
                         || !(auth.getCredentials() instanceof String token)
@@ -96,7 +96,7 @@ class ClassChatSocket extends TextWebSocketHandler {
         notifyClient(connection);
     }
 
-    // 心跳只验证当前节点的通信能力，不查库、不广播，与业务通知共用串行发送器。
+    // 【心跳应答】当前节点收到 ping 就向原连接回复 pong，不查库也不广播。（浏览器接收：前端监听）
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws IOException {
         if (!"ping".equals(message.getPayload())) return;
@@ -115,7 +115,7 @@ class ClassChatSocket extends TextWebSocketHandler {
         if (connection != null) close(connection, CloseStatus.SERVER_ERROR);
     }
 
-    // 消息保存成功后，提醒正在查看同一班级群聊的窗口。
+    // 【同班推送】收到本机事件后，复核同班连接权限，再发送 messages_changed 提醒。（下一步：前端监听）
     @EventListener
     public void messagesChanged(ClassChatService.MessagesChanged event) {
         for (var connection : connections.values()) {

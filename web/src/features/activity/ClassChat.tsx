@@ -72,7 +72,7 @@ function Conversation({ roomId }: { roomId: string }) {
   const synchronize = useRef<() => void>(() => {});
   const messageList = useRef<HTMLDivElement>(null);
   const newestSequence = messages[messages.length - 1]?.sequence;
-
+  // 【群聊入口】进入班级后调用 startChat 管理连接，并提供按游标读取消息的 HTTP 请求。（连接路径：WebSocket代理；读取消息：查询接口）
   useEffect(() => {
     const url = new URL('/ws/chat', window.location.href);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -137,7 +137,7 @@ function Conversation({ roomId }: { roomId: string }) {
     setSending(true);
     setSendError('');
     try {
-      // POST 发送正文，等后端确认后再清空输入框并刷新记录。
+      // 【前端发送】POST 提交正文，后端确认后清空输入框并刷新消息。（下一步：发送接口）
       await api(endpoint, { method: 'POST', body: JSON.stringify({ body, client_message_id: id }) });
       retry.current = null;
       setDraft('');

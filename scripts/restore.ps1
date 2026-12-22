@@ -23,7 +23,7 @@ param(
     [Parameter(Mandatory)][string]$ProjectName,
     [string]$EnvFile = ''
 )
-# 按恢复契约将备份数据导入空目标。
+# 【逻辑恢复】先校验备份和空目标，再用 pg_restore 在单个事务内导入数据库。（导入后核对数据库和附件）
 
 . (Join-Path $PSScriptRoot 'backup-common.ps1')
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))

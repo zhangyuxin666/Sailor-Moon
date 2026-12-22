@@ -83,7 +83,7 @@ public class AnalyticsNotifier {
             try (Connection connection = DriverManager.getConnection(url, username, password)) {
                 connection.setAutoCommit(true);
                 try (Statement statement = connection.createStatement()) {
-                    // 专用连接订阅数据库变化；无需让每个业务接口手动发送刷新通知。
+                    // 【跨节点监听】每个节点用专用连接执行 LISTEN，再用 getNotifications 接收数据库通知。（下一步：群聊通知分发）
                     statement.execute("LISTEN " + ANALYTICS_CHANNEL);
                     statement.execute("LISTEN " + MESSAGE_CHANNEL);
                     statement.execute("LISTEN " + CLASS_CHAT_CHANNEL);
@@ -115,7 +115,7 @@ public class AnalyticsNotifier {
             handleMessage(notification.getParameter());
             return;
         }
-        // V19 在消息提交后通知各节点，这里把班级编号交给本机的群聊连接。
+        // 【群聊通知分发】插入消息的事务提交后，取出 pg_notify 传来的班级编号，发布本机 MessagesChanged 事件。（下一步：同班推送）
         if (CLASS_CHAT_CHANNEL.equals(notification.getName())) {
             events.publishEvent(new ClassChatService.MessagesChanged(notification.getParameter()));
             return;
