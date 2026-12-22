@@ -21,5 +21,8 @@
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.6.3",
     "vite": "^6.4.6"
+  },
+  "overrides": {
+    "semver": "6.3.2"
   }
 }

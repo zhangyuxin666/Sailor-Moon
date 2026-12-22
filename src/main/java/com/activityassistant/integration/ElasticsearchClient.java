@@ -8,6 +8,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -25,7 +26,10 @@ public class ElasticsearchClient {
     private final SearchProperties properties;
 
     public ElasticsearchClient(RestClient.Builder builder, ObjectMapper mapper, SearchProperties properties) {
-        this.client = builder.baseUrl(properties.getElasticsearchUrl()).build();
+        this.client = builder.baseUrl(properties.getElasticsearchUrl())
+                .configureMessageConverters(converters ->
+                        converters.withJsonConverter(new MappingJackson2HttpMessageConverter(mapper)))
+                .build();
         this.mapper = mapper;
         this.properties = properties;
     }

@@ -46,7 +46,7 @@ process=None;db_started=False
 try:
     subprocess.run(['docker','run','-d','--rm','--name',name,'--label','io.sailor-moon.file-test=true',
         '-p','127.0.0.1:18543:5432','-e','POSTGRES_DB=filetest','-e','POSTGRES_USER=filetest',
-        '-e','POSTGRES_PASSWORD=offline-file-test','pgvector/pgvector:pg16'],check=True,capture_output=True)
+        '-e','POSTGRES_PASSWORD=offline-file-test','pgvector/pgvector:1.0.0-pg16'],check=True,capture_output=True)
     db_started=True
     until(lambda:subprocess.run(['docker','exec',name,'pg_isready','-U','filetest','-d','filetest'],capture_output=True).returncode==0)
     env=dict(os.environ,SERVER_PORT='18403',PUBLIC_BASE_URL=base,

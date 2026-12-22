@@ -45,7 +45,7 @@ Java、前端和 AI测试分别位于 `src/test/`、`web/tests/`和 `tests_ai/`�
 ```
 
 - **Nginx**：集群统一入口，使用轮询把请求分给两个 Tomcat；节点失败时自动切换。
-- **Tomcat 10.1 × 2**：分别运行同一份活动管家 WAR，包含 React 前端和 Spring Boot API。
+- **Tomcat 11.0.30 × 2**：分别运行同一份活动管家 WAR，包含 React 前端和 Spring Boot API。
 - **Spring Boot**：负责 React 前端托管、Spring Security、账号/组织/班级、作业、活动、表单、文件、审计、持久化任务队列和定时提醒。
 - **FastAPI**：仅提供带内部令牌的 AI、Agent 推理和 RAG 接口，不承载浏览器业务 API，也不产生业务副作用。
 - **PostgreSQL + pgvector**：唯一数据库。Flyway 创建业务表和 `rag_documents` 向量表。

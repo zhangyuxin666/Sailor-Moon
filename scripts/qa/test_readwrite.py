@@ -50,7 +50,7 @@ def main():
         config.write_text(json.dumps({
             "services": {
                 "postgres": {
-                    "image": "pgvector/pgvector:pg16",
+                    "image": "pgvector/pgvector:1.0.0-pg16",
                     "environment": {"POSTGRES_DB": "activity", "POSTGRES_USER": "activity", "POSTGRES_PASSWORD": "activity"},
                     "volumes": ["postgres_data:/var/lib/postgresql/data"],
                     "healthcheck": {"test": ["CMD-SHELL", "pg_isready -U activity -d activity"], "interval": "2s", "timeout": "3s", "retries": 60}},

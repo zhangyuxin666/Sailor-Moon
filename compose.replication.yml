@@ -8,7 +8,7 @@ services:
     volumes: ["./deploy/postgres:/replication:ro"]
 
   replica-setup:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:1.0.0-pg16
     environment:
       PGHOST: postgres
       PGDATABASE: activity
@@ -23,7 +23,7 @@ services:
     restart: "no"
 
   postgres-replica:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:1.0.0-pg16
     environment:
       PGDATA: /var/lib/postgresql/data
       REPLICATION_PASSWORD: ${DB_REPLICATION_PASSWORD:?Set DB_REPLICATION_PASSWORD in .env}

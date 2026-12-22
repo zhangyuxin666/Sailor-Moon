@@ -1,6 +1,6 @@
 services:
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.7-alpine
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lfu"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -8,7 +8,7 @@ services:
       timeout: 3s
       retries: 10
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:1.0.0-pg16
     environment:
       POSTGRES_DB: activity
       POSTGRES_USER: activity
@@ -20,7 +20,7 @@ services:
       timeout: 3s
       retries: 15
   rabbitmq:
-    image: rabbitmq:4-management-alpine
+    image: rabbitmq:4.4.2-management-alpine
     environment:
       RABBITMQ_DEFAULT_USER: activity
       RABBITMQ_DEFAULT_PASS: ${MQ_PASS:?}
@@ -31,7 +31,7 @@ services:
       timeout: 5s
       retries: 20
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.5
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
