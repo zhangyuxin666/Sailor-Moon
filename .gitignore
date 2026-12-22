@@ -20,3 +20,5 @@ backups/
 *.tsbuildinfo
 experiment2_submission/
 软件工程伦理结课作业/
+*.pptx
+*.docx
