@@ -141,7 +141,7 @@ try {
             Invoke-Checked $testPython @("scripts/qa/e2e_offline.py", "--base-url", "http://127.0.0.1:18401", "--project", $testProject, "--compose-file", "compose.test.yml", "--mode", $mode, "--output", (Join-Path $ResultsDirectory "e2e-$mode.json"))
             $apiService = if ($mode -eq "single") { "api" } else { "app1" }
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "--profile", $mode, "exec", "-T", $apiService, "java", "-version") 'version "21[\."]' "Container Java 21"
-            Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "--profile", $mode, "exec", "-T", $apiService, "java", "-cp", "/usr/local/tomcat/lib/catalina.jar", "org.apache.catalina.util.ServerInfo") 'Apache Tomcat/10\.1\.' "Container Tomcat 10.1"
+            Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "--profile", $mode, "exec", "-T", $apiService, "java", "-cp", "/usr/local/tomcat/lib/catalina.jar", "org.apache.catalina.util.ServerInfo") 'Apache Tomcat/11\.0\.' "Container Tomcat 11.0"
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "exec", "-T", "ai", "python", "--version") '^Python 3\.12\.' "Container Python 3.12"
             Assert-Version "docker" @("compose", "--env-file", $emptyEnv, "-p", $testProject, "-f", "compose.test.yml", "exec", "-T", "postgres", "postgres", "--version") 'PostgreSQL\) 16\.' "Container PostgreSQL 16"
             # Preserve the shared database, uploads and outbox while switching the public port.

@@ -3,7 +3,7 @@
 services:
   # Redis 仅在容器网络提供服务，共享登录计数、字典列表和活动摘要。
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.7-alpine
     restart: unless-stopped
     # 限制占用内存。volatile-lfu 优先淘汰带过期时间且访问频率较低的键，键可能在 TTL 到期前被清除。
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lfu"]
@@ -14,7 +14,7 @@ services:
       timeout: 3s
       retries: 10
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:1.0.0-pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: activity
@@ -28,7 +28,7 @@ services:
       retries: 15
 
   rabbitmq:
-    image: rabbitmq:4-management-alpine
+    image: rabbitmq:4.4.2-management-alpine
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME}

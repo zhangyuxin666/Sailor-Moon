@@ -1,7 +1,7 @@
 # 只由 scripts/pitr.ps1 在随机项目中启动，不引用开发库或宿主数据。
 services:
   source:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:1.0.0-pg16
     environment:
       POSTGRES_PASSWORD: ${PITR_PASS:?}
     entrypoint: ["/bin/sh", "/lab/start.sh"]
@@ -16,7 +16,7 @@ services:
       timeout: 3s
       retries: 40
   restored:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:1.0.0-pg16
     profiles: [restore]
     environment:
       TARGET_UTC: ${TARGET_UTC:-}

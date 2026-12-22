@@ -4,7 +4,7 @@
 
 ## 1. 模块与服务边界
 
-React 页面通过同源 Cookie 调用 Java Controller；Controller 取得服务端账号并进入业务服务。Spring Boot 3.5.16 / Java 21 负责权限、事务、持久化与所有工具副作用，WAR 同时托管前端。MyBatis Mapper 统一访问 PostgreSQL，Flyway 升级结构。
+React 页面通过同源 Cookie 调用 Java Controller；Controller 取得服务端账号并进入业务服务。Spring Boot 4.2.1 / Java 21 负责权限、事务、持久化与所有工具副作用，WAR 同时托管前端。MyBatis Mapper 统一访问 PostgreSQL，Flyway 升级结构。
 
 FastAPI 只做草案/规划、嵌入、组织范围检索、回复和复盘文本，使用内部令牌。数据库业务事实和资源授权不能交给模型或网关决定。
 

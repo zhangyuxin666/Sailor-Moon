@@ -38,7 +38,7 @@ mvn -B -ntp verify
 python scripts/qa/verify_file_transfers.py --java "C:/Program Files/Java/jdk-21/bin/java.exe" --war "<构建目录>/target/activity-assistant-2.0.0.war" --output "D:/tmp/sailor-files-proof"
 ```
 
-API 验收使用 Python `httpx` 和 Docker 中的 `pgvector/pgvector:pg16`。脚本仅创建带随机名称的测试容器，使用18543/18403端口和输出目录内的测试文件；端口占用时直接停止，不连接现有业务数据库。退出时只结束自己启动的进程树和测试容器。
+API 验收使用 Python `httpx` 和 Docker 中的 `pgvector/pgvector:1.0.0-pg16`。脚本仅创建带随机名称的测试容器，使用18543/18403端口和输出目录内的测试文件；端口占用时直接停止，不连接现有业务数据库。退出时只结束自己启动的进程树和测试容器。
 
 本机中文路径下Maven重新打包出现文件重命名失败；完整验收在纯英文路径的隔离副本中完成，副本代码与工作区一致。遇到相同问题时可把工程复制到英文目录再构建，切勿把数据库或.env上传到仓库。
 

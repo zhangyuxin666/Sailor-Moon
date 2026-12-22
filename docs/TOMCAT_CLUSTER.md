@@ -3,9 +3,9 @@
 ## 部署结构
 
 ```text
-                         ┌──> app1（Tomcat 10.1 + ROOT.war）──┐
+                         ┌──> app1（Tomcat 11.0.30 + ROOT.war）──┐
 浏览器 -> Nginx :18080 ─┤                                       ├──> PostgreSQL
-                         └──> app2（Tomcat 10.1 + ROOT.war）──┘
+                         └──> app2（Tomcat 11.0.30 + ROOT.war）──┘
                                       │
                                       └──> FastAPI AI :8000
 ```

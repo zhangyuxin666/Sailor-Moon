@@ -4,7 +4,7 @@
 
 ## 1. 环境与交付内容
 
-推荐 Docker Desktop 的 Linux 容器模式和支持 `env_file.required` 的 Docker Compose。首次源码构建需下载依赖和基础镜像。`deploy/docker/Dockerfile.api` 使用 Node 22 构建 React、Maven 3.9.9/JDK 21 构建 WAR，最后运行于 Tomcat 10.1/JDK 21；AI 镜像使用 Python 3.12，数据库为 `pgvector/pgvector:pg16`。
+推荐 Docker Desktop 的 Linux 容器模式和支持 `env_file.required` 的 Docker Compose。首次源码构建需下载依赖和基础镜像。`deploy/docker/Dockerfile.api` 使用 Node 22 构建 React、Maven 3.9.9/JDK 21 构建 WAR，最后运行于 Tomcat 11.0.30/JDK 21；AI 镜像使用 Python 3.12，数据库为 `pgvector/pgvector:1.0.0-pg16`。
 
 仅在本机直接开发时另装 JDK 21、Maven、Node.js 22、Python 3.11+（容器固定 3.12）。前端构建和测试命令见 [DEVELOPMENT.md](DEVELOPMENT.md)。Spring Boot 版本以 `pom.xml` 的 3.5.16 为准。
 
@@ -64,7 +64,7 @@ npm --prefix web run build
 mvn package
 ```
 
-WAR 位于 `target/activity-assistant-*.war`，需要 Tomcat 10.1/JDK 21、相同数据库/AI/存储配置，不能部署到旧 `javax.servlet` 容器。正常 Docker 交付使用 `deploy/docker/Dockerfile.api`，无需手工复制 WAR。
+WAR 位于 `target/activity-assistant-*.war`，需要 Tomcat 11.0.30/JDK 21、相同数据库/AI/存储配置，不能部署到旧 Servlet 容器。正常 Docker 交付使用 `deploy/docker/Dockerfile.api`，无需手工复制 WAR。
 
 离线镜像交付步骤：
 

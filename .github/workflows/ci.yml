@@ -18,16 +18,16 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6.5.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '22.23.4'
           cache: npm
           cache-dependency-path: |
             web/package-lock.json
-      - uses: actions/setup-python@v7.0.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: '3.12.15'
           cache: pip
@@ -36,7 +36,7 @@ jobs:
             requirements-test.lock
             ai_service/requirements.txt
             ai_service/requirements.lock
-      - uses: actions/setup-java@v6.1.0
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
         with:
           distribution: temurin
           java-version: '21'
@@ -55,7 +55,7 @@ jobs:
         run: python scripts/qa/test_readwrite.py --output "$env:CHECK_RESULTS_DIR/readwrite.json"
       - name: Retain offline acceptance reports
         if: always()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: offline-acceptance
           path: ${{ runner.temp }}/sm-check-results/*.json

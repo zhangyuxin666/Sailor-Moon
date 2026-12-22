@@ -5,7 +5,7 @@
 ## 1. 启动、配置与构建
 
 - [ActivityAssistantApplication.java](../src/main/java/com/activityassistant/ActivityAssistantApplication.java)：Spring Boot 启动与 WAR 容器入口。
-- [pom.xml](../pom.xml)：Java 21、Spring Boot 3.5.16、WAR、测试依赖及 `web/dist` 资源打包。
+- [pom.xml](../pom.xml)：Java 21、Spring Boot 4.2.1、WAR、测试依赖及 `web/dist` 资源打包。
 - [application.yml](../src/main/resources/application.yml)：数据库/Flyway、上传、会话、AI 地址与环境变量映射。
 - [Dockerfile.api](../deploy/docker/Dockerfile.api)：React 构建、Maven 打包和外部 Tomcat 运行；AI 使用 [Dockerfile.ai](../deploy/docker/Dockerfile.ai)。
 - [scripts/run.ps1](../scripts/run.ps1)：`start.bat` 调用的启动、构建选项与就绪等待。部署模式见 [DEPLOYMENT.md](DEPLOYMENT.md)。
